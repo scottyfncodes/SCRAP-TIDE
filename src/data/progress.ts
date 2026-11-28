@@ -65,7 +65,7 @@ export const FIRST_VOYAGE: QuestStep[] = [
   { id: 'bank_haul', text: 'Bank it: dock at the pier', hint: 'Loot only counts once you dock. Steer back to the raft pier and tap DOCK.' },
   { id: 'upgrade', text: 'Sell to Pip, refit with Marlo', hint: 'Sell your haul, then pick your first part: Marlo fits it at his welcome price.' },
   { id: 'reach_turtle', text: 'Sail to Turtle Atoll', hint: 'Old Wren wants the bottle from Turtle Atoll. Follow the gold marker west.' },
-  { id: 'ashore', text: 'Anchor and go ashore', hint: 'Ease off the wheel in the turquoise shallows, tap ANCHOR, then GO ASHORE.' },
+  { id: 'ashore', text: 'Go ashore', hint: 'Sail up to the island. When GO ASHORE appears, tap it: she drops her own anchor.' },
   { id: 'find_bottle', text: 'Search the beach', hint: 'Something is glinting on the south beach.' },
   { id: 'dig_x', text: 'Read the scrap, find the X, dig', hint: 'Study the map: the landmarks are real. Stand where the clue says. Your shovel tells you when the sand is loose.' },
   { id: 'return_harbor', text: 'Sail home and bank the find', hint: 'Dock at the raft pier before the squall catches you.' },

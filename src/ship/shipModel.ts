@@ -855,7 +855,19 @@ export function buildShip(store: Store): ShipParts {
   const mastBase = rf ? RF.floor : h.sheer - h.D * 0.6;
   const skiffMast = skiff ? part(FITTINGS, 'skiff_mast') : null;
   if (iron) bakeScaled(iron, ['ironwake_mast'], IRONWAKE_MAST_FOOT, new THREE.Vector3(1, mastH / IRONWAKE_MAST_H, 1), parts, ironGlow);
-  else if (skiffMast) parts.push(skiffMast.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, mastBase, mastZ).multiply(new THREE.Matrix4().makeScale(1, mastH / 3, 1))));
+  else if (skiffMast && rf) {
+    // the scaffold-pole mast keeps its marker band, but not as yellow-and-black hazard tape: bleached white over red,
+    // like the surveyor's pole her turbine stands on
+    const g = skiffMast.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, mastBase, mastZ).multiply(new THREE.Matrix4().makeScale(1, mastH / 3, 1)));
+    const c = g.attributes.color as THREE.BufferAttribute;
+    const white = new THREE.Color('#ede6d6'), red = new THREE.Color('#c2443a');
+    for (let i = 0; i < c.count; i++) {
+      const r = c.getX(i), gg = c.getY(i), b = c.getZ(i);
+      if (r > 0.6 && gg > 0.35 && b < 0.2) c.setXYZ(i, white.r, white.g, white.b); // was tape yellow
+      else if (r < 0.03 && gg < 0.03 && b < 0.03) c.setXYZ(i, red.r, red.g, red.b); // was tape black
+    }
+    parts.push(g);
+  } else if (skiffMast) parts.push(skiffMast.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, mastBase, mastZ).multiply(new THREE.Matrix4().makeScale(1, mastH / 3, 1))));
   else if (!glb) parts.push(paint(xf(new THREE.CylinderGeometry(0.06 * (vessel !== 'dinghy' ? 2.2 : 1), 0.08 * (vessel !== 'dinghy' ? 2.2 : 1), mastH, 7), 0, h.sheer - h.D * 0.6 + mastH / 2, mastZ), skiff ? '#6d6a66' : woodDark));
   if (skiff && !skiffMast) {
     parts.push(paint(xf(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 7), 0, h.sheer + 0.5, mastZ), '#f4c542'));

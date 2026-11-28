@@ -67,13 +67,13 @@ outline; form from geometry, material, colour and light. See `docs/art-direction
 
 ## Interface: a scavenger's navigation kit
 
-HUD instruments are survivor-built equipment: riveted, scratched steel plates with a faded hazard-stripe bracket,
+HUD instruments are survivor-built equipment: riveted, scratched steel plates with a bracket of worn Sea Glass paint (no yellow-and-black hazard stripes anywhere),
 squared corners and stencilled labels; the objective is a sun-bleached painted tag with an oxide edge (not parchment);
 the radar sits in a bolted bezel. Primary actions are stamped Sun Gold plates; panels are bleached-sand journal pages
 under a steel header strip. Stencil for names, condensed grotesk for labels, mono for readouts.
 
 The helm keeps the classic ship's-wheel shape (rim, spokes, grip handles) but every wheel is built from salvage: pipe,
-copper, bolted aluminium or riveted steel, with taped, rope-whipped or rubber grips and a hazard-yellow top grip, and a
+copper, bolted aluminium or riveted steel, with taped, rope-whipped or rubber grips and a bleached-bone top grip with a Sea Glass band, and a
 knurled steel thumb cap instead of a brass boss. Never timber-and-brass, Jolly Roger, colonial costume or treasure-map
 parchment. See `docs/art-pass/`.
 

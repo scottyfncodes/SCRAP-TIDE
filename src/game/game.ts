@@ -53,6 +53,11 @@ import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind
 import { progressJobs, claimJobs, type JobEvent } from './dockJobs';
 import { completedSets, bonusText, TIER_LABEL, tierOf } from '../data/loot';
 import { clockRate } from './trip';
+
+/** The sea camera's starting pitch (radians above the boat). */
+export const SEA_PITCH = 0.15;
+/** How far from a beach she can lie and still land a shore party: GO ASHORE is offered inside this (it was 30). */
+export const SHORE_REACH = 60;
 import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, SQUALL_WARN, type TripPhase } from './trip';
 import { LOOK, jury } from '../state/look';
 import { TOLL, jawboat } from '../world/jury';
@@ -144,7 +149,9 @@ export class Game implements GameAPI {
   foot = { x: 0, z: 0, heading: 0, landX: 0, landZ: 0, island: ISLANDS[0] as IslandDef, speed: 0, vel: 0 };
 
   camYaw = Math.PI;
-  camPitch = 0.42;
+  /** At sea the camera sits low behind the boat, so the horizon and what is on it stay clear below the HUD plates (it was
+   * 0.42: the horizon ran behind the status plate, the objective and the radar). Drag to change it, as before. */
+  camPitch = SEA_PITCH;
   camDist = 15;
   zoom = 1;
   private lastDrag = -10;
@@ -2412,8 +2419,18 @@ export class Game implements GameAPI {
   }
 
   private goAshore() {
-    const shore = findShore(this.boat.x, this.boat.z, 30);
-    if (!shore) return this.say('noshore', 'No beach close enough. Anchor nearer the shore.');
+    const shore = findShore(this.boat.x, this.boat.z, SHORE_REACH);
+    if (!shore) return this.say('noshore', 'No beach close enough. Sail nearer the shore.');
+    // one tap: she drops her own anchor where she lies (no need to creep in, find the depth and anchor first)
+    if (!this.boat.anchored) {
+      this.boat.anchored = true;
+      this.boat.speed = 0;
+      this.boat.anchorDepth = -heightAt(this.boat.x, this.boat.z);
+      audio.anchor(true);
+      this.haptic(40);
+      this.store.advanceQuest('anchor');
+      this.persistShip();
+    }
     const isl = nearestIsland(shore.x, shore.z).isl;
     this.ui.fade(() => {
       this.mode = 'foot';
@@ -2873,8 +2890,13 @@ export class Game implements GameAPI {
         audio.splash();
       }
       if (b.anchored) {
-        this.say('anchored', 'You’re anchored. Tap RAISE ANCHOR to sail.', 3);
-      } else {
+        // pushing the wheel means "go": weigh anchor instead of telling the player to find a button
+        b.anchored = false;
+        audio.anchor(false);
+        this.ui.toast('Anchor up.', { life: 1.4 });
+        this.persistShip();
+      }
+      {
         const F = { x: Math.sin(this.camYaw), z: Math.cos(this.camYaw) };
         const R = { x: -Math.cos(this.camYaw), z: Math.sin(this.camYaw) };
         const wx = F.x * j.y + R.x * j.x;
@@ -3140,13 +3162,15 @@ export class Game implements GameAPI {
       this.shoreTimer -= dt;
       if (this.shoreTimer <= 0) {
         this.shoreTimer = 0.4;
-        this.shoreCache = findShore(b.x, b.z, 30);
+        this.shoreCache = findShore(b.x, b.z, SHORE_REACH);
       }
       const depth = -heightAt(b.x, b.z);
       if (b.anchored) {
         if (this.shoreCache) acts.push({ id: 'ashore', label: '\u{1F3DD} GO ASHORE', glow: q === 'ashore' && b.anchored });
         acts.push({ id: 'raise', label: 'RAISE ANCHOR' });
       } else if (pierD >= 18 && (this.shoreCache || depth < 10)) {
+        // a beach in reach: one tap lands you (she anchors herself). ANCHOR alone is still there to hold her at sea.
+        if (this.shoreCache) acts.push({ id: 'ashore', label: '\u{1F3DD} GO ASHORE', glow: true });
         acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore' && b.speed < 3.2, disabled: b.speed > 3.2 || depth > 10 });
       }
     }
