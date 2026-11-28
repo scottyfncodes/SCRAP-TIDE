@@ -161,7 +161,7 @@ export const CHARACTERS: CharacterDef[] = [
       L('dock', 'Every plate I weld, you’ll see. That’s my guarantee. Also my only guarantee.'),
       L('dock', 'A hull is a promise. Mostly a promise to leak.'),
       L('dock', 'Bring me steel, not stories. I’ve heard every story the Drift has.'),
-      L('dock', 'Eight planks and a car bonnet. I’ve seen coffins with better lines. Let’s fix that.', 'bare'),
+      L('dock', 'Half a truck on a fuel tank and three drums. I’ve seen coffins with better lines. Let’s fix that.', 'bare'),
       L('dock', 'You’ve been letting the sea chew on her. Give her here.', 'damaged'),
       L('dock', 'Fuel-tank floats. Ugly as sin. She’ll cross the swell anyway.', 'sloop'),
       L('dock', 'Square sails. Vik’s work, mostly. I’d have welded the yards better. Tell him I said so.', 'brig'),

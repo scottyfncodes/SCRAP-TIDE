@@ -19,7 +19,7 @@ import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../worl
 import { swayUniforms } from '../world/materials';
 import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
-import { buildShip, animateShip, sloopUpgradeFiles, type ShipParts } from '../ship/shipModel';
+import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts } from '../ship/shipModel';
 import { Captain } from '../player/captain';
 import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
@@ -552,7 +552,7 @@ export class Game implements GameAPI {
   /** Lazily loaded model files the current boat shows: the Trimaran's owned upgrades, or the Ironwake's own model. */
   private upgradeModelsNeeded() {
     const v = this.store.data.vessel;
-    return v === 'sloop' ? sloopUpgradeFiles(this.store.data.upgrades) : v === 'ironwake' ? ['tb_ironwake'] : [];
+    return v === 'sloop' ? sloopUpgradeFiles(this.store.data.upgrades) : v === 'ironwake' ? ['tb_ironwake'] : gearFiles(v, this.store.data.upgrades);
   }
 
   /**

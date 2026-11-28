@@ -206,3 +206,39 @@ they are.
 **Environmental humour** comes from a survivor's reason, never from a gag for its own sake: a bath is a lifeboat
 because it floats; trolleys are lobster pots because they are cages; a traffic light is the harbour lamp, its green
 lens long since swapped for bottle glass (green means alive here).
+
+---
+
+## 11. Reforged: vessels start from what they were (Nov 2026)
+
+*Beautiful water. Broken civilization. Ingenious survivors.* The rules below come from the first reforged vessel, the
+Patchwork Skiff (`docs/reforged/README.md`), and apply to every vessel and large structure from here on.
+
+1. **A hull is a found object, not a boat with scrap on it.** Start from one recognisable thing from the drowned world
+   (a pickup, a bus, a fuel barge, a tank) and make it float. Timber ship construction (strakes, a stem, a keel, a
+   transom) is no longer a starting point.
+2. **Flotation is visible and separate.** Tanks, drums, pontoons: the thing that floats and the thing that is carried
+   read as two things, joined by a frame whose load path you can follow.
+3. **Put new parts where the old ones were.** Floats on the axle lines, a mast step in a wheel rim, lamps in the lamp
+   sockets. The joke and the engineering are the same decision.
+4. **Mismatch on purpose, once or twice.** One panel off another vehicle, one door that is not a door. Keep about 70 %
+   of the surface in a single found colour so the mismatches read.
+5. **Sails are signs.** A billboard skin in a tube frame, hemmed and eyeleted, with a ghost of what it advertised.
+   Carry it above the hull so the hull's silhouette stays a vehicle. No gaffs, yards or booms in timber.
+6. **Upgrades are modelled on the vessel**, each with its own mounting (a collar, a rim, a cradle, a strap), as nodes
+   of the vessel's file, and baked into her batch when earned. A shared kit part is acceptable only for a part the
+   game moves, and then it stands on a modelled seat.
+7. **Wood is salvage.** A pallet, a plank pad, a rod. Under about 5 % of a vessel.
+8. **Unpainted means as found.** The default paint cosmetic leaves a reforged hull in its authored colours; bought
+   paint goes over the panels that carry the paint roles.
+9. **Machines are two or three known objects, each doing a real job.** A ladder and a bicycle are a crane; a ceiling
+   fan on a surveyor's pole is a turbine. If an object can be removed and the machine still works, remove it.
+10. **Salvage keeps the colour it was sold in.** Extinguisher red, ranging-pole red and white, bare aluminium, tool
+    blue. Use those instead of rust to show age; keep rust for where water sits. One visible repair per machine.
+11. **Seats belong to the vessel, machines belong to the fleet.** Moving equipment comes from the gear kit
+    (`creative/3d-reforged/gear`, `GEAR` and `GEAR_SEATS` in `src/ship/shipModel.ts`): modelled about its own mounting
+    flange, with the moving part a separate node at its pivot. Each vessel models its own seats (a wheel rim, a
+    scaffold collar) and places the machines on them.
+12. **Design for the gameplay camera.** One big simple shape at the top of each machine carries its read; thin members
+    are modelled about a quarter thicker than life. Check at the widest zoom on a phone viewport.
+13. **A vessel on separate floats carries its own shadowed water** between them (the sea is cut away under a hull).

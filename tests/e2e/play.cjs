@@ -493,7 +493,10 @@ const check = (name, ok, detail = '') => {
     await g(() => { const G = window.__game; G.tripStart(); if (!G.store.data.upgrades.includes('radar_mast')) G.store.data.upgrades.push('compass_brass', 'radar_mast'); G.rebuildShip(); G.wrecks.spawnAt(48, 104, 'legendary'); window.__wr = G.wrecks.list[G.wrecks.list.length - 1].site.id; });
     await page.waitForTimeout(800);
     const radarHas = await g(() => { const G = window.__game; return G.wrecks.list.some((w) => w.tier === 'legendary' && !w.hauled); });
-    const wacts = await actions();
+    // Wait on the game, not the clock (as the dock helper above does): the action list only refreshes on a game frame,
+    // and here the radar's lazily loaded model arrives and rebuilds the ship inside the fixed delay. On a slow software
+    // renderer no frame may have run yet, and the list read back empty (CI, PR #87).
+    const wacts = await freshActions(0.5);
     check('a Legendary wreck drifts in and offers SALVAGE', radarHas && wacts.some((a) => /SALVAGE LEGENDARY WRECK/i.test(a)), wacts.join(' | '));
     await click(/SALVAGE LEGENDARY/i);
     await page.waitForSelector('.winch', { timeout: 5000 }).catch(() => {});

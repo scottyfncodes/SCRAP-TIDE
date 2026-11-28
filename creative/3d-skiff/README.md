@@ -1,5 +1,8 @@
 # Patchwork Skiff (starter boat): Waterworld × Mad Max pass
 
+> **Superseded (Nov 2026).** The starter boat is now the reforged skiff in `creative/3d-reforged/skiff/`
+> (`docs/reforged/README.md`). This folder is kept as history: its script still builds the plank skiff.
+
 `public/models/tb_patchwork_skiff.glb` replaces the old code-built dinghy hull. The old boat was eight clean planks; this
 one has been welded together from whatever floated past.
 

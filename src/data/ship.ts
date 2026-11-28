@@ -87,7 +87,7 @@ export interface CosmeticDef {
 export const VESSELS: Record<VesselId, VesselDef> = {
   dinghy: {
     id: 'dinghy', name: 'Patchwork Skiff', speed: 6.5, turn: 1.15, cargo: 6, trophySlots: 1, berths: 1, hull: 60, crossSwell: false, crossStorm: false,
-    desc: 'Eight planks, a car bonnet and a sail stitched from a billboard. Floats out of habit.',
+    desc: 'Half a pickup on a road tanker’s fuel tank and three plastic drums, under a corner of a billboard. Floats out of habit.',
   },
   sloop: {
     id: 'sloop', name: 'Scrap Trimaran', speed: 10.5, turn: 0.95, cargo: 14, trophySlots: 3, berths: 2, hull: 100, crossSwell: true, crossStorm: false,
