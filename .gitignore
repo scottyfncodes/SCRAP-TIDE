@@ -10,3 +10,4 @@ creative/ocean/gitcraft-out/*_flipbook.png
 creative/ocean/gitcraft-out/*.gif
 creative/ocean/gitcraft-out/*_tile.glb
 hud-check
+__pycache__

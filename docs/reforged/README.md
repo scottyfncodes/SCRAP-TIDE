@@ -39,6 +39,7 @@ is a recognisable thing from the drowned world that someone made float.
 |---|---|---|---|
 | 1 | **Patchwork Skiff** | a cut-down pickup truck on a road tanker's saddle tank and three plastic drums, under a billboard in its frame | **built in this pass** (section 3) |
 | 2 | **Skiff upgrades** | every upgrade modelled in place on the truck, with its own mounting | **built in this pass** |
+| 2a | **The four machines that move** (crane, harpoon, turbine, radar) | rebuilt from recognisable salvage as a fleet-wide gear kit; each vessel supplies the seats | **built in this pass** (section 3) |
 | 3 | **Scrap Trimaran** | the front two thirds of a school bus as the main hull (windows, the folding door as the boarding gate, the stop arm still on its side), on a welded pontoon keel, with two aircraft drop tanks for floats. The existing MeshCraft upgrade set keeps its sockets | proposed |
 | 4 | **Salt Brig** | a harbour fuel barge with a tug's wheelhouse aft. Her two "masts" are a pair of motorway sign gantries, and the square sails are the signs' own billboard skins. Rustfang prize plate becomes her bulwarks. The square-rig silhouette survives as a gantry silhouette | proposed |
 | 5 | **Ironwake** | keep the twin steel hulls; replace the gaff rig with a wind-turbine blade as a rigid wing sail, and give her her own default colours | proposed |
@@ -61,12 +62,12 @@ A small pickup, left on the last dry stretch of the harbour road. Each part has 
 | Part | Before the flood | Why it is there, and how it is held on |
 |---|---|---|
 | Body | a work pickup, chalked white | the bed is a cockpit with a tailgate for a transom; the cab is shelter. The roof was cut off behind the windscreen header so a mast could stand in the cab |
-| Starboard float | a road tanker's saddle tank | it was already a sealed steel cylinder. Nose cone folded from galvanised sheet. Its hazard placard and the haulier's colour band are still on it |
-| Port float | three plastic drums and a traffic cone | no second tank to be had. Drums in ratchet straps, a keeper rail outboard, the cone lashed on as a nose fairing |
+| Port float | a road tanker's saddle tank | it was already a sealed steel cylinder. Nose cone folded from galvanised sheet. Its hazard placard and the haulier's colour band are still on it |
+| Starboard float | three plastic drums and a traffic cone | no second tank to be had. Drums in ratchet straps, a keeper rail outboard, the cone lashed on as a nose fairing |
 | Float poles | scaffold tube | they cross the hull **on the old axle lines and pass through the wheel arches**: the floats hang exactly where the wheels were |
 | Bonnet | off a different truck (sea-glass paint) | the original rusted through. Held shut with a ratchet strap, patched with a riveted plate |
-| Starboard door | off a third truck (dusty teal) | never repainted |
-| Port door | a shipping pallet | there was no fourth truck. Rope hinges, a rope latch |
+| Port door | off a third truck (dusty teal) | never repainted |
+| Starboard door | a shipping pallet | there was no fourth truck. Rope hinges, a rope latch |
 | Helm seat | the truck's own seat | unbolted from the cab and fixed to a plastic crate in the bed, at the tiller |
 | Steering wheel | the truck's | it steers nothing now. The mainsheet is made off round it |
 | Mast step | a wheel rim on the cab floor | with a plate and U-bolt on the windscreen header as the partner |
@@ -90,7 +91,7 @@ All of these are nodes of the same model, built where they belong, and baked int
 |---|---|
 | Canvas Mainsail | the whole billboard panel in a welded tube frame, with rope parrels to the mast |
 | Cutter Rig + Jib | a bigger panel and a tarp jib set to the bull bar |
-| Salvaged Outboard | clamped to the tailgate on a plank pad, to starboard of the rudder, fuel line to a can in the bed |
+| Salvaged Outboard | clamped to the tailgate on a plank pad, to port of the rudder, fuel line to a can in the bed |
 | Twin Diesel Drive | two tug blocks on a cradle over the step bumper, with truck exhaust stacks |
 | Copper-Banded Hull | copper sheet round the flanks and bellies of both floats, some of it gone to verdigris |
 | Riveted Armour Plating | plate over the door and bed, a warning triangle over the pallet door, a slotted visor on the windscreen |
@@ -99,11 +100,11 @@ All of these are nodes of the same model, built where they belong, and baked int
 | Fuel Drum Rack | four jerry cans in angle-iron cradles on the front wings |
 | Ash-Wood Rudder | the sign rudder grows by 30 % |
 | Brass Compass | a gimballed ball compass on the dash |
-| Salvage Radar | on a gusseted collar at the starboard tailgate corner |
-| Salvage Crane & Winch | on a wheel rim bolted to the bed and the port wheel tub |
-| Harpoon Turret | on a wheel rim bolted through the bonnet |
+| Salvage Radar | a satellite dish spun by a cordless drill, in a gusseted collar at the port tailgate corner |
+| Salvage Crane & Winch | a ladder jib and a bicycle winch, slewing on a wheel rim bolted to the bed and the starboard wheel tub |
+| Harpoon Turret | a drainpipe gun on an office chair's swivel, on a wheel rim bolted through the bonnet |
 | Solar Array | four cracked panels of two makes laid across the cab frame: they are the roof, until there is one |
-| Deck Wind Turbine | on a collar at the port tailgate corner |
+| Deck Wind Turbine | a ceiling fan on a surveyor's pole, in a collar at the starboard tailgate corner |
 | Container Cabin | the cab gets its roof back: corrugated sheet on the roll bar and header, a back wall cut from a container door with a washing-machine porthole, a tarp side, and the tomato plant on the dash (the only living green on her) |
 | String Lights & Spotlight | a lamp bar on the header, festoon bulbs back to the tailgate, and **the truck's one good headlight works again** |
 | Trolling Rods | in pipe holders welded to the bed rails |
@@ -112,8 +113,28 @@ Refit stages are part of the model too. *Rigged*: tyre fenders hung in the wheel
 *Fitted Out*: hubcaps on them, a plough folded from two road signs, a storm lantern on the bull bar. The trophy slot is
 now her hood ornament.
 
-The crane, harpoon, turbine and radar themselves are still the shared kit models (they move, and the game drives
-them); what is new is that each stands on a seat welded to the truck.
+### The four machines that move
+
+The crane, harpoon, turbine and radar were the last shared parts on her: a hazard-yellow box crane, a lattice mast
+with a white bar, generic and louder than anything modelled for the boat. They are rebuilt in
+`creative/3d-reforged/gear/build_gear.py` (`public/models/tb_gear_kit.glb`). Each is one or two things everybody
+knows, doing a job they were never made for, in the colours they were sold in.
+
+| Machine | What it was | How it works | What moves |
+|---|---|---|---|
+| **Salvage Crane & Winch** | an aluminium extension ladder, a bicycle, a milk crate of breeze blocks | the ladder is the jib, slung from a scaffold pole by two wire stays. The bicycle is the winch: its crank and chain turn the cable drum, its frame triangle braces the pole, and its back wheel is the sheave at the jib head. The crate of blocks hangs under the ladder's tail as the counterweight | the whole crane slews on its wheel rim |
+| **Harpoon Turret** | a drainpipe, a fire extinguisher, a crutch, an extension-cord reel, an office chair | the pipe is the barrel (two lengths, joined with a coupling), the extinguisher is the air, the crutch is the shoulder stock, the cord reel carries the line. It turns on the chair's star base and gas strut. The harpoon is rebar with a head cut from a road sign | the gun, on the chair's swivel |
+| **Deck Wind Turbine** | a ceiling fan, a surveyor's ranging pole, a one-way sign | the fan faces the wind and its motor is the generator. One blade is a slice of blue plastic drum, another is splinted with tape. The arrow sign is the tail vane. The pull chain is still on it | the rotor |
+| **Salvage Radar** | a satellite dish, a cordless drill, a paint tin, a TV aerial, a CRT monitor | the drill is hose-clamped to the head of the aerial's pole, chuck up, and spins the dish; the paint tin on the other end of the arm balances it. The monitor is strapped on below, facing aft, and glows at night | the dish and the tin (the old radar did not turn on this boat) |
+
+**Fleet-wide, by design.** I looked at how the existing equipment is built before deciding. The Trimaran has its own
+set, modelled at fixed positions in the sloop's frame, so nothing else can use it. The other three vessels shared one
+generic kit, scaled per vessel (62 % on the skiff) and placed by formula. Neither is a component. The gear kit is: each
+machine is modelled about its own mounting flange, in true metres, with the part the game turns as a separate node
+whose origin is its pivot. A vessel adopts it by supplying a seat for each machine: a modelled mount on its own hull,
+and a position, heading and scale in `GEAR_SEATS` (`src/ship/shipModel.ts`). The skiff is the only vessel with seats
+today; the others keep what they have until their own passes. The file loads only for a boat that has a seat and owns
+one of the four.
 
 ### Before and after
 
@@ -121,21 +142,23 @@ them); what is new is that each stands on a seat welded to the truck.
 
 | | |
 |---|---|
-| `skiff_bare_before-after.jpg` | as found: side, bow quarter, chase camera |
-| `skiff_fitted_before-after.jpg` | a few early upgrades, and everything fitted |
-| `skiff_close.jpg` | the new boat close up at three stages of fit |
-| `skiff_light.jpg` | dusk, night (lights on) and a full squall |
-| `skiff_gameplay-scale.jpg` | zoomed out to the widest gameplay camera |
+| `skiff_stock_before-after.jpg` | stock (as found): side, bow quarter, chase camera |
+| `skiff_partial_before-after.jpg` | partially upgraded: six early upgrades, the crane among them |
+| `skiff_full_before-after.jpg` | fully upgraded: every boat upgrade |
+| `skiff_close.jpg` | the new boat close up at the three stages |
+| `skiff_machines.jpg` | the four machines on her |
+| `skiff_light.jpg` | dusk, night with everything fitted, and a squall (the squall frame predates the new machines) |
+| `skiff_gameplay-scale.jpg` | zoomed out to the widest gameplay camera (predates the new machines) |
 | `fleet_audit.jpg` | the other three vessels today (the audit) |
 
-Blender review renders are in `creative/3d-reforged/skiff/previews/`.
+Blender review renders are in `creative/3d-reforged/skiff/previews/` and `creative/3d-reforged/gear/previews/`.
 
 ### Review
 
 Two refinement passes after the first build, each from looking at renders and then at the game:
 
 1. **Colour.** The first build had an oxide door over an oxide tank, with rust-red arch lips drawn round both arches:
-   the starboard side was one orange mass with dark outlines. The door became dusty teal, the arch lips took the body
+   the port side was one orange mass with dark outlines. The door became dusty teal, the arch lips took the body
    colour with rust only at their feet (where water sits), and the copper upgrade gained verdigris so it shows against
    the tank.
 2. **In the water.** The floats were too slight and mostly submerged at rest: fattened by 10 % and raised. The Fitted
@@ -143,14 +166,41 @@ Two refinement passes after the first build, each from looking at renders and th
    the sea floor through the wheel arches of a twin-float boat: she now carries her own shadowed water between the
    floats. The kit radar was scaled down so it stops competing with the cab.
 
+A third pass replaced the four machines (above), which were the weakest part of the fitted boat.
+
 What I still consider weakest:
 
-- The crane, harpoon, turbine and radar are the old shared kit. Their yellow and white are louder than anything
-  modelled for her. They need their own reforged versions (and the same for the other vessels).
 - The mast is the existing scaffold-pole fitting, stretched. It is plain next to the rest.
 - The body panels are flat-sided. They read well at gameplay scale; close up they would take a pressed swage line or
   two.
 - The jib pivots with the mainsail, as every jib in the game does. On this boat its tack should stay on the bull bar.
+- With everything fitted she is busy astern: radar, turbine, rods and festoon posts share the tailgate. It reads as a
+  loaded working boat at gameplay distance, and no upgrade overlaps another, but it is the densest part of the model.
+
+### What the slice taught (for the next vessels)
+
+These are in the style guide as rules (`docs/art-direction/STYLE-GUIDE.md` §11). The reasoning:
+
+1. **Two or three known objects per machine, no more.** A ladder and a bicycle make a crane you understand in one
+   look. Five objects make a pile. The old kit failed the other way: zero known objects, so nothing to recognise.
+2. **Give every object a job it could do.** The bicycle is not decoration on a winch; it *is* the winch. If you can
+   remove an object and the machine still works, it should not be there.
+3. **Keep the colour it was sold in.** Extinguishers are red, ranging poles are red and white, ladders are bare
+   aluminium, drills are blue. That is where the colour in a salvage world comes from, and it is why nothing here had
+   to be made rusty to look old. Rust is kept for where water sits.
+4. **One repair per machine, visible.** A taped blade, a patched dish, a coupling in the barrel. One is a story;
+   several are noise.
+5. **Build for the silhouette the camera sees.** Thin things (aerial elements, ladder rungs, poles) were thickened
+   by a quarter after the first in-game look. A big simple shape at the top of each machine (wheel, fan, dish, arrow
+   sign) is what carries it at gameplay distance.
+6. **Seats belong to the vessel, machines belong to the fleet.** The wheel rim and the scaffold collar are the two
+   seats so far. A new vessel models its own seats and reuses the machines.
+7. **Hold a found colour over most of the hull.** About 70 % chalk white on the skiff is what lets one teal door, one
+   sea-glass bonnet and a pallet read as choices.
+8. **The game cuts the sea out under a hull.** Any vessel on separate floats needs its own shadowed water between
+   them, or the sea floor shows through.
+9. **Bake static fittings, keep moving parts separate.** Everything static joins the boat's batch; only what turns is
+   its own draw call. The fitted boat is cheaper to draw than the old one with far more on her.
 
 ## 4. Cost
 
@@ -159,25 +209,31 @@ relative only and are not reported as performance.
 
 | Frame (same upgrades in both builds) | Draw calls before → after | Triangles before → after |
 |---|---|---|
-| As found, chase camera | 72 → **58** | 322,342 → 321,706 |
-| As found, side | 76 → **61** | 352,714 → 352,050 |
-| Five upgrades, chase camera | 76 → **60** | 324,010 → 324,262 |
-| Everything fitted, chase camera | 82 → **65** | 328,462 → 330,044 |
-| Everything fitted, side | 88 → **71** | 359,254 → 360,836 |
+| Stock, chase camera | 72 → **57** | 322,342 → 321,678 |
+| Stock, side | 76 → **61** | 352,714 → 352,050 |
+| Six upgrades, chase camera | 77 → **60** | 324,306 → 325,270 |
+| Six upgrades, side | 82 → **65** | 354,826 → 355,790 |
+| Everything fitted, chase camera | 82 → **65** | 328,462 → 332,744 |
+| Everything fitted, side | 88 → **70** | 359,254 → 363,264 |
 
 - The old skiff was drawn as a live scene, one draw call per material. The new one is baked into the boat's batched
-  mesh with everything fitted to it: **14 to 17 fewer draw calls in every frame**, for at most 0.5 % more triangles.
+  mesh with everything fitted to it: **15 to 18 fewer draw calls in every frame**. Fully fitted she draws 1.1 to 1.3 %
+  more triangles than before (about 4,000 in a frame of 330,000 to 390,000); stock, slightly fewer.
 - The boat as found is 7,508 triangles with her rudder (the plank skiff was 8,394). Every upgrade, mount and refit
-  stage together add 7,564.
-- Download: 362 KB (was 196 KB). It is one file for the hull and all nineteen fittings; it stays under the 400 KB
-  per-model budget the tests enforce.
-- Checks: `npm test` (530 pass), `npm run check:visual` and `npm run check:turn` pass.
-- **`tests/e2e/play.cjs` is not verified here.** On this machine's software GL it is unreliable: the unchanged `main`
-  build timed out at its winch step in two runs of three (the third was only read as far as its first twelve checks,
-  all passing). The new build timed out at the same step once; in its other run it went on to 46 passes and 9
-  failures (plant finds on foot, docking and banking, dock jobs, the Daily Tide, the Wave Runner) before the script
-  itself errored. I have no complete `main` run to set those nine against, so I cannot say whether they are this
-  change or this machine. CI runs the script on the pull request; that result decides it.
+  stage together add 7,564. The four machines are 3,684 (the kit parts they replace were 984).
+- Downloads: the skiff is 362 KB (was 196 KB), one file for the hull and her fittings, under the 400 KB per-model
+  budget the tests enforce. The gear kit is 113 KB and is fetched only by a skiff that owns one of the four machines.
+
+### Checks
+
+- `npm test`: 536 pass, including `tests/reforged.test.ts` (the skiff's and the gear kit's contracts and budgets).
+- **CI on the pull request passed** on the first commit of this pass (9a53058): unit tests, build, the end-to-end
+  gameplay script (`tests/e2e/play.cjs`), the wake visual check and the turn check.
+- **The local end-to-end failures were not regressions.** On this machine's software GL the script is unreliable: the
+  unchanged `main` build timed out at its winch step in two runs of three, and one run of this branch reported nine
+  failures. The same script on the same commit passed every check on the CI runner (the script exits non-zero on any
+  failed check, and the step succeeded). The nine were this machine, not the change.
+- The second commit (the four machines) is verified the same way: CI's result on the pull request is the one to read.
 
 **Not measured:** frame rate, GPU time and memory on a real iPhone.
 

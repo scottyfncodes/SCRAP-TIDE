@@ -145,6 +145,34 @@ function bakeScaled(root: THREE.Object3D, nodes: string[], about: THREE.Vector3,
   for (const x of g) glow.push(x.applyMatrix4(m));
 }
 
+/**
+ * The reforged gear kit (public/models/tb_gear_kit.glb, creative/3d-reforged/gear): the four upgrades that move, as
+ * fleet-wide machines. Each is modelled about its own mounting flange (y up, +Z forward, metres) and stands on a seat
+ * the vessel supplies; `fixed` nodes are baked into the hull batch, `moving` is the node the game turns (its origin is
+ * its pivot). A vessel adopts the kit by giving each machine a seat: position, heading and scale.
+ */
+export const GEAR_FILE = 'tb_gear_kit';
+export const GEAR: Record<string, { fixed: string[]; moving: string }> = {
+  salvage_crane: { fixed: [], moving: 'gear_crane' }, // the whole crane slews on its base
+  harpoon_turret: { fixed: ['gear_harpoon_base'], moving: 'gear_harpoon' },
+  deck_turbine: { fixed: ['gear_turbine'], moving: 'gear_turbine_rotor' },
+  radar_mast: { fixed: ['gear_radar'], moving: 'gear_radar_scanner' },
+};
+/** Where each machine stands on a vessel that uses the kit: [x, y, z], heading, scale. */
+const GEAR_SEATS: Partial<Record<VesselId, Record<string, { at: [number, number, number]; ry?: number; s?: number }>>> = {
+  dinghy: {
+    salvage_crane: { at: [-0.42, REFORGED_SKIFF.floor + 0.15, -0.74], ry: -Math.PI / 2 }, // on mount_crane's wheel rim, jib out to starboard
+    harpoon_turret: { at: [0, 1.14, 1.42] }, // on mount_harpoon's rim, through the bonnet
+    deck_turbine: { at: [-0.6, REFORGED_SKIFF.rail + 0.06, -1.9] }, // in mount_turbine's collar, starboard tailgate corner
+    radar_mast: { at: [0.6, REFORGED_SKIFF.rail + 0.06, -1.9] }, // in mount_radar's collar, port tailgate corner
+  },
+};
+/** The lazily loaded gear kit, if this vessel uses it and owns one of its machines. */
+export function gearFiles(vessel: VesselId, owned: readonly string[]): string[] {
+  const seats = GEAR_SEATS[vessel];
+  return seats && owned.some((id) => id in seats) ? [GEAR_FILE] : [];
+}
+
 /** The upgrade model files the Trimaran needs for these owned upgrades (loaded lazily: see world/assets.ts). */
 export function sloopUpgradeFiles(owned: readonly string[]): string[] {
   const files = new Set<string>();
@@ -1266,6 +1294,35 @@ export function buildShip(store: Store): ShipParts {
     fitted[id] = true;
     return obj;
   };
+  // a reforged gear machine on this vessel's seat: its fixed nodes join the hull batch, its moving node is returned
+  // (null when the vessel has no seat for it, or the kit has not arrived yet: the old kit part then stands in)
+  const gear = (id: string): THREE.Object3D | null => {
+    const seat = rf ? GEAR_SEATS[vessel]?.[id] : undefined;
+    const def = GEAR[id];
+    const mv = seat && part(GEAR_FILE, def.moving);
+    const pivot = seat && nodeOrigin(GEAR_FILE, def.moving);
+    if (!seat || !mv || !pivot) return null;
+    const sc = seat.s ?? 1, ry = seat.ry ?? 0;
+    const m4 = new THREE.Matrix4().compose(new THREE.Vector3(...seat.at), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(sc, sc, sc));
+    for (const n of def.fixed) {
+      const p = part(GEAR_FILE, n);
+      if (!p) continue;
+      kitSolid.push(p.geo.clone().applyMatrix4(m4));
+      if (p.glow) kitGlow.push(p.glow.clone().applyMatrix4(m4));
+    }
+    const g = new THREE.Group();
+    g.name = `upgrade_${id}`;
+    if (!mv.geo.attributes.accent) tagAccents(mv.geo);
+    const mesh = new THREE.Mesh(mv.geo, vcMat({ side: THREE.DoubleSide, accent: true }));
+    mesh.castShadow = true;
+    g.add(mesh);
+    if (mv.glow) g.add(new THREE.Mesh(mv.glow, glowMat()));
+    g.position.copy(pivot).applyMatrix4(m4);
+    g.rotation.y = ry;
+    g.scale.setScalar(sc);
+    group.add(g);
+    return g;
+  };
   const engineUp = store.bestInSlot('engine');
   const engine = engineUp && rf
     ? new THREE.Object3D() // the engine is a node of the skiff file, baked with the hull
@@ -1281,16 +1338,16 @@ export function buildShip(store: Store): ShipParts {
     kit('outrigger', -h.W * 0.85, h.sheer - 0.6, -0.4, Math.PI, 1.15);
   }
   // reforged skiff: the moving kit parts stand on their welded seats (mount_* nodes, baked with the hull)
-  const radar = store.has('radar_mast') ? (rf ? kit('radar_mast', 0.6, RF.rail + 0.06, -1.9, 0, 0.46) : fit('radar_mast') ?? kit('radar_mast', beam * 0.45, dy, -h.L * 0.3)) : null;
-  if (radar && fitted.radar_mast) radar.userData.spin = true;
-  const crane = store.has('salvage_crane') ? (rf ? kit('salvage_crane', -0.42, RF.floor + 0.15, -0.74, -Math.PI / 2, 0.55) : fit('salvage_crane') ?? kit('salvage_crane', -beam * 0.55, dy, h.L * 0.06, -Math.PI / 2)) : null;
-  const harpoon = store.has('harpoon_turret') ? (rf ? kit('harpoon_turret', 0, 1.15, 1.42, 0, 0.56) : fit('harpoon_turret') ?? kit('harpoon_turret', 0, dy + (vessel === 'sloop' ? 0.25 : 0), h.L * 0.36)) : null;
+  const radar = store.has('radar_mast') ? gear('radar_mast') ?? (rf ? kit('radar_mast', 0.6, RF.rail + 0.06, -1.9, 0, 0.46) : fit('radar_mast') ?? kit('radar_mast', beam * 0.45, dy, -h.L * 0.3)) : null;
+  if (radar && (fitted.radar_mast || radar.name === 'upgrade_radar_mast')) radar.userData.spin = true;
+  const crane = store.has('salvage_crane') ? gear('salvage_crane') ?? (rf ? kit('salvage_crane', -0.42, RF.floor + 0.15, -0.74, -Math.PI / 2, 0.55) : fit('salvage_crane') ?? kit('salvage_crane', -beam * 0.55, dy, h.L * 0.06, -Math.PI / 2)) : null;
+  const harpoon = store.has('harpoon_turret') ? gear('harpoon_turret') ?? (rf ? kit('harpoon_turret', 0, 1.15, 1.42, 0, 0.56) : fit('harpoon_turret') ?? kit('harpoon_turret', 0, dy + (vessel === 'sloop' ? 0.25 : 0), h.L * 0.36)) : null;
   // the brig's broadside: a harpoon on each rail as well as the bow
   if (vessel === 'brig' && store.has('harpoon_turret')) for (const side of [-1, 1]) kit('harpoon_turret', side * beam * 0.82, dy, 0.6, side * Math.PI / 2);
   if (store.has('cabin_container') && !fitted.cabin_container && !rf) kit('cabin_container', 0, dy, vessel === 'dinghy' ? -0.9 : -2.3, 0, vessel === 'dinghy' ? 0.5 : K);
   const roofY = store.has('cabin_container') ? (container ? CONTAINER_ROOF : dy + 2.0 * (vessel === 'dinghy' ? 0.5 : K)) : glb ? SLOOP_ROOF : dy + 1.35;
   if (store.has('solar_array') && !rf && !fit('solar_array')) kit('solar_array', 0, vessel === 'dinghy' ? dy : roofY, vessel === 'dinghy' ? -1.5 : -2.3, Math.PI, vessel === 'dinghy' ? 0.45 : K * 0.9);
-  const turbineRotor = store.has('deck_turbine') ? fit('deck_turbine') : null;
+  const turbineRotor = store.has('deck_turbine') ? gear('deck_turbine') ?? fit('deck_turbine') : null;
   if (turbineRotor) rotors.push(turbineRotor);
   else if (store.has('deck_turbine')) {
     const t = rf ? kit('deck_turbine', -0.6, RF.rail + 0.06, -1.9, 0, 0.56) : kit('deck_turbine', beam * 0.62, dy, -h.L * 0.43);
@@ -1403,7 +1460,9 @@ export function buildShip(store: Store): ShipParts {
   }
 
   if (kitSolid.length) {
-    const km = new THREE.Mesh(merge(kitSolid), vcMat());
+    const kitGeoAll = merge(kitSolid);
+    if (rf) tagAccents(kitGeoAll); // the gear kit's plastics (reels, crates, the drill) fade but never rust
+    const km = new THREE.Mesh(kitGeoAll, rf ? vcMat({ side: THREE.DoubleSide, accent: true }) : vcMat());
     km.castShadow = true;
     km.receiveShadow = true;
     group.add(km);

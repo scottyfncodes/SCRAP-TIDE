@@ -35,10 +35,10 @@ const url = `http://127.0.0.1:${server.address().port}`;
 const list = (k, d) => (process.env[k] ? process.env[k].split(',') : d);
 const SHIPS = list('SHIPS', ['skiff', 'trimaran', 'brig', 'ironwake']);
 const FITS = list('FITS', ['bare', 'mid', 'full']);
-// fit presets: bare (as found), mid (a few early upgrades), full (every boat upgrade; `all` would add the vehicles too)
+// fit presets: bare (as found), mid (six early upgrades, the crane among them), full (every boat upgrade; `all` would add the vehicles too)
 const FIT = {
   bare: '',
-  mid: 'sail_canvas,engine_outboard,cargo_crate,compass_brass,deck_lights',
+  mid: 'sail_canvas,engine_outboard,cargo_crate,compass_brass,deck_lights,salvage_crane',
   full: 'sail_canvas,sail_cutter,engine_outboard,engine_twin,hull_copper,hull_armor,cargo_crate,cargo_net,tank_drums,rudder_ash,compass_brass,radar_mast,salvage_crane,harpoon_turret,solar_array,deck_turbine,cabin_container,deck_lights,fishing_rig',
   all: 'all',
 };
@@ -66,7 +66,10 @@ for (const vp of VIEWPORTS) {
     for (const fit of FITS) {
       const ctx = await browser.newContext({ viewport: vp.viewport, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: vp.scale });
       const page = await ctx.newPage();
-      page.on('pageerror', (e) => console.error(`${vp.id}/${ship}: page error ${e.message}`));
+      page.on('pageerror', (e) => {
+        console.error(`${vp.id}/${ship}: page error ${e.message}`);
+        process.exitCode = 1;
+      });
       await page.goto(`${url}/?ship=${ship}${FIT[fit] ? `&upgrades=${FIT[fit]}` : ''}${process.env.QUERY ? `&${process.env.QUERY}` : ''}`);
       await page.waitForFunction(() => window.__game?.ship, null, { timeout: 120000 });
       await page.getByText('SET SAIL').click({ timeout: 30000 }).catch(() => {});

@@ -2,10 +2,10 @@
 
 WHAT IT WAS: a small pickup truck, left on the last dry stretch of the harbour road. The roof was cut off for the
 mast, the engine and axles sold, and the body bolted across two floats where the wheels used to be:
-- starboard float: a red-oxide road-tanker saddle tank with a nose cone folded from sheet;
-- port float: three blue plastic drums in a strap cage, with a traffic cone for a nose.
+- port float: a red-oxide road-tanker saddle tank with a nose cone folded from sheet;
+- starboard float: three blue plastic drums in a strap cage, with a traffic cone for a nose.
 The scaffold poles that carry the floats pass through the wheel arches, on the old axle lines. The bonnet came off a
-different truck (sea-glass paint), the starboard door off a third (dusty teal), and the port door is a shipping pallet on
+different truck (sea-glass paint), the port door off a third (dusty teal), and the starboard door is a shipping pallet on
 rope hinges. The truck's own seat is bolted to a plastic crate in the bed, at the tiller. The steering wheel stays:
 the mainsheet is made off round it.
 
@@ -59,7 +59,7 @@ def bonnet_y(x, z):
 cream = mat("#EAE0C6", "steel", 0.6, 0.3)       # GC_Steel_ddd3bc_m3: chalked work-truck white  <- paint colour 1
 trimc = mat("#8E9A97", "steel", 0.6, 0.31)     # GC_Steel_8e9a97_m3: rail caps, bumpers, bands  <- paint colour 2
 seaglass = mat("#6FA3A0", "steel", 0.6, 0.3)   # the bonnet off another truck (never repainted)
-primer = mat("#4F7F80", "steel", 0.8, 0.3)     # the starboard door, off a teal truck
+primer = mat("#4F7F80", "steel", 0.8, 0.3)     # the port door, off a teal truck
 tankred = mat("#B25A3C", "metal", 0.75, 0.4)   # the saddle tank
 rust = mat("#A24B21", "metal", 0.85, 0.3)
 scab = mat("#8A4526", "metal", 0.9, 0.2)       # deep rust at arch lips and sills
@@ -104,7 +104,7 @@ def side_at(s):
 
 
 # ================================================================== FLOATS
-# starboard: a road tanker's saddle tank, weld seams and all, with a nose cone folded from galvanised sheet
+# port: a road tanker's saddle tank, weld seams and all, with a nose cone folded from galvanised sheet
 TZ0, TZ1 = -1.88, 1.66
 P.append(lathe("tank", tankred, (PX, PY, TZ0), (0, 0, 1), [(0, 0), (0.0, 0.14), (0.05, 0.25), (0.14, PR), (TZ1 - TZ0, PR)], 12))
 P.append(lathe("tank_nose", galv, (PX, PY, TZ1 - 0.03), (0, 0, 1), [(0, PR + 0.012), (0.5, 0.07), (0.6, 0.0)], 6, phase=math.pi / 6))
@@ -122,7 +122,7 @@ d = 0.11
 P.append(slab("placard", bleach, [(px + d * math.cos(c), py - d * math.sin(c), 0.62), (px, py, 0.62 + d * 1.25), (px - d * math.cos(c), py + d * math.sin(c), 0.62), (px, py, 0.62 - d * 1.25)], 0.01))
 P.append(slab("placard_mark", buoy, [(px + 0.5 * d * math.cos(c), py - 0.5 * d * math.sin(c), 0.62), (px, py, 0.62 + d * 0.62), (px - 0.5 * d * math.cos(c), py + 0.5 * d * math.sin(c), 0.62), (px, py, 0.62 - d * 0.62)], 0.016))
 
-# port: three plastic drums end to end in a strap cage, and a traffic cone for a nose
+# starboard: three plastic drums end to end in a strap cage, and a traffic cone for a nose
 DRUM = [(0, 0), (0.0, 0.27), (0.035, PR), (0.25, PR), (0.27, PR + 0.016), (0.31, PR + 0.016), (0.33, PR), (0.53, PR), (0.55, PR + 0.016), (0.59, PR + 0.016), (0.61, PR), (0.825, PR), (0.86, 0.27), (0.86, 0)]
 for i, z0 in enumerate((-1.84, -0.94, -0.04)):
     P.append(lathe("drum", pool, (-PX, PY, z0), (0, 0, 1), DRUM, 12))
@@ -174,14 +174,14 @@ for s in (-1, 1):
     # rust where water sits: the sills
     P.append(box("sill_rust", scab, (s * (BW + 0.004), SILL + 0.035, -0.47), (0.036, 0.07, 0.72)))
 
-# starboard door: off another truck
+# port door: off another truck
 at = side_at(1)
 P.append(panel("door", primer, [(Z_CAB + 0.045, SILL + 0.02), (Z_COWL - 0.03, SILL + 0.02), (Z_COWL - 0.03, BELT), (Z_CAB + 0.045, BELT)], lambda z, y: (BW + 0.006, y, z), 0.04))
 P.append(box("door_handle", galv, (BW + 0.035, 0.86, 0.12), (0.03, 0.035, 0.14), bevel=0.008))
 P.append(box("door_rust", scab, (BW + 0.012, SILL + 0.07, 0.48), (0.04, 0.09, 0.9)))
 for y in (0.55, 0.9):
     P.append(box("door_hinge", iron, (BW + 0.03, y, Z_COWL - 0.03), (0.03, 0.07, 0.05)))
-# port door: gone. A shipping pallet on rope hinges does the job.
+# starboard door: gone. A shipping pallet on rope hinges does the job.
 for k in range(6):
     z = Z_CAB + 0.11 + k * 0.165
     P.append(box("pallet_slat", honey if k % 3 else drift, (-BW - 0.03, 0.72 + rnd.uniform(-0.012, 0.012), z), (0.022, 0.6, 0.135), rz=0, bevel=0.004))
@@ -301,7 +301,7 @@ P.append(box("jerry", buoy, (0.55, FLOOR + 0.16, -1.86), (0.15, 0.32, 0.22), bev
 P.append(box("jerry_cap", iron, (0.55, FLOOR + 0.335, -1.8), (0.05, 0.035, 0.05)))
 P.append(ring("line_coil", rope, (-0.5, FLOOR + 0.04, -0.4), 0.14, 0.034, (0, 1, 0), 12, 4))
 P.append(ring("line_coil", rope, (-0.5, FLOOR + 0.09, -0.4), 0.11, 0.03, (0, 1, 0), 10, 4))
-# a whip aerial on the starboard wing with a rag on it
+# a whip aerial on the port wing with a rag on it
 P.append(tube("aerial", iron, [(0.6, shoulder(1.25), 1.25), (0.62, 1.4, 1.2), (0.67, 1.78, 1.08)], 0.008, 4, r_end=0.004))
 P.append(slab("aerial_rag", pink, [(0.672, 1.76, 1.075), (0.676, 1.77, 0.9), (0.668, 1.67, 0.93), (0.665, 1.69, 1.08)], 0.006))
 
@@ -342,7 +342,7 @@ F.append(box("lantern_glow", glow, (0.4, 1.285, ZB), (0.085, 0.13, 0.085)))
 F.append(box("lantern_cap", iron, (0.4, 1.36, ZB), (0.11, 0.025, 0.11)))
 
 # ================================================================== UPGRADES (each one earned, each one fitted in place)
-# --- Salvaged Outboard: clamped to the tailgate on a plank pad, to starboard of the rudder
+# --- Salvaged Outboard: clamped to the tailgate on a plank pad, to port of the rudder
 E = node("up_engine_outboard")
 EX = 0.42
 E.append(box("ob_pad", honey, (EX, RAIL - 0.09, Z_TAIL - 0.055), (0.3, 0.24, 0.035)))
@@ -457,15 +457,15 @@ B.append(ring("compass_gimbal", iron, (CX, BELT + 0.08, 0.92), 0.098, 0.011, (0,
 B.append(cyl("compass_card", lens, (CX, BELT + 0.152, 0.92), 0.05, 0.012, 8))
 
 # --- seats for the moving kit parts
-MR = node("mount_radar")        # radar mast: a collar on the starboard tailgate corner, gusseted, braced to the rail
-MT = node("mount_turbine")      # turbine tower: the same on the port corner
+MR = node("mount_radar")        # radar mast: a collar on the port tailgate corner, gusseted, braced to the rail
+MT = node("mount_turbine")      # turbine tower: the same on the starboard corner
 for nn, s in ((MR, 1), (MT, -1)):
     x, z = s * 0.6, -1.9
     nn.append(box("mount_plate", iron, (x, RAIL + 0.045, z), (0.22, 0.02, 0.2)))
     nn.append(cyl("mount_collar", steel, (x, RAIL + 0.13, z), 0.065, 0.16, 8))
     nn.append(rod("mount_brace", galv, (x, RAIL + 0.4, z), (x + s * 0.09, RAIL + 0.04, z + 0.42), 0.016, 5))
     nn.append(rod("mount_brace", galv, (x, RAIL + 0.4, z), (x - s * 0.3, RAIL + 0.04, z - 0.1), 0.016, 5))
-MC = node("mount_crane")        # crane: a wheel rim bolted to the bed and the port wheel tub
+MC = node("mount_crane")        # crane: a wheel rim bolted to the bed and the starboard wheel tub
 CRX, CRZ = -0.42, -0.74
 MC.append(cyl("crane_rim", steel, (CRX, FLOOR + 0.07, CRZ), 0.2, 0.14, 12))
 MC.append(cyl("crane_rim_lip", iron, (CRX, FLOOR + 0.145, CRZ), 0.215, 0.02, 12))

@@ -12,10 +12,12 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `deliver.mjs` | the meshopt delivery pass for models the game bakes into a batch (drops normals, 12-bit colour) |
 | `render_views.py` | review renders: named variants (which nodes are shown) from several angles, over a waterline |
 | `skiff/` | the Patchwork Skiff |
+| `gear/` | the gear kit: crane, harpoon, turbine and radar as fleet-wide machines |
 
 ```bash
 npm i --no-save @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0
 creative/3d-reforged/run.sh skiff tb_patchwork_skiff
+creative/3d-reforged/run.sh gear tb_gear_kit
 ```
 
 ## The Patchwork Skiff (`skiff/`)
@@ -50,3 +52,32 @@ Amber emissive parts (lamp lenses, festoon bulbs, the working headlight, the lan
 contract (nodes, paint roles, budgets, plastics, no timber hull).
 
 The plank skiff this replaces is still in `creative/3d-skiff/` as history.
+
+## The gear kit (`gear/`)
+
+`build_gear.py` → `source/tb_gear_kit.blend` → `exports/` → `public/models/tb_gear_kit.glb`.
+
+The four upgrades the game moves, as machines any vessel can carry. Each is modelled about **its own mounting flange**
+(origin at the foot, y up, +Z forward, true metres, sized for a 4 to 5 m hull). The part the game turns is a separate
+node whose origin is its pivot.
+
+| Upgrade | Fixed node | Moving node (pivot) | The game |
+|---|---|---|---|
+| `salvage_crane` | none | `gear_crane` (its base) | sets `rotation.y`: jib along +Z at rest, slewed while hauling |
+| `harpoon_turret` | `gear_harpoon_base` | `gear_harpoon` (the chair's swivel, 0.40 m up) | sets `rotation.y` to aim; fires from this node |
+| `deck_turbine` | `gear_turbine` | `gear_turbine_rotor` (the hub, 1.50 m up) | spins `rotation.z` |
+| `radar_mast` | `gear_radar` | `gear_radar_scanner` (the drill's chuck, 1.71 m up) | spins `rotation.y` |
+
+To put the kit on a vessel: model a seat for each machine on the vessel's own hull (the skiff's are `mount_crane`,
+`mount_harpoon`, `mount_radar`, `mount_turbine`: two wheel rims and two scaffold collars), then add the vessel to
+`GEAR_SEATS` in `src/ship/shipModel.ts` with each machine's position, heading and scale. Fixed nodes are baked into
+the boat's batch; each moving node is one draw call. The file is lazy: `gearFiles()` asks for it only for a vessel
+with seats that owns one of the four.
+
+| | |
+|---|---|
+| Triangles | 3,684 for all four: crane 1,116, harpoon 1,014, radar 884, turbine 670 |
+| Validation | MeshCraft 13 pass, 1 warn (origin not centred: four machines share one origin by design), 0 fail. Khronos 0 errors. three@0.170 engine check passes |
+| Delivered | 113 KB |
+
+`previews/`: each machine alone. `tests/reforged.test.ts` checks the nodes, pivots, budgets, colours and who fetches it.

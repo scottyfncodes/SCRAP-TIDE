@@ -4,7 +4,8 @@ The sloop kit gives boxes, cylinders and rods. These give the things salvage is 
 (`tube`, `fillet`), pressed sheet panels cut to an outline (`panel`), lofted skins (`sheet`), turned shapes such as
 tanks, drums and cones (`lathe`), corrugated sheet (`corrugated`), webbing (`strap`) and rings at any angle (`ring`).
 
-Everything takes GAME coordinates (x starboard, y up, z bow; metres; y = 0 at the waterline).
+Everything takes GAME coordinates (y up, z toward the bow, so +x is the PORT side; metres; y = 0 at the waterline).
+(The sloop kit's notes call +x starboard. It is not: the frame is right-handed.)
 """
 import math
 import bpy, bmesh

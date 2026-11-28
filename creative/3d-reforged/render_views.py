@@ -3,7 +3,7 @@ backdrop so the value step against open water is judged honestly. Renders a set 
 shown) from several angles, so the boat can be inspected as found and with everything fitted.
 
 args: out_dir, size (default 900), variants {name: [node name prefixes to show besides the body]} (default: bare/all),
-views [[name, azimuth_deg, elevation_deg], ...], target [x, y, z] (game), dist, ortho (bool)
+views [[name, azimuth_deg, elevation_deg], ...], target [x, y, z] (game), dist, ortho (bool), base [prefixes always shown]
 """
 import math, os
 import bpy
@@ -13,7 +13,8 @@ out = args["out_dir"]; os.makedirs(out, exist_ok=True)
 size = int(args.get("size", 900))
 s = bpy.context.scene
 meshes = [o for o in s.objects if o.type == "MESH"]
-body = [o for o in meshes if o.name.endswith("_mesh") or o.name == "skiff_rudder"]
+base = args.get("base")   # name prefixes always shown; default: the asset body (and the skiff's rudder)
+body = [o for o in meshes if (any(o.name.startswith(p) for p in base) if base is not None else (o.name.endswith("_mesh") or o.name == "skiff_rudder"))]
 variants = args.get("variants") or {"bare": [], "all": [""]}
 views = args.get("views") or [["quarter", 35, 22], ["side", 90, 8], ["stern", 200, 24], ["front", 0, 10], ["top", 90, 80], ["port", -70, 16]]
 tx, ty, tz = args.get("target", [0, 0.9, 0])

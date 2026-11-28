@@ -72,6 +72,9 @@ export const MODEL_FILES = [
   // the vehicles (loop pass Phase 4, MeshCraft, creative/3d-vehicles): lazy, fetched only when owned or previewed
   'tb_waverunner',
   'tb_balloon',
+  // the reforged gear kit (creative/3d-reforged/gear): the crane, harpoon, turbine and radar as fleet-wide machines,
+  // each about its own mounting flange; lazy, fetched when a boat that uses it owns one of the four
+  'tb_gear_kit',
 ] as const;
 export type ModelFile = (typeof MODEL_FILES)[number];
 /**
@@ -83,7 +86,9 @@ export const UPGRADE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => 
 export const VESSEL_MODEL_FILES: readonly string[] = ['tb_ironwake'];
 /** Vehicle models (the Wave Runner, the balloon): lazy too, only for a save that owns them (or a ?vehicle= preview). */
 export const VEHICLE_MODEL_FILES: readonly string[] = ['tb_waverunner', 'tb_balloon'];
-const lazyFile = (f: string) => UPGRADE_MODEL_FILES.includes(f) || VESSEL_MODEL_FILES.includes(f) || VEHICLE_MODEL_FILES.includes(f);
+/** The reforged gear kit: lazy like the upgrade models (ship/shipModel.ts gearFiles says who needs it). */
+export const GEAR_MODEL_FILES: readonly string[] = ['tb_gear_kit'];
+const lazyFile = (f: string) => UPGRADE_MODEL_FILES.includes(f) || VESSEL_MODEL_FILES.includes(f) || VEHICLE_MODEL_FILES.includes(f) || GEAR_MODEL_FILES.includes(f);
 const CORE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => !lazyFile(f));
 
 export const CREW_FILES = ['mechanic', 'navigator', 'salvager', 'fisher', 'lookout', 'defender'] as const;

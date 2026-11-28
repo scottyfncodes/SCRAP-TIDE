@@ -231,3 +231,14 @@ Patchwork Skiff (`docs/reforged/README.md`), and apply to every vessel and large
 7. **Wood is salvage.** A pallet, a plank pad, a rod. Under about 5 % of a vessel.
 8. **Unpainted means as found.** The default paint cosmetic leaves a reforged hull in its authored colours; bought
    paint goes over the panels that carry the paint roles.
+9. **Machines are two or three known objects, each doing a real job.** A ladder and a bicycle are a crane; a ceiling
+   fan on a surveyor's pole is a turbine. If an object can be removed and the machine still works, remove it.
+10. **Salvage keeps the colour it was sold in.** Extinguisher red, ranging-pole red and white, bare aluminium, tool
+    blue. Use those instead of rust to show age; keep rust for where water sits. One visible repair per machine.
+11. **Seats belong to the vessel, machines belong to the fleet.** Moving equipment comes from the gear kit
+    (`creative/3d-reforged/gear`, `GEAR` and `GEAR_SEATS` in `src/ship/shipModel.ts`): modelled about its own mounting
+    flange, with the moving part a separate node at its pivot. Each vessel models its own seats (a wheel rim, a
+    scaffold collar) and places the machines on them.
+12. **Design for the gameplay camera.** One big simple shape at the top of each machine carries its read; thin members
+    are modelled about a quarter thicker than life. Check at the widest zoom on a phone viewport.
+13. **A vessel on separate floats carries its own shadowed water** between them (the sea is cut away under a hull).

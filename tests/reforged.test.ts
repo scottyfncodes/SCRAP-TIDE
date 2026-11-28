@@ -2,7 +2,7 @@
 // the ship builder, and cheap tripwires for what the pass promised (cost, colour discipline, no timber hull).
 import { describe, expect, it } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
-import { REFORGED_SKIFF as RF } from '../src/ship/shipModel';
+import { REFORGED_SKIFF as RF, GEAR, GEAR_FILE, gearFiles } from '../src/ship/shipModel';
 import { UPGRADES } from '../src/data/ship';
 import { PLASTIC_ACCENTS } from '../src/world/style';
 
@@ -60,6 +60,44 @@ describe('reforged Patchwork Skiff', () => {
         const green = c.h > 85 && c.h < 165 && c.s > 0.45 && c.v > 0.5;
         if (green) expect(n === 'up_cabin' && hex === '57e05f', `${n}: ${m} is green`).toBe(true);
       }
+    }
+  });
+});
+
+describe('reforged gear kit (the crane, harpoon, turbine and radar as fleet-wide machines)', () => {
+  const gb = readFileSync(`public/models/${GEAR_FILE}.glb`);
+  const gj = JSON.parse(gb.subarray(20, 20 + gb.readUInt32LE(12)).toString());
+  const names: string[] = gj.nodes.map((n: { name: string }) => n.name);
+  it('has a fixed and a moving node for every machine, and every machine is a real upgrade', () => {
+    const ids = new Set(UPGRADES.map((u) => u.id));
+    for (const [id, g] of Object.entries(GEAR)) {
+      expect(ids.has(id), id).toBe(true);
+      for (const n of [...g.fixed, g.moving]) expect(names, `${id}: ${n}`).toContain(n);
+    }
+  });
+  it('each moving node carries its own pivot: the harpoon, rotor and scanner sit above their bases', () => {
+    const y = (n: string) => gj.nodes.find((k: { name: string }) => k.name === n).translation?.[1] ?? 0;
+    expect(y('gear_crane')).toBeCloseTo(0, 3);
+    for (const n of ['gear_harpoon', 'gear_turbine_rotor', 'gear_radar_scanner']) expect(y(n), n).toBeGreaterThan(0.3);
+  });
+  it('is fetched only by a boat that has a seat for it and owns one of the four', () => {
+    expect(gearFiles('dinghy', [])).toEqual([]);
+    expect(gearFiles('dinghy', ['sail_canvas', 'cargo_crate'])).toEqual([]);
+    expect(gearFiles('dinghy', ['salvage_crane'])).toEqual([GEAR_FILE]);
+    for (const v of ['sloop', 'brig', 'ironwake'] as const) expect(gearFiles(v, ['salvage_crane', 'radar_mast'])).toEqual([]);
+  });
+  it('stays small: all four machines together, download and triangles', () => {
+    expect(statSync(`public/models/${GEAR_FILE}.glb`).size).toBeLessThan(150_000);
+    const total = gj.meshes.reduce((a: number, m: { primitives: Prim[] }) => a + m.primitives.reduce((b, p) => b + gj.accessors[p.indices!].count / 3, 0), 0);
+    expect(total).toBeLessThan(4_200);
+  });
+  it('keeps its found colours: plastics from the approved accents, nothing green', () => {
+    const accents = Object.values(PLASTIC_ACCENTS).map((h) => h.slice(1).toLowerCase());
+    for (const m of gj.materials.map((k: { name: string }) => k.name) as string[]) {
+      const hex = hexOf(m);
+      if (/^GC_Plastic_/.test(m)) expect(accents, m).toContain(hex);
+      const c = hue(hex);
+      expect(c.h > 85 && c.h < 165 && c.s > 0.45 && c.v > 0.5, `${m} is green`).toBe(false);
     }
   });
 });
