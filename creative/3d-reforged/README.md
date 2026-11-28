@@ -1,0 +1,52 @@
+# Reforged: source for the Beautiful Ruin, Reforged pass
+
+Direction, audit, the makeover plan and before/after captures: `docs/reforged/README.md`.
+
+Every asset here is modelled by a Blender script run through GITCRAFT **MeshCraft** (`run_script`), from custom
+geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tanks and drums. No templates.
+
+| File | What it is |
+|---|---|
+| `_forge.py` | the geometry helpers: `tube` / `fillet` (bent tube frames), `panel` (sheet cut to an outline, wheel arches and all), `sheet` (lofted skin), `lathe` (tanks, drums, cones), `corrugated`, `strap`, `ring`, `bolts`. On top of `creative/3d-sloop/upgrades/_sloopkit.py`, in game coordinates |
+| `run.sh` | build → export `three-web-toon` → validate (+ Khronos) → three.js engine check → deliver to `public/models` |
+| `deliver.mjs` | the meshopt delivery pass for models the game bakes into a batch (drops normals, 12-bit colour) |
+| `render_views.py` | review renders: named variants (which nodes are shown) from several angles, over a waterline |
+| `skiff/` | the Patchwork Skiff |
+
+```bash
+npm i --no-save @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0
+creative/3d-reforged/run.sh skiff tb_patchwork_skiff
+```
+
+## The Patchwork Skiff (`skiff/`)
+
+`build_skiff.py` → `source/tb_patchwork_skiff.blend` → `exports/` → `public/models/tb_patchwork_skiff.glb`.
+
+A cut-down pickup on a tanker's saddle tank and three plastic drums. Frame: the dinghy's (`HULLS.dinghy` in
+`src/ship/shipModel.ts`): metres, y = 0 at the waterline, bow = +Z, scale 1. The layout block at the top of the script
+is mirrored by `REFORGED_SKIFF` in `shipModel.ts`; change them together.
+
+| Node | Fitted when |
+|---|---|
+| `tb_patchwork_skiff_mesh` | always: the boat as found |
+| `skiff_rudder` | always (scaled 1.3× about its pivot with the Ash Rudder) |
+| `stage_worked`, `stage_fitted` | refit stages Rigged and Fitted Out |
+| `up_engine_outboard`, `up_engine_twin` | the best engine owned |
+| `up_hull_copper`, `up_hull_armor`, `up_cargo_crate`, `up_cargo_net`, `up_tank_drums`, `up_compass`, `up_cabin`, `up_solar`, `up_lights`, `up_fishing` | that upgrade is owned |
+| `mount_radar`, `mount_turbine`, `mount_crane`, `mount_harpoon` | that upgrade is owned: the welded seat the moving kit part stands on |
+
+Materials are palette roles. Two of them take the paint cosmetic: `GC_Steel_eae0c6_m3` (the truck's own panels, colour 1)
+and `GC_Steel_8e9a97_m3` (rail caps, bumpers, the tank's band, colour 2). Unpainted, she keeps the colours she was
+found in. `GC_Plastic_*` roles are the five approved sun-faded accents; the game tags them so they fade but never rust.
+Amber emissive parts (lamp lenses, festoon bulbs, the working headlight, the lantern) join the game's glow mesh.
+
+| | |
+|---|---|
+| Triangles | 7,508 as found with her rudder; 15,072 with every node |
+| Validation | MeshCraft 13 pass, 1 warn (triangle budget: she is the player's boat and carries nineteen fittings), 0 fail. three@0.170 engine check passes, every primitive has `COLOR_0` |
+| Delivered | 362 KB |
+
+`previews/`: review renders, as found and with everything fitted. `tests/reforged.test.ts` holds the file to its
+contract (nodes, paint roles, budgets, plastics, no timber hull).
+
+The plank skiff this replaces is still in `creative/3d-skiff/` as history.

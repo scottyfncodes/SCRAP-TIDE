@@ -560,8 +560,8 @@ export function tintedPart(file: string, base: string, a: THREE.ColorRepresentat
 const skinMats = new Map<THREE.Material, THREE.Material>();
 const juryMats = new Map<THREE.Material, THREE.Material>();
 const ACCENT_LINEAR = Object.values(PLASTIC_ACCENTS).map((h) => new THREE.Color(h));
-/** Jury-Rigged characters: mark vertices painted in a style.ts plastic accent so the shader treats them as plastic. */
-function tagAccents(geo: THREE.BufferGeometry) {
+/** Mark vertices painted in a style.ts plastic accent so the shader treats them as plastic (Jury-Rigged characters, the reforged skiff). */
+export function tagAccents(geo: THREE.BufferGeometry) {
   const c = geo.attributes.color;
   const n = c.count;
   const a = new Float32Array(n);

@@ -11,7 +11,7 @@ A mobile-first, stylized 3D survival adventure on a flooded Earth, built for iPh
 The look is Waterworld-inspired ocean survival: everything salvaged, patched and fought over, scrap atolls and outposts
 in an immense dark sea, and **green means alive**: living plants are the rarest, most valuable thing in the world
 (see `docs/waterworld-pass/`, and `docs/grimy-pass/` for the weathering foundation).
-Civilization is under the sea. You start in a patchwork skiff at Driftholm, a raft-town lashed to the last hill of the old
+Civilization is under the sea. You start in a patchwork skiff (half a pickup truck on a fuel tank and three drums: `docs/reforged/`) at Driftholm, a raft-town lashed to the last hill of the old
 harbour, and build it, upgrade by upgrade, into an expedition boat that can pierce the Stormwall.
 
 ## The loop
@@ -70,6 +70,7 @@ the Discovery Catalog (now 36 entries), milestones and cosmetics. Saves from v1 
 | Sky, clouds, storm decks, rain, lightning, skylines | `src/world/sky.ts` |
 | Drowned structures and raft-towns | `src/world/drowned.ts` |
 | Boat builder (GITCRAFT hulls for all three vessels, MeshCraft boat kit + fittings, crew) | `src/ship/shipModel.ts` |
+| The reforged Patchwork Skiff: the boat, her rudder, every upgrade and refit stage as nodes of one model (`docs/reforged/`) | `creative/3d-reforged/skiff/`, `REFORGED_SKIFF` in `src/ship/shipModel.ts` |
 | Salvage and raiders | `src/game/salvage.ts`, `src/game/raiders.ts` |
 | At the helm: the captain posed with IK on the tiller or wheel of each boat; the same poser seats the Rustfang riders (`docs/helm-pass/`) | `src/player/helm.ts`, `src/world/raiderRunner.ts` |
 | Old Wren on the radio: voiced, captioned context and how-to-play | `src/game/narration.ts` |

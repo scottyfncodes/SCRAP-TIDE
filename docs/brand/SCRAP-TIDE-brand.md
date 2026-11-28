@@ -54,6 +54,9 @@ World art (characters, buildings, props, vessels) follows **stylized, not cartoo
 outline; form from geometry, material, colour and light. See `docs/art-direction/STYLE-GUIDE.md` and
 `src/world/style.ts`.
 
+- **Vessels start from what they were** (STYLE-GUIDE §11, `docs/reforged/`): a hull is a found object made to float,
+  flotation is visible, sails are billboards in their frames, upgrades are modelled on the vessel. The starter skiff is
+  the first: a pickup on a tanker's fuel tank and three drums.
 - **Sky**: clear abyss-blue zenith over a warm, sun-bleached horizon haze by day; Sun Gold mornings and afternoons,
   Oxide Rust sunsets, deep Abyss Blue nights (`src/world/atmosphere.ts`). Storms stay cold blue-grey.
 - **Ocean**: sandy shallows, a luminous Sea Glass shelf, Abyss Blue open water, ink-blue deep; Sea Glass subsurface
