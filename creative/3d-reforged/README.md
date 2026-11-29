@@ -13,11 +13,14 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `render_views.py` | review renders: named variants (which nodes are shown) from several angles, over a waterline |
 | `skiff/` | the Patchwork Skiff |
 | `gear/` | the gear kit: crane, harpoon, turbine and radar as fleet-wide machines |
+| `_world.py`, `patch_kit.mjs` | Phase 2 world patches: object-derived palette and node helper; swap rebuilt nodes into a shipped kit by name (`docs/reforged/phase2/README.md`) |
+| `finds/`, `fittings/`, `flotsam/`, `debris/`, `coast/` | Phase 2, Batch 1 patches for `tb_finds_kit`, `tb_fittings_kit`, `tb_flotsam_kit`, `tb_debris_kit`, `tb_coast_kit` |
 
 ```bash
 npm i --no-save @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0
 creative/3d-reforged/run.sh skiff tb_patchwork_skiff
 creative/3d-reforged/run.sh gear tb_gear_kit
+PATCH=tb_finds_kit creative/3d-reforged/run.sh finds tb_finds_patch     # a world patch (likewise fittings, flotsam, debris, coast)
 ```
 
 ## The Patchwork Skiff (`skiff/`)

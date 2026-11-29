@@ -1,6 +1,7 @@
 // Dev-only contact sheet (npm run dev → /tools/asset-sheet.html?file=tb_flotsam_kit): every top-level node of one model
 // file in a grid, each fitted to its cell and lit like a sunny noon, with its name and true size. Used to review a kit
-// at a glance (docs/reforged/phase2). ?az=35&el=20 sets the view, ?skip=a,b hides nodes, ?only=a,b shows just those.
+// at a glance (docs/reforged/phase2). ?az=35&el=20 sets the view, ?skip=a,b hides nodes, ?only=a,b shows just those,
+// ?tint=#a,#b paints the `__a` / `__b` parts as an item's two colours would.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -46,11 +47,21 @@ items.forEach((item, i) => {
   scene.add(sun);
   const obj = item.clone(true);
   obj.applyMatrix4(item.parent!.matrixWorld);
-  // siblings `name__a` / `name__b` are recolourable parts of the same item
-  for (const s of holder.children) if (s.name.startsWith(item.name + '__')) { const c = s.clone(true); c.applyMatrix4(s.parent!.matrixWorld); obj.add(c.applyMatrix4(obj.matrixWorld.clone().invert())); }
   obj.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = mat(m.material as THREE.Material); });
-  scene.add(obj);
-  const box = new THREE.Box3().setFromObject(obj);
+  const all = new THREE.Group();
+  all.add(obj);
+  // siblings `name__a` / `name__b` are the parts the game paints in an item's colours (?tint=#a,#b)
+  const tint = (qs.get('tint') ?? '#c98f3c,#6b4416').split(',');
+  for (const sib of holder.children) {
+    const k = sib.name.startsWith(item.name + '__a') ? 0 : sib.name.startsWith(item.name + '__b') ? 1 : -1;
+    if (k < 0) continue;
+    const c = sib.clone(true);
+    c.applyMatrix4(sib.parent!.matrixWorld);
+    c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshLambertMaterial({ color: tint[k], flatShading: true, side: THREE.DoubleSide }); });
+    all.add(c);
+  }
+  scene.add(all);
+  const box = new THREE.Box3().setFromObject(all);
   const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   // a waterline disc for scale and context
   const r = Math.max(size.x, size.z) * 0.75;
