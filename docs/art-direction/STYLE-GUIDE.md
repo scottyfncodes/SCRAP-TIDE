@@ -242,3 +242,21 @@ Patchwork Skiff (`docs/reforged/README.md`), and apply to every vessel and large
 12. **Design for the gameplay camera.** One big simple shape at the top of each machine carries its read; thin members
     are modelled about a quarter thicker than life. Check at the widest zoom on a phone viewport.
 13. **A vessel on separate floats carries its own shadowed water** between them (the sea is cut away under a hull).
+
+## 12. The world, reforged (Phase 2, Nov 2026)
+
+The vessel rules (§11) apply to everything that floats, stands or is found. From the Phase 2 build
+(`docs/reforged/phase2/`):
+
+1. **Salvaged, not randomly assembled.** Every improvised part suggests its practical purpose: the chain is what
+   stops a safe floating away, the flag on a car aerial is what lets a cache be seen from 200 m.
+2. **Timber is salvage, not the default.** Pallets, a plank pad, a hockey stick. Anything that would be plastic or
+   steel in 2020 is plastic or steel.
+3. **Keep the factory colour and its markings.** A drum keeps its blue, its label band and its hazard diamond; a
+   toolbox keeps its red and its maker's sticker. Rust only where water sits.
+4. **Distinct by silhouette before colour.** Things the player must tell apart (the three containers) each get one
+   shape the others do not have.
+5. **Plastic is a role, not a colour.** The `plastic` material role is kept for the five approved accents (§5a);
+   muted plastics (a grey bin, an olive case) are plain object colours.
+6. **Footprints and origins stay put.** A rebuilt node keeps its name, origin, rough size, waterline outline and any
+   `__a` / `__b` tint parts, so gameplay, collisions and item colours are unchanged.

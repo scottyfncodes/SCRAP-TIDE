@@ -1,0 +1,94 @@
+// Swap named nodes of a shipped kit for the ones in a patch file (Phase 2 world patches, docs/reforged/phase2).
+//
+//   node creative/3d-reforged/patch_kit.mjs <shipped kit.glb> <patch export.glb> <out.glb>
+//
+// Every top-level node of the patch (the children of its root) replaces the node of the same name in the kit, with
+// (a new tint part, `name__b`, is added beside its base node instead)
+// that node's whole subtree; the new node goes under the old one's parent. Every other node, mesh and material of the
+// kit is carried over untouched, and the file is written in the form it shipped in (plain float glTF, or
+// meshopt-compressed only if it already was). The patch's own meshes are welded and their vertex colours stored as
+// normalised 16-bit (core glTF, no extension), which part() reads back as floats, and their normals are left out
+// (part() rebuilds flat ones). A patch node with no
+// counterpart in the kit is an error: a typo would otherwise ship a model the game never asks for.
+import { NodeIO, PropertyType } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, weld, meshopt, prune, mergeDocuments, unpartition } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+
+await MeshoptEncoder.ready;
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const [kitPath, patchPath, outPath] = process.argv.slice(2);
+const kit = await io.read(kitPath);
+const patch = await io.read(patchPath);
+// the patch's meshes, lighter: shared corners welded, vertex colours as normalised 16-bit (core glTF)
+await patch.transform(weld());
+for (const mesh of patch.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+  const col = prim.getAttribute('COLOR_0');
+  if (!col || col.getComponentType() !== 5126) continue;
+  const src = col.getArray(), n = col.getCount(), k = col.getElementSize();
+  const out = new Uint16Array(n * k);
+  for (let i = 0; i < n * k; i++) out[i] = Math.round(Math.min(1, Math.max(0, src[i])) * 65535);
+  col.setArray(out).setNormalized(true);
+}
+// and no stored normals: these kits are flattened with part(), whose merge() rebuilds flat normals from the winding
+// (the faces are flat-shaded anyway). A third less to download for every patched node.
+for (const mesh of patch.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) prim.setAttribute('NORMAL', null);
+// write the kit the way it was shipped: most world kits are plain float glTF, because the game flattens their nodes
+// with part(), and a quantized node would carry its dequantization scale on the very node part() reads it in the
+// space of (tests/models.test.ts). Only a kit that already shipped meshopt-compressed is compressed again.
+const compressed = kit.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression');
+
+const patchRoot = patch.getRoot().listScenes()[0].listChildren()[0];
+const incoming = patchRoot.listChildren().map((n) => n.getName());
+const byName = new Map(kit.getRoot().listNodes().map((n) => [n.getName(), n]));
+// a new tint part (`name__b` for a piece that had only `__a`) joins its base node's parent; anything else unknown is a typo
+const baseOf = (n) => (n.includes('__') ? n.slice(0, n.indexOf('__')) : null);
+const missing = incoming.filter((n) => !byName.has(n) && !(baseOf(n) && byName.has(baseOf(n))));
+if (missing.length) throw new Error(`not in ${kitPath}: ${missing.join(', ')}`);
+
+const parentOf = (node) => kit.getRoot().listNodes().find((p) => p.listChildren().includes(node)) ?? null;
+const sceneHas = (node) => kit.getRoot().listScenes().find((s) => s.listChildren().includes(node)) ?? null;
+const slots = new Map();
+for (const name of incoming) {
+  const at = byName.get(name) ?? byName.get(baseOf(name)); // a new tint part stands where its base does
+  slots.set(name, { parent: parentOf(at), scene: sceneHas(at), translation: at.getTranslation() });
+}
+const kill = (n) => {
+  for (const c of n.listChildren()) kill(c);
+  n.dispose();
+};
+for (const name of incoming) if (byName.has(name)) kill(byName.get(name));
+
+// bring the patch in, then hang each new node where the old one was (its own transform: origin = the contract point)
+const map = mergeDocuments(kit, patch);
+const newRoot = map.get(patchRoot);
+for (const child of newRoot.listChildren()) {
+  const slot = slots.get(child.getName());
+  newRoot.removeChild(child);
+  // stand it where the old node stood in the file (kits line their nodes up along x for previews); the game reads
+  // each node in its own space, so only the node's own origin matters, and that is the patch's
+  child.setTranslation(slot.translation);
+  if (slot.parent) slot.parent.addChild(child);
+  else slot.scene.addChild(child);
+}
+for (const s of kit.getRoot().listScenes()) if (s.listChildren().includes(newRoot) || s.listChildren().length === 0) s.dispose();
+newRoot.dispose();
+const scenes = kit.getRoot().listScenes();
+if (scenes.length !== 1) throw new Error(`expected one scene, found ${scenes.length}`);
+kit.getRoot().setDefaultScene(scenes[0]);
+
+if (compressed) {
+  await kit.transform(
+    unpartition(),
+    dedup({ propertyTypes: [PropertyType.ACCESSOR] }),
+    weld({ cleanup: false }),
+    meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeColor: 16, quantizeTexcoord: 12, cleanup: false }),
+    prune({ keepLeaves: true }),
+  );
+} else {
+  for (const e of kit.getRoot().listExtensionsUsed()) if (['EXT_meshopt_compression', 'KHR_mesh_quantization'].includes(e.extensionName)) e.dispose();
+  await kit.transform(unpartition(), dedup({ propertyTypes: [PropertyType.ACCESSOR] }), prune({ keepLeaves: true }));
+}
+await io.write(outPath, kit);
+console.log(JSON.stringify({ kit: kitPath, replaced: incoming }));
