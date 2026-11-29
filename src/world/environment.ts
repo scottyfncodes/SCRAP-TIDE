@@ -208,9 +208,10 @@ export class Environment {
           break;
         case 'wreck': {
           landmark('wreck', x, y - 0.8, z, rot, () => xf(P.brokenWreck(fr(x, z)), x, y - 0.8, z, 0, rot, 0));
-          // ribs are walkable-around; collide on the hull ends
+          // the heeled hull (Phase 2): solid along her length (x 1.4 local), plus the original hull-end colliders
           const fx = Math.sin(rot), fz = Math.cos(rot);
           for (const k of [-8, -4, 4]) this.colliders.push({ x: x + fx * k + fz * 3.9, z: z + fz * k - fx * 3.9, r: 1.0 });
+          for (const k of [-9, -6, -3, 0, 3]) this.colliders.push({ x: x + fx * k + fz * 1.6, z: z + fz * k - fx * 1.6, r: 1.5 });
           this.colliders.push({ x: x + fx * 9.5, z: z + fz * 9.5, r: 2.5 });
           break;
         }

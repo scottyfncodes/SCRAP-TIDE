@@ -1,35 +1,56 @@
 // Swap named nodes of a shipped kit for the ones in a patch file (Phase 2 world patches, docs/reforged/phase2).
 //
-//   node creative/3d-reforged/patch_kit.mjs <shipped kit.glb> <patch export.glb> <out.glb>
+//   node creative/3d-reforged/patch_kit.mjs <shipped kit.glb> <patch export.glb> <out.glb> [--join]
+//
+// --join: for a kit the game only ever flattens into one vertex-coloured mesh per node (kitGeo: the landmarks), each
+// patch node's parts are joined into one primitive (glowing parts kept apart, as the game splits on emission).
+// Their roles are already baked into the vertex colours; one primitive instead of twenty keeps the file light.
 //
 // Every top-level node of the patch (the children of its root) replaces the node of the same name in the kit, with
 // (a new tint part, `name__b`, is added beside its base node instead)
 // that node's whole subtree; the new node goes under the old one's parent. Every other node, mesh and material of the
 // kit is carried over untouched, and the file is written in the form it shipped in (plain float glTF, or
 // meshopt-compressed only if it already was). The patch's own meshes are welded and their vertex colours stored as
-// normalised 16-bit (core glTF, no extension), which part() reads back as floats, and their normals are left out
+// normalised 8- or 16-bit integers, matching the kit (core glTF, no extension), which part() reads back as floats, and their normals are left out
 // (part() rebuilds flat ones). A patch node with no
 // counterpart in the kit is an error: a typo would otherwise ship a model the game never asks for.
 import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, weld, meshopt, prune, mergeDocuments, unpartition } from '@gltf-transform/functions';
+import { dedup, weld, meshopt, prune, mergeDocuments, unpartition, join } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-const [kitPath, patchPath, outPath] = process.argv.slice(2);
+const [kitPath, patchPath, outPath, flag] = process.argv.slice(2);
 const kit = await io.read(kitPath);
 const patch = await io.read(patchPath);
-// the patch's meshes, lighter: shared corners welded, vertex colours as normalised 16-bit (core glTF)
+// the patch's meshes, lighter: shared corners welded, vertex colours normalised to the precision the kit already
+// ships its own colours in (8-bit where the kit is 8-bit, as the landmark kit is; 16-bit otherwise)
 await patch.transform(weld());
+const kitColour = kit.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).map((p) => p.getAttribute('COLOR_0')).find((a) => a);
+const eight = kitColour?.getComponentType() === 5121;
+const scaleOf = { 5126: 1, 5121: 255, 5123: 65535 };
 for (const mesh of patch.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
   const col = prim.getAttribute('COLOR_0');
-  if (!col || col.getComponentType() !== 5126) continue;
-  const src = col.getArray(), n = col.getCount(), k = col.getElementSize();
-  const out = new Uint16Array(n * k);
-  for (let i = 0; i < n * k; i++) out[i] = Math.round(Math.min(1, Math.max(0, src[i])) * 65535);
-  col.setArray(out).setNormalized(true);
+  if (!col) continue;
+  const from = col.getComponentType();
+  if (from === (eight ? 5121 : 5123) && !(eight && col.getElementSize() === 4)) continue;
+  const src = col.getArray(), n = col.getCount(), k = col.getElementSize(), div = from === 5126 || !col.getNormalized() ? 1 : scaleOf[from];
+  // an 8-bit kit carries RGB only (as the landmark kit does): the alpha these exports write is always 1
+  const kk = eight ? 3 : k, top = eight ? 255 : 65535;
+  const out = eight ? new Uint8Array(n * kk) : new Uint16Array(n * kk);
+  for (let i = 0; i < n; i++) for (let c = 0; c < kk; c++) out[i * kk + c] = Math.round(Math.min(1, Math.max(0, src[i * k + c] / div)) * top);
+  col.setType(kk === 3 ? 'VEC3' : 'VEC4').setArray(out).setNormalized(true);
+}
+if (flag === '--join') {
+  const glows = (m) => { const e = m?.getEmissiveFactor() ?? [0, 0, 0]; return e[0] + e[1] + e[2] > 0.05; };
+  for (const mesh of patch.getRoot().listMeshes()) {
+    const prims = mesh.listPrimitives();
+    const solid = prims.find((p) => !glows(p.getMaterial()))?.getMaterial();
+    for (const p of prims) if (!glows(p.getMaterial())) p.setMaterial(solid);
+  }
+  await patch.transform(join({ keepNamed: false, keepMeshes: true }), prune());
 }
 // and no stored normals: these kits are flattened with part(), whose merge() rebuilds flat normals from the winding
 // (the faces are flat-shaded anyway). A third less to download for every patched node.

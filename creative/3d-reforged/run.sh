@@ -6,6 +6,7 @@
 # Usage: creative/3d-reforged/run.sh <asset folder> <asset id>      e.g. run.sh skiff tb_patchwork_skiff
 #        PATCH=tb_finds_kit creative/3d-reforged/run.sh finds tb_finds_patch    (a world patch into a shipped kit)
 #        SCENE=1 creative/3d-reforged/run.sh waverunner tb_waverunner           (a model drawn as a live scene: keeps normals)
+#        DRY=1 ...                                                              (build, export and check; deliver nothing)
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$D/../.." && pwd)"
 n="$1"; aid="$2"; A="$D/$n"; mkdir -p "$A/logs" "$A/exports" "$A/previews"
@@ -31,6 +32,7 @@ e = json.load(open(f"{L}/engine_check.json")).get("result", {})
 bad = [f'{c["level"]}:{c["check"]}:{c.get("detail") or c.get("message")}' for c in v.get("checks", []) if c.get("level") in ("warn", "fail")]
 print(f'validate {v.get("summary")} {bad} | engine ok={e.get("ok")} tris={e.get("triangles")} vc={e.get("meshesWithVertexColor")}/{e.get("meshes")} {[c for c in e.get("checks", []) if c.get("level") != "pass"]}')
 PY
+[[ "${DRY:-}" ]] && exit 0   # DRY=1: build, export and check only; deliver nothing
 if [[ "${PATCH:-}" ]]; then
   # a world patch: swap its nodes into the shipped kit by name (patch_kit.mjs), leaving the rest of the kit as it was
   (cd "$R" && node creative/3d-reforged/patch_kit.mjs "public/models/$PATCH.glb" "$G" "public/models/$PATCH.glb") && ls -l "$R/public/models/$PATCH.glb"
