@@ -6,6 +6,7 @@
 # Usage: creative/3d-reforged/run.sh <asset folder> <asset id>      e.g. run.sh skiff tb_patchwork_skiff
 #        PATCH=tb_finds_kit creative/3d-reforged/run.sh finds tb_finds_patch    (a world patch into a shipped kit)
 #        SCENE=1 creative/3d-reforged/run.sh waverunner tb_waverunner           (a model drawn as a live scene: keeps normals)
+#        JOIN=1 PATCH=tb_landmark_kit ... landmarks tb_landmark_patch             (a kit the game only flattens: one primitive per node)
 #        DRY=1 ...                                                              (build, export and check; deliver nothing)
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$D/../.." && pwd)"
@@ -35,7 +36,7 @@ PY
 [[ "${DRY:-}" ]] && exit 0   # DRY=1: build, export and check only; deliver nothing
 if [[ "${PATCH:-}" ]]; then
   # a world patch: swap its nodes into the shipped kit by name (patch_kit.mjs), leaving the rest of the kit as it was
-  (cd "$R" && node creative/3d-reforged/patch_kit.mjs "public/models/$PATCH.glb" "$G" "public/models/$PATCH.glb") && ls -l "$R/public/models/$PATCH.glb"
+  (cd "$R" && node creative/3d-reforged/patch_kit.mjs "public/models/$PATCH.glb" "$G" "public/models/$PATCH.glb" ${JOIN:+--join}) && ls -l "$R/public/models/$PATCH.glb"
 elif [[ "${SCENE:-}" ]]; then
   # a model the game draws as a live scene graph (sceneModel: the vehicles) keeps its normals: the sloop's pass
   (cd "$R" && node creative/3d-sloop/compress_models.mjs "$G" "public/models/$aid.glb") && ls -l "$G" "$R/public/models/$aid.glb"
