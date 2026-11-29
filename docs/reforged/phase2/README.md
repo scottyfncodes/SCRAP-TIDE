@@ -146,3 +146,57 @@ the first build had), and shows under a short tarp skirt (a full-length scoop hi
 The vehicles are drawn as live scenes (`sceneModel`), so they keep their normals (`creative/3d-sloop/compress_models.mjs`)
 rather than going through the kit path. The balloon loads only once it is owned; the Wave Runner also loads with the
 raider crews, who ride it.
+
+## Batch 3: landmarks
+
+Six things the world used to be, each found a use by the people who came after. The rule for this batch: not
+everything is hand-made. The overpass, the canopy, the travel lift and the lighthouse keep their factory
+construction; what survivors made is layered on top of it, and kept to one or two clear additions per landmark so
+none of them turns into clutter.
+
+| Landmark | Was | Now: what it was | Now: what survivors did with it |
+|---|---|---|---|
+| Skull Rock (Turtle Atoll) | a giant skull | a water-park mascot's fibreglass head, half buried, its paint peeled back to bone-white gelcoat: hollow eyes, a lost nose, a big chipped grin. The steel post it stood on at the top of the slide tower, a length of the flume lying behind | its cap lies upside down beside it, full of rainwater, a hose run off it |
+| Lighthouse (Lantern Rock) | a candy-striped tower | a decommissioned concrete lighthouse: grey shaft, its red bands faded to ghosts, rust running down from the gallery, the original oxide-red cupola | a stadium floodlight bank where the lens was, panes boarded with ply and sheet; a solar panel, a dish, washing on a line and a davit with a bucket on a rope |
+| Pillar ring (Canopy Rise) | Greek columns | a petrol-station canopy: steel columns, fascia and stripe, soffit lights, a pump island, the price pylon; half the roof fell onto a snapped column, the pylon leans, a second pump lies on its side | the gutter on the standing half run down a pipe into a bathtub |
+| Sun arch (Canopy Rise) | a stone arch with a sun | a slip-road overpass: two concrete piers, the deck with its barriers, the exit sign faded on its side; one end broke and came down to the ground, rebar showing at both breaks | a sheet-metal shack on the deck with a tarp awning and a stovepipe, rebar rungs up a pier |
+| Wreck (Gull Shoal) | timber ribs and a cabin | a fibreglass fishing boat heeled over on the shoal: red antifouling and her keel to the sky, propeller and rudder up, the gallows with the bell, the hold open and the net spilling out of it; her wheelhouse sheared off and stands in the sand astern | a scaffold tripod and chain block over the stern, pulling the bronze propeller; a stovepipe and a tarp on the wheelhouse, where someone lives |
+| Slipway (Driftholm) | timber ribs under an A-frame | a marina travel lift: the steel portal on four tyres, its engine and cab, a hull hanging in its slings | the hull is being re-plated: new plates in red primer, frames showing where plates are still off, the welding set's bottles on the ramp |
+
+**Contracts kept.** Every landmark keeps its node name, origin and footprint, and the colliders still fall on solid
+parts: the canopy's columns stand on the four ring points and the price pylon on the fifth; the overpass piers on
+the two pier colliders; the lighthouse's base inside its radius, the lamp room centred where the game's night lamp
+burns (17.5 m). Skull Rock still faces the sea and still grins, so "the grinning skull" of the treasure clue reads
+from the boat. The wreck's three searches (wheelhouse, bell, hold) stand where they stood.
+
+**One collision change.** The old wreck was open ribs you could walk through. The heeled hull is solid, so it gets a
+row of colliders along her length (`environment.ts`, beside the original hull-end colliders, which are unchanged).
+
+**Weathering.** Tide lines and barnacles at the foot of whatever stood in the sea; rust run-off below steel; paint
+faded where the sun hits. None of it is a uniform brown: each landmark keeps the colour it was made in.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch3_<landmark>_before-after.jpg`, one board per landmark, before and after in the same frames: from the
+sea at gameplay distance, farther out, at night, and on foot (two angles).
+
+Checked: Skull Rock reads as a grinning skull from the boat by day and night, and is a mascot's head up close;
+the lighthouse's lamp room sits where the night lamp burns; the canopy's columns, the pylon and the overpass piers
+stand on their colliders; the wreck's searches are where they were and reachable; the travel lift stands clear of
+the harbour's crates. Two defects found here and fixed before the PR: the wreck's and the travel lift's hulls were
+single-skinned, so from some sides the game culled their faces and you saw into them (they are solid now); and the
+first build's fallen canopy roof and overpass span swung up instead of down (they are built from rotated corners now).
+
+### Cost
+
+| | Before | After |
+|---|---|---|
+| `tb_landmark_kit.glb` | 355 KB (84 KB gzip) | 381 KB (101 KB gzip) |
+| Triangles: skull / lighthouse / canopy / overpass / wreck / slipway | 528 / 1,396 / 1,448 / 1,572 / 1,376 / 900 | 1,150 / 1,530 / 936 / 1,328 / 1,688 / 1,392 |
+| The six together | 7,220 | 8,024 |
+
+- Each landmark is now one primitive (and one draw call), as the game already merged it into one when it built the
+  island: the patch joins each node's parts (`patch_kit.mjs --join`, used only for kits the game flattens) and keeps
+  the kit's 8-bit vertex colours.
+- The landmarks are static island geometry, drawn once per island, so 800 more triangles across six islands costs
+  nothing measurable on a phone.

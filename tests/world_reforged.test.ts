@@ -120,3 +120,70 @@ describe('Phase 2, Batch 2: the Wave Runner and the balloon', () => {
     expect(statSync('public/models/tb_patchwork_skiff.glb').size).toBeLessThan(400_000);
   });
 });
+
+/** Batch 3: the landmarks keep their names and budgets; their colours (joined into vertex colours) hold the rules */
+describe('Phase 2, Batch 3: landmarks', () => {
+  const LANDMARKS = ['skull_rock', 'lighthouse', 'pillar_ring', 'sun_arch', 'wreck', 'slipway'];
+  const file = 'public/models/tb_landmark_kit.glb';
+  type Acc = { count: number; bufferView: number; byteOffset?: number; componentType: number; type: string; normalized?: boolean };
+  const read = () => {
+    const b = readFileSync(file);
+    const jl = b.readUInt32LE(12);
+    const j = JSON.parse(b.subarray(20, 20 + jl).toString()) as Glb & { accessors: Acc[]; bufferViews: { byteOffset?: number; byteStride?: number }[] };
+    const bin = b.subarray(20 + jl + 8);
+    return { j, bin };
+  };
+  /** every vertex colour under a node, as 0..1 RGB */
+  const colours = (name: string) => {
+    const { j, bin } = read();
+    const out: number[][] = [];
+    const walk = (i: number) => {
+      const n = j.nodes[i];
+      if (n.mesh !== undefined) for (const p of j.meshes[n.mesh].primitives) {
+        const ci = (p.attributes as Record<string, number>).COLOR_0;
+        if (ci === undefined) continue;
+        const a = j.accessors[ci], bv = j.bufferViews[a.bufferView];
+        const k = a.type === 'VEC4' ? 4 : 3, size = a.componentType === 5121 ? 1 : a.componentType === 5123 ? 2 : 4;
+        const stride = bv.byteStride ?? k * size, base = (bv.byteOffset ?? 0) + (a.byteOffset ?? 0);
+        for (let v = 0; v < a.count; v++) {
+          const rgb = [0, 1, 2].map((c) => {
+            const o = base + v * stride + c * size;
+            return size === 1 ? bin[o] / 255 : size === 2 ? bin.readUInt16LE(o) / 65535 : bin.readFloatLE(o);
+          });
+          out.push(rgb);
+        }
+      }
+      for (const c of n.children ?? []) walk(c);
+    };
+    walk(j.nodes.findIndex((n) => n.name === name));
+    return out;
+  };
+  it('the landmark kit keeps every node the game asks for, under its budgets', () => {
+    const { j } = read();
+    const names = new Set(j.nodes.map((n) => n.name));
+    for (const n of [...LANDMARKS, 'hut', 'spring']) expect(names.has(n), n).toBe(true);
+    expect(statSync(file).size).toBeLessThan(400_000);
+    let total = 0;
+    for (const n of LANDMARKS) {
+      const t = tris(j, n);
+      total += t;
+      expect(t, n).toBeLessThan(2_500);
+    }
+    // the six together cost about what the six they replaced did (7,220 triangles)
+    expect(total).toBeLessThan(8_500);
+  });
+  it('no landmark carries living green (only the sea\'s dark weed)', () => {
+    for (const n of LANDMARKS) {
+      const cols = colours(n);
+      expect(cols.length, n).toBeGreaterThan(100);
+      const green = cols.filter(([r, g, b]) => {
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (!d) return false;
+        const h = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+        const hh = (h + 360) % 360;
+        return hh > 85 && hh < 165 && d / mx > 0.45 && mx > 0.5;
+      });
+      expect(green.length, n).toBe(0);
+    }
+  });
+});
