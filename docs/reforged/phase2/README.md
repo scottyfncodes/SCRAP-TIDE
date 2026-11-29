@@ -133,7 +133,7 @@ is its own glow mesh); nothing floats above or sinks below its waterline when bo
 Checked: the docked runner and the stowed tank sit in their cradles with no float, hull or crew clipping, and stay
 put as the skiff pitches and rolls; LAUNCH and GO UP hide them and RETURN and LAND bring them back; the burner
 flame flickers on its own node (the game scales it to flicker; the burner frame no longer stretches with it, a defect
-the first build had); the winch shows only with its upgrade.
+the first build had), and shows under a short tarp skirt (a full-length scoop hid it); the winch shows only with its upgrade.
 
 ### Cost
 

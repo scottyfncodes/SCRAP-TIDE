@@ -174,9 +174,9 @@ for g in range(NG):
 env.append(ring("env_crown", c.iron, (0, prof[-2][1] + 0.1, 0), 0.55, 0.05, (0, 1, 0), 12, 4))
 env.append(ring("env_mouth", c.iron, (0, H0, 0), 0.6, 0.04, (0, 1, 0), 16, 4))
 # the scoop: a skirt of tarp below the mouth, a stitched-on number patch
-env.append(lathe("env_skirt", tarp, (0, H0 - 0.45, 0), (0, 1, 0), [(0, 0.66), (0.45, 0.6)], 12))
+env.append(lathe("env_skirt", tarp, (0, H0 - 0.2, 0), (0, 1, 0), [(0, 0.66), (0.2, 0.6)], 12))   # short: the flame shows under it
 for (x, _y, z) in CORN:
-    env.append(rod("env_line", c.rope, (x * 0.55, H0 - 0.45, z * 0.62), (x, TH + 0.04, z), 0.012, 3))
+    env.append(rod("env_line", c.rope, (x * 0.75, H0 - 0.2, z * 0.85), (x, TH + 0.04, z), 0.012, 3))
 node("balloon_envelope", env, at=(0, H0, 0))
 
 # ================================================================== the winch: a boat-trailer hand winch under the pallet
