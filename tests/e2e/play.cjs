@@ -383,6 +383,23 @@ const check = (name, ok, detail = '') => {
     check('dragging the zoomed chart pans it', v2.cx > v1.cx + 5 && Math.abs(v2.zoom - v1.zoom) < 1e-3, JSON.stringify({ v1, v2 }));
     check('map gestures never reach the game (camera, zoom, helm) or scale the page',
       game1.yaw === game0.yaw && game1.zoom === game0.zoom && game1.heading === game0.heading && game1.scale === 1, JSON.stringify({ game0, game1 }));
+    // a pinch that spreads past the max zoom and comes back ends where the fingers end: the zoom is measured from the
+    // gesture's start, so the clamp at the max cannot leave it short (docs/known-issues.md)
+    // back to the whole chart first: small pinch-ins near the centre, where the pinches above land (fingers further out
+    // can land on the chart's buttons in CI's layout), each 60 -> 10 px (1/6x), four times
+    for (let k = 0; k < 4; k++) {
+      await touch('touchStart', [[mx - 30, my], [mx + 30, my]]);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', [[mx - 30 + i * 5, my], [mx + 30 - i * 5, my]]);
+      await touch('touchEnd', []);
+    }
+    await page.waitForTimeout(200);
+    const o0 = await zview();
+    await touch('touchStart', [[mx - 20, my], [mx + 20, my]]);
+    for (const d of [100, 200, 330, 300, 240, 160]) await touch('touchMove', [[mx - d / 2, my], [mx + d / 2, my]]);
+    await touch('touchEnd', []);
+    await page.waitForTimeout(300);
+    const o1 = await zview();
+    check('pinch-to-zoom: past the max zoom and back (40 → 330 → 160 px) ends at 4×, where the fingers end', o0.zoom === 1 && Math.abs(o1.zoom - 4) < 0.05, JSON.stringify({ o0, o1 }));
     await g(() => window.__game.ui.closePanel());
   }
 

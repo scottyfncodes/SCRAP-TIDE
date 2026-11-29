@@ -42,7 +42,8 @@ export class ZoomableMap {
   private raf = 0;
   private anim: { from: V; to: V; t0: number; dur: number } | null = null;
   private pts = new Map<number, { x: number; y: number }>();
-  private pinch: { d: number; mx: number; my: number } | null = null;
+  // the pinch as it began: the fingers' spread and midpoint, and the view, when the second finger landed
+  private pinch: { d: number; mx: number; my: number; v: V } | null = null;
   private tap: { t: number; x: number; y: number; moved: number } | null = null;
   private lastTap = { t: 0, x: 0, y: 0 };
   private ro: ResizeObserver | null = null;
@@ -198,7 +199,7 @@ export class ZoomableMap {
       this.anim = null;
       if (this.pts.size === 1) this.tap = { t: performance.now(), x: p.x, y: p.y, moved: 0 };
       else this.tap = null;
-      if (this.pts.size === 2) this.pinch = this.pinchState();
+      if (this.pts.size === 2) this.pinch = { ...this.pinchState(), v: { ...this.v } };
     });
     c.addEventListener('pointermove', (e) => {
       const prev = this.pts.get(e.pointerId);
@@ -214,13 +215,14 @@ export class ZoomableMap {
       }
       this.pts.set(e.pointerId, p);
       if (this.pts.size >= 2 && this.pinch) {
-        const now = this.pinchState();
-        // zoom about the previous midpoint, then follow the midpoint as it moves
-        let v = this.zoomAbout(this.v, (this.v.zoom * now.d) / Math.max(1, this.pinch.d), this.pinch.mx, this.pinch.my);
+        // measured from where the pinch began, not step by step: the zoom is the start zoom times how far the fingers
+        // have spread since, about the start midpoint, then the view follows the midpoint. A move lost on a busy
+        // phone costs nothing, and the fingers' final position always gives the right zoom (docs/known-issues.md).
+        const now = this.pinchState(), st = this.pinch;
+        let v = this.zoomAbout(st.v, (st.v.zoom * now.d) / Math.max(1, st.d), st.mx, st.my);
         const s = this.baseScale() * v.zoom;
-        v = { ...v, cx: v.cx - (now.mx - this.pinch.mx) / s, cz: v.cz - (now.my - this.pinch.my) / s };
+        v = { ...v, cx: v.cx - (now.mx - st.mx) / s, cz: v.cz - (now.my - st.my) / s };
         this.set(v);
-        this.pinch = now;
       }
     });
     const up = (e: PointerEvent) => {
