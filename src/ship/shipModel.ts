@@ -1423,8 +1423,9 @@ export function buildShip(store: Store): ShipParts {
       // the broadside guns: the kit's harpoon on the Brig's bollard seats, fixed abeam (only the bow gun aims)
       const at = new THREE.Vector3(side * beam * 0.82, dy + 0.45 * 1.4, 0.6), ry = side * Math.PI / 2;
       const hp = nodeOrigin(GEAR_FILE, 'gear_harpoon');
-      const ok = fleet && hp && ['gear_harpoon_base', 'seat_t2_low'].every((n) => fleetPart(n, at, ry, 1.4));
-      if (ok && hp) fleetPart('gear_harpoon', hp.clone().multiplyScalar(1.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(at), ry, 1.4);
+      // (the gun bolts straight to the bollard's flange: no chair base under it, a quarter fewer triangles per gun)
+      const ok = fleet && hp && fleetPart('seat_t2_low', at, ry, 1.4);
+      if (ok && hp) fleetPart('gear_harpoon', new THREE.Vector3(0, 0.05, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(at), ry, 1.4);
       else kit('harpoon_turret', side * beam * 0.82, dy, 0.6, side * Math.PI / 2);
     }
   }

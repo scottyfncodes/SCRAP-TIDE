@@ -200,3 +200,79 @@ first build's fallen canopy roof and overpass span swung up instead of down (the
   the kit's 8-bit vertex colours.
 - The landmarks are static island geometry, drawn once per island, so 800 more triangles across six islands costs
   nothing measurable on a phone.
+
+## Batch 4: fleet equipment
+
+Everything here is built from something a person would recognise, and says what it does: the crane is the skiff's
+ladder-and-bicycle crane, the radar a satellite dish spun by a drill, the compass a car's dash compass. The guiding rule
+was that somebody built each thing because they needed it, with what they could find.
+
+**The same machines on every boat.** The Trimaran, the Brig and the Ironwake now carry the skiff's gear kit (crane,
+harpoon, turbine, radar: Batch 0, `tb_gear_kit`), where they had a generic yellow kit or the Trimaran's own models.
+Each machine stands where its old one stood, moves as it did (the crane slews while hauling, the harpoon aims, the
+rotor and the scanner spin), and keeps its upgrade's name and effect.
+
+**Progression by ingenuity, not by rust.** What changes from boat to boat is the mount, and with it how well the
+thing is made. Each vessel has one tier, a low seat (crane, harpoon) and a mast seat (turbine, radar):
+
+| Tier | Low seat | Mast seat | Reads as |
+|---|---|---|---|
+| Trimaran: rigged | a steel drum filled with concrete, a brake drum for a flange, ratchet-strapped to deck eyes | a scaffold pole on a ply pad, swivel clamps, three guy ropes | made to work, this week |
+| Brig: fitted | a cast-iron dock bollard with a flange welded on and gussets, bolted through a primer-red deck plate | a section of radio-mast lattice on a deck plate, its cable run up one leg | salvaged industrial parts, welded properly |
+| Ironwake: engineered | a lorry crane's galvanised slewing pedestal: base flange and its ring of bolts, maker's plate, grease nipple, cable gland | a street-lamp column with its access door, its base bolts and a junction box | maintained equipment, built to last |
+
+The Brig's two broadside harpoons sit on the same bollard seats, fixed abeam (only the bow gun aims, as before).
+
+**Fittings.** The kit also carries the fittings the bigger boats drew as code-built shapes or the generic kit:
+
+| Upgrade | Was | Now |
+|---|---|---|
+| Lashed Cargo Crate | a timber crate (the Trimaran's file; plain boxes on the others) | a steel site job box, hasps and padlock, a red plastic fish crate on it, strapped down |
+| Brass Compass | a brass binnacle | a car's dash ball compass on a bent bracket, its card lit, a scrap of chart bungeed to the post |
+| Fuel Drum Rack (Brig, Ironwake) | brown drums in the generic kit's rack | two steel drums on their sides in an angle-iron cradle (factory blue and red, labels on), a plastic drum standing, a rotary hand pump and its hose |
+| Helm console (Brig, Ironwake) | the generic kit's console | a car's dashboard and steering column in an angle-iron frame, a ply shelf with a chart, a CB radio and its handset |
+
+**The loose-mount defect on the bigger boats.** Batch 2 gave the skiff cradles; the Brig and the Ironwake still left a
+stowed Wave Runner and balloon afloat alongside. They now hang from davits at the rail (two bent scaffold-pipe arms,
+a spreader, the falls and slings), hoisted clear of the water: the runner to starboard, the balloon's tank to port.
+`src/game/vehicles.ts` moves the two stow spots onto the davits; launching, returning and landing are unchanged.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+| | |
+|---|---|
+| `batch4_<vessel>_before-after.jpg` | each vessel with every upgrade: gameplay camera, both quarters, abeam from above, overhead |
+| `batch4_details.jpg` | each vessel close, from all four quarters: the mounts, the fittings, nothing clipping |
+
+Checked: every machine stands on its seat and its seat on the deck (no floating flanges, no machine inside a cabin);
+the crane, harpoon, turbine and radar move as before; the fittings sit clear of masts, hatches and crew spots; the
+vehicles hang on the davits clear of the water and the hull, and launch from there.
+
+### Cost
+
+| | Before | After |
+|---|---|---|
+| `tb_gear_kit.glb` (lazy: only a boat that uses it fetches it) | 113 KB (40 KB gzip) | 233 KB (77 KB gzip) |
+| What a Trimaran owner downloads for these upgrades | six files, 121 KB | the kit, 233 KB |
+
+Measured in the game, each vessel with every upgrade (its whole group: hull, rig, crew, machines, fittings, vehicles):
+
+| Vessel | Triangles before → after | Meshes before → after |
+|---|---|---|
+| Trimaran | 35,576 → 38,296 (+8%) | 142 → 134 |
+| Brig | 18,704 → 26,044 (+39%) | 100 → 98 |
+| Ironwake | 21,351 → 26,927 (+26%) | 95 → 95 |
+
+- The rise on the Brig and the Ironwake is the machines: they carried the generic kit's stand-ins (a 128-triangle
+  harpoon, a 104-triangle turbine), and now carry the same machines as the skiff (about 3,700 triangles for all four).
+  The Brig's two broadside guns add 2,340; they bolt straight to their bollards, without the chair base, to keep that
+  down. Both vessels stay below the Trimaran, the heaviest boat in the fleet before this batch.
+- No new draw calls: everything static is baked into the vessel's kit batch, and the moving parts were already
+  separate objects. The Trimaran draws eight fewer meshes, its six separate upgrade models now baked.
+- The machines themselves are unchanged (`tests/reforged.test.ts` still holds them to 4,200 triangles together); the
+  seats, fittings and davits have budgets of their own there.
+- The six Trimaran files the kit replaces stay on disk as before but are no longer fetched (`tests/lazy_models.test.ts`).
+
+### Outside this batch
+
+The world chart's intermittent pinch shortfall is written up in `docs/known-issues.md`, kept apart from this work.

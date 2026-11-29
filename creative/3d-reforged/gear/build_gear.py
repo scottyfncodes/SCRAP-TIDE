@@ -427,17 +427,20 @@ pivot("fleet_console", O, q); FIT.append("fleet_console")
 
 # -- davits (the Brig and the Ironwake): two bent scaffold-pipe arms at the rail, a spreader between their heads, the
 #    falls down to slings. Origin at deck level on the rail, +X outboard; the vehicle the game stows hangs under them
-#    (its spot in src/game/vehicles.ts stowSpots: 1.0 m outboard, its slings meeting the falls 0.5 m above the deck)
+#    (its spot in src/game/vehicles.ts stowSpots: 1.0 m outboard, hoisted clear of the rail: the falls end 1.2 m up)
 q = []
-DX, DH = 1.0, 1.75
+DX, DH, FE = 1.0, 2.4, 1.2
 for z in (-0.75, 0.75):
     pts = [(0, 0, z), (0, DH - 0.35, z), (0.25, DH - 0.05, z), (DX * 0.7, DH, z), (DX, DH - 0.1, z)]
     q.append(tube("dv_arm", galv, pts, 0.045, 6))
     q.append(box("dv_foot", primer, (0, 0.01, z), (0.22, 0.02, 0.22)))
     q.append(box("dv_block", iron, (DX, DH - 0.22, z), (0.07, 0.14, 0.05)))
-    q.append(rod("dv_fall", rope, (DX, DH - 0.29, z), (DX, 0.5, z), 0.012, 3))
-    q.append(ring("dv_hook", iron, (DX, 0.46, z), 0.04, 0.01, (0, 0, 1), 8, 3, 180, 360))
+    q.append(rod("dv_fall", rope, (DX, DH - 0.29, z), (DX, FE, z), 0.012, 3))
+    q.append(ring("dv_hook", iron, (DX, FE - 0.04, z), 0.04, 0.01, (0, 0, 1), 8, 3, 180, 360))
+    q.append(rod("dv_sling", web, (DX, FE - 0.08, z), (DX - 0.35, FE - 0.75, z), 0.02, 3))
+    q.append(rod("dv_sling", web, (DX, FE - 0.08, z), (DX + 0.35, FE - 0.75, z), 0.02, 3))
     q.append(box("dv_cleat", iron, (0.07, 0.9, z), (0.03, 0.12, 0.05)))
+    q.append(rod("dv_tail", rope, (DX, DH - 0.29, z), (0.08, 0.95, z), 0.01, 3))
 q.append(tube("dv_spreader", galv, [(DX * 0.7, DH + 0.02, -0.78), (DX * 0.7, DH + 0.02, 0.78)], 0.035, 6))
 pivot("fleet_davits", O, q); FIT.append("fleet_davits")
 
