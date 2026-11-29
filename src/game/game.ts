@@ -556,10 +556,11 @@ export class Game implements GameAPI {
     this.vehicles?.ensureModels();
   }
 
-  /** Lazily loaded model files the current boat shows: the Trimaran's owned upgrades, or the Ironwake's own model. */
+  /** Lazily loaded model files the current boat shows: the Trimaran's owned upgrades, the Ironwake's own model, and the gear kit. */
   private upgradeModelsNeeded() {
-    const v = this.store.data.vessel;
-    return v === 'sloop' ? sloopUpgradeFiles(this.store.data.upgrades) : v === 'ironwake' ? ['tb_ironwake'] : gearFiles(v, this.store.data.upgrades);
+    const v = this.store.data.vessel, owned = this.store.data.upgrades;
+    const own = v === 'sloop' ? sloopUpgradeFiles(owned) : v === 'ironwake' ? ['tb_ironwake'] : [];
+    return [...own, ...gearFiles(v, owned)];
   }
 
   /**

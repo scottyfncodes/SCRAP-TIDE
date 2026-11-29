@@ -84,12 +84,21 @@ describe('reforged gear kit (the crane, harpoon, turbine and radar as fleet-wide
     expect(gearFiles('dinghy', [])).toEqual([]);
     expect(gearFiles('dinghy', ['sail_canvas', 'cargo_crate'])).toEqual([]);
     expect(gearFiles('dinghy', ['salvage_crane'])).toEqual([GEAR_FILE]);
-    for (const v of ['sloop', 'brig', 'ironwake'] as const) expect(gearFiles(v, ['salvage_crane', 'radar_mast'])).toEqual([]);
+    // Phase 2, Batch 4: the bigger vessels seat the same machines (and take their fittings from the kit)
+    for (const v of ['sloop', 'brig', 'ironwake'] as const) expect(gearFiles(v, ['salvage_crane', 'radar_mast'])).toEqual([GEAR_FILE]);
+    expect(gearFiles('sloop', ['sail_canvas'])).toEqual([]);
+    expect(gearFiles('sloop', ['compass_brass'])).toEqual([GEAR_FILE]);
+    expect(gearFiles('brig', [])).toEqual([GEAR_FILE]); // the Brig's helm console
   });
-  it('stays small: all four machines together, download and triangles', () => {
-    expect(statSync(`public/models/${GEAR_FILE}.glb`).size).toBeLessThan(150_000);
-    const total = gj.meshes.reduce((a: number, m: { primitives: Prim[] }) => a + m.primitives.reduce((b, p) => b + gj.accessors[p.indices!].count / 3, 0), 0);
-    expect(total).toBeLessThan(4_200);
+  it('stays small: the four machines, and (Batch 4) each tier\'s seats and the fleet fittings', () => {
+    // the whole kit (machines, three tiers of seats, four fittings) is fetched lazily, and only by a boat that uses it
+    expect(statSync(`public/models/${GEAR_FILE}.glb`).size).toBeLessThan(260_000);
+    const trisOf = (prefix: string) => gj.nodes.filter((n: { name: string }) => n.name.startsWith(prefix) && n.name.endsWith('_mesh'))
+      .reduce((a: number, n: { mesh: number }) => a + gj.meshes[n.mesh].primitives.reduce((b: number, p: Prim) => b + gj.accessors[p.indices!].count / 3, 0), 0);
+    expect(trisOf('gear_')).toBeLessThan(4_200);
+    // a vessel draws one tier: its low seat and its mast seat, at most twice each (the Brig's broadside)
+    for (const t of [1, 2, 3]) expect(trisOf(`seat_t${t}_`), `tier ${t}`).toBeLessThan(1_100);
+    expect(trisOf('fleet_')).toBeLessThan(1_400);
   });
   it('keeps its found colours: plastics from the approved accents, nothing green', () => {
     const accents = Object.values(PLASTIC_ACCENTS).map((h) => h.slice(1).toLowerCase());
