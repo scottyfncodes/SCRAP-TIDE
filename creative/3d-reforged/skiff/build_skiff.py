@@ -545,6 +545,36 @@ for s in (-1, 1):
     FR.append(sphere("rod_float", buoy, f, 0.055, 6, 4))
     FR.append(cyl("rod_float_tip", bleach, (f[0], f[1] + 0.06, f[2]), 0.02, 0.05, 5))
 
+# ================================================================== VEHICLE CRADLES (Phase 2, Batch 2)
+# The Wave Runner and the balloon used to float loose a metre off each side. They ride on purpose now: each on a
+# cradle of scaffold tube that rests on the float poles' outboard ends and is clamped to the bed rail.
+#   mount_runner   starboard (-x), over the drum float: two arms, a brace each down to the pole end, webbing slings
+#                  (the runner sits in them at (-1.55, 0.42, -0.55): src/game/vehicles.ts stowSpots)
+#   mount_balloon  port (+x), over the tank float: two arms and a pallet across them, ratchet straps
+#                  (the water-tank basket stands on it at (1.55, 0.52, -0.7))
+MRN = node("mount_runner")
+RX, RZ = -1.55, -0.55
+for z in (RZ - 0.75, RZ + 0.7):
+    MRN.append(tube("cr_arm", galv, [(-BW + 0.02, RAIL + 0.02, z), (-1.3, RAIL - 0.02, z), (-2.08, 0.76, z)], 0.028, 6))
+    MRN.append(tube("cr_brace", galv, [(-2.02, 0.74, z), (-1.12, POLE_Y + 0.02, z + (0.0 if z > RZ else 0.0))], 0.022, 5))
+    MRN.append(box("cr_clamp", iron, (-BW + 0.02, RAIL + 0.03, z), (0.09, 0.06, 0.09)))
+    MRN.append(cyl("cr_cap", cone, (-2.1, 0.76, z), 0.035, 0.04, 6, "x"))
+for z in (RZ - 0.45, RZ + 0.45):                       # webbing slings under the runner's hull
+    MRN.append(strap("cr_sling", web, [(-1.16, RAIL - 0.04, z), (-1.18, 0.4, z), (-1.4, 0.27, z), (-1.7, 0.27, z), (-1.92, 0.4, z), (-1.95, 0.78, z)], 0.07, 0.008, across=(0, 0, 1)))
+MBL = node("mount_balloon")
+BX, BZ = 1.55, -0.7
+for z in (BZ - 0.42, BZ + 0.42):
+    MBL.append(tube("cb_arm", galv, [(BW - 0.02, RAIL + 0.02, z), (1.2, 0.46, z), (2.08, 0.46, z)], 0.028, 6))
+    MBL.append(tube("cb_brace", galv, [(2.0, 0.45, z), (1.12, POLE_Y + 0.02, z)], 0.022, 5))
+    MBL.append(box("cb_clamp", iron, (BW - 0.02, RAIL + 0.03, z), (0.09, 0.06, 0.09)))
+    MBL.append(cyl("cb_cap", cone, (2.1, 0.46, z), 0.035, 0.04, 6, "x"))
+for k in range(5):                                     # a pallet laid across the arms
+    MBL.append(box("cb_pallet", honey if k % 2 else drift, (BX, 0.505, BZ - 0.4 + k * 0.2), (0.96, 0.025, 0.12)))
+for x in (BX - 0.42, BX, BX + 0.42):
+    MBL.append(box("cb_pallet_bearer", drift, (x, 0.48, BZ), (0.08, 0.04, 0.9)))
+for x in (BX - 0.3, BX + 0.3):                         # ratchet straps over the basket's pallet, down to the arms
+    MBL.append(strap("cb_strap", cone, [(x, 0.46, BZ - 0.46), (x, 0.56, BZ - 0.4), (x, 0.56, BZ + 0.4), (x, 0.46, BZ + 0.46)], 0.04, 0.008))
+
 # ================================================================== assemble
 body(P, "tb_patchwork_skiff_mesh")
 for name, parts in N.items():

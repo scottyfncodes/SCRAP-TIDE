@@ -93,3 +93,30 @@ describe('Phase 2, Batch 1: finds and flotsam', () => {
     expect(materialsUnder(j, 'chest_grand_body')).toContain('GC_Steel_33483f_m3');
   });
 });
+
+/** Batch 2: the vehicles keep the nodes the game drives, and the skiff carries them on cradles */
+describe('Phase 2, Batch 2: the Wave Runner and the balloon', () => {
+  it('the Wave Runner keeps its driven nodes and raider tints, and shows its upgrades as parts', () => {
+    const j = load('tb_waverunner');
+    const names = new Set(j.nodes.map((n) => n.name));
+    for (const n of ['waverunner_bars', 'waverunner_sled', 'waverunner_tank', 'waverunner_boost']) expect(names.has(n), n).toBe(true);
+    // the raider crews repaint the shell and trim by material: those materials stay
+    const mats = j.materials.map((m) => m.name);
+    for (const m of ['GC_Steel_4fb39a_m3', 'GC_Steel_f2ead8_m3']) expect(mats).toContain(m);
+    expect(statSync('public/models/tb_waverunner.glb').size).toBeLessThan(400_000);
+  });
+  it('the balloon keeps every node the game switches, under budget', () => {
+    const j = load('tb_balloon');
+    const names = new Set(j.nodes.map((n) => n.name));
+    for (const n of ['balloon_basket', 'balloon_burner', 'balloon_flame', 'balloon_envelope', 'balloon_winch', 'balloon_stowed']) expect(names.has(n), n).toBe(true);
+    expect(statSync('public/models/tb_balloon.glb').size).toBeLessThan(400_000);
+    expect(tris(j, 'balloon_envelope')).toBeLessThan(3_000);
+  });
+  it('the skiff has a cradle for each vehicle (the loose-mount fix)', () => {
+    const j = load('tb_patchwork_skiff');
+    const names = new Set(j.nodes.map((n) => n.name));
+    expect(names.has('mount_runner')).toBe(true);
+    expect(names.has('mount_balloon')).toBe(true);
+    expect(statSync('public/models/tb_patchwork_skiff.glb').size).toBeLessThan(400_000);
+  });
+});

@@ -87,9 +87,12 @@ export function vehicleFiles(owned: readonly string[]): string[] {
   return [...(owned.includes('wr_runner') ? [RUNNER_FILE] : []), ...(owned.includes('bl_balloon') ? [BALLOON_FILE] : [])];
 }
 
-/** Where the docked runner and stowed balloon ride, in the boat's frame (the Trimaran's floats; alongside elsewhere). */
+/** Where the docked runner and stowed balloon ride, in the boat's frame (the Trimaran's floats, the skiff's cradles; alongside elsewhere). */
 export function stowSpots(vessel: string, beam: number) {
   if (vessel === 'sloop') return { runner: new THREE.Vector3(-5.25, 0.15, -0.39), balloon: new THREE.Vector3(4.375, 1.06, -0.75) };
+  // the reforged skiff carries them in cradles of her own (creative/3d-reforged/skiff: mount_runner, mount_balloon):
+  // the runner in slings over the starboard drums, the balloon's water tank strapped to a pallet over the port tank
+  if (vessel === 'dinghy') return { runner: new THREE.Vector3(-1.55, 0.42, -0.55), balloon: new THREE.Vector3(1.55, 0.52, -0.7) };
   return { runner: new THREE.Vector3(-(beam + 0.9), 0.05, -0.4), balloon: new THREE.Vector3(beam + 1.0, 0.05, -0.6) };
 }
 
@@ -189,6 +192,10 @@ export class Vehicles {
     }
     const sled = o.getObjectByName('waverunner_sled');
     if (sled) sled.visible = !docked && this.runner.cargo > 1;
+    // its add-ons show on it (Phase 2): the beer-keg tank and the gas bottle
+    const tank = o.getObjectByName('waverunner_tank'), boost = o.getObjectByName('waverunner_boost');
+    if (tank) tank.visible = this.g.store.has('wr_tank');
+    if (boost) boost.visible = this.runner.boost;
     return o;
   }
 
@@ -200,6 +207,8 @@ export class Vehicles {
       const env = o.getObjectByName('balloon_envelope'), stow = o.getObjectByName('balloon_stowed'), burner = o.getObjectByName('balloon_burner'), winch = o.getObjectByName('balloon_winch');
       if (env) env.visible = state === 'flying';
       if (burner) burner.visible = state === 'flying';
+      const flame = o.getObjectByName('balloon_flame');
+      if (flame) flame.visible = state === 'flying';
       if (stow) stow.visible = state === 'stowed';
       if (winch) winch.visible = state === 'flying' && this.g.store.has('bl_winch');
     } else {
@@ -580,7 +589,8 @@ export class Vehicles {
     o.position.set(this.bx, this.alt, this.bz);
     o.rotation.y += dt * 0.05;
     o.rotation.z = Math.sin(g.renderT * 0.7) * 0.04;
-    const flame = o.getObjectByName('balloon_burner');
+    // the flame flickers by its height (a model without its own flame node flickers the burner, as before)
+    const flame = o.getObjectByName('balloon_flame') ?? o.getObjectByName('balloon_burner');
     if (flame) flame.scale.y = this.burning ? 1.3 + Math.random() * 0.3 : 0.6;
     // StudioCraft burner and high-wind loops; the synth roar stands in until the burner loop has loaded
     pack.loopGain('tb_balloon_burner', this.burning ? 0.55 : 0);
