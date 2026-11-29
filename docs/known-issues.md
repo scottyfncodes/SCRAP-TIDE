@@ -1,23 +1,51 @@
 # Known issues
 
-Problems seen and understood but not yet fixed, each kept out of the work it turned up in.
+Problems seen and understood but not yet fixed, each kept out of the work it turned up in. Resolved entries stay
+below, marked, with what was found.
 
-## World chart: a pinch can zoom less than the fingers moved (intermittent)
+## World chart: a pinch can zoom less than the fingers moved
+
+**Status: fixed (Phase 2 closeout). The one CI shortfall that raised it is not explained; see below.**
 
 **Seen.** CI on PR #90 (`checks`, run 46223096415, first attempt): the end-to-end step "pinch-to-zoom: two fingers
 zoom the world chart about their midpoint (40 → 160 px = 4×)" got 3.145× instead of 4×. The re-run of the same commit
 passed, and main had passed the same check. PR #90 did not touch the map.
 
-**Cause (from reading the code, not yet reproduced on a device).** `src/ui/mapView.ts` zooms incrementally: on every
-`pointermove` it multiplies the zoom by the ratio of the fingers' current spread to their spread at the previous
-move (`this.pinch = now` each time). The product only reaches the full ratio if every move is applied. A move lost on
-a loaded main thread, or a pointer whose final move arrives after the other finger's `pointerup` (it then falls into
-the one-finger pan branch), leaves the zoom short of where the fingers ended.
+**What was wrong.** `src/ui/mapView.ts` zoomed step by step: on every `pointermove` it multiplied the zoom by the ratio
+of the fingers' spread now to their spread at the previous move. The ratios multiply out to the whole gesture's ratio
+only while no step is clamped. A pinch that spreads past the chart's max zoom is clamped at the max on the way out,
+so on the way back the ratios are applied to the clamped value and the gesture ends short of where the fingers end.
+Measured on a phone viewport (iPhone 13 emulation, real touch events): 40 → 330 → 160 px ended at 3.88× instead of 4×.
 
-**Who it can affect.** Players on a slow phone pinching the chart quickly: the chart may stop short of the zoom the
-pinch implied. It is never stuck or wrong in direction, and a second pinch corrects it.
+**The fix.** The pinch is measured from where it began: when the second finger lands, the view and the fingers'
+spread and midpoint are recorded, and every move sets `zoom = start zoom × spread / start spread` about the start
+midpoint, then follows the midpoint as it travels. Nothing accumulates, so a clamp on the way out cannot follow the
+gesture back, and the in-between moves do not matter: only where the fingers are now.
 
-**Proposed fix (small, separate PR).** Zoom from the gesture's start instead of step by step: record the spread,
-midpoint and view at the moment the second finger lands, and on every move set
-`zoom = startZoom × spread / startSpread` about the start midpoint (then follow the midpoint for the pan). Dropped
-intermediate moves then cost nothing, and the final position always gives the right zoom.
+**Verified** on the phone viewport (iPhone 13 emulation, CDP touch events), on the fix and on the old code:
+
+| Gesture | Old | Fixed |
+|---|---|---|
+| 40 → 160 px in six moves: 4× | pass | pass |
+| the same with only the final move delivered: 4× | pass | pass |
+| a quick pinch in 40 small moves (40 → 120 px): 3× | pass | pass |
+| spread far out: stops at the max zoom (8×) | pass | pass |
+| pinch far in: stops at the whole chart (1×) | pass | pass |
+| past the max and back (40 → 330 → 160 px): 4× | **fail (3.88×)** | pass |
+| a pinch while the hand travels: 2×, and the chart follows the midpoint | pass | pass |
+| one finger pans; zoom unchanged | pass | pass |
+| a second finger landing mid-drag: no jump, then it pinches from there | pass | pass |
+| one finger lifting mid-pinch: no jump, the other finger pans on | pass | pass |
+| chart gestures never zoom the game or the page | pass | pass |
+
+The end-to-end script now includes the past-the-max case (`tests/e2e/play.cjs`).
+
+**Correction to the first write-up.** This entry first blamed moves lost on a busy main thread. That was wrong:
+step-by-step ratios multiply out exactly whichever in-between moves arrive (the table shows the old code passing with
+only the final move). The CI pinch went steadily from 40 to 160 px and never reached the max, so the clamp above does
+not explain the 3.145× either.
+
+**Still open (low).** The likeliest remaining explanation is timing at the start of the gesture: if the second
+finger's `pointerdown` is handled after the first finger has already moved, the pinch starts from that later spread
+(about 50 px would give 3.2×). On a phone that is simply where the fingers were when the second one registered. It has
+not been reproduced. If the end-to-end check fails this way again, look at the start of the gesture, not the moves.

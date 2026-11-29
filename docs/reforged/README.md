@@ -50,6 +50,10 @@ is a recognisable thing from the drowned world that someone made float.
 
 The broader rollout waits for review of the slice below.
 
+**Phase 2, Physical World Reforged: complete.** The world's objects, vehicles, landmarks and fleet equipment were
+rebuilt in four batches (PRs #89 to #92), accepted, and closed out with a regression pass (`docs/reforged/phase2/`).
+The vessel hulls (rows 3 to 5 above), vocabulary, characters and settlements remain proposals for later phases.
+
 ## 3. The vertical slice: the Patchwork Skiff
 
 `public/models/tb_patchwork_skiff.glb`, built by `creative/3d-reforged/skiff/build_skiff.py` (GITCRAFT MeshCraft,
