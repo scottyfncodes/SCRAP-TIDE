@@ -1469,6 +1469,12 @@ export function buildShip(store: Store): ShipParts {
   // the kit helm console + wheel was placed for the code-built cabin; on the model it half-buries in the cabin's
   // after wall and its flat top reads as a slab on the roof. The model steers with its own tiller (the wheel
   // upgrade will mount on socket_steering), so it is left off there.
+  // the Brig and the Ironwake hang their vehicles from davits at the rail (src/game/vehicles.ts stowSpots), the runner
+  // to starboard, the balloon's tank to port, instead of leaving them afloat alongside
+  if (vessel === 'brig' || cat) {
+    if (store.has('wr_runner')) fleetPart('fleet_davits', new THREE.Vector3(-beam * 0.98, dy, -0.4), Math.PI);
+    if (store.has('bl_balloon')) fleetPart('fleet_davits', new THREE.Vector3(beam * 0.98, dy, -0.6));
+  }
   if (vessel !== 'dinghy' && !glb && !fleetPart('fleet_console', new THREE.Vector3(0.9 * K, dy, -h.L * 0.38), Math.PI, K)) kit('nav_console', 0.9 * K, dy, -h.L * 0.38, Math.PI);
 
   // ── refit stages (data/renown.ts): the boat looks more lived-in and more dangerous as parts go on her ──

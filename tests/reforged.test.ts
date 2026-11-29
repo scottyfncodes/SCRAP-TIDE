@@ -98,7 +98,9 @@ describe('reforged gear kit (the crane, harpoon, turbine and radar as fleet-wide
     expect(trisOf('gear_')).toBeLessThan(4_200);
     // a vessel draws one tier: its low seat and its mast seat, at most twice each (the Brig's broadside)
     for (const t of [1, 2, 3]) expect(trisOf(`seat_t${t}_`), `tier ${t}`).toBeLessThan(1_100);
-    expect(trisOf('fleet_')).toBeLessThan(1_400);
+    // the fittings (crate, compass, drums, console) and the davits the Brig and Ironwake hang their vehicles from
+    expect(trisOf('fleet_') - trisOf('fleet_davits')).toBeLessThan(1_400);
+    expect(trisOf('fleet_davits')).toBeLessThan(400);
   });
   it('keeps its found colours: plastics from the approved accents, nothing green', () => {
     const accents = Object.values(PLASTIC_ACCENTS).map((h) => h.slice(1).toLowerCase());

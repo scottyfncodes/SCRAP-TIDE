@@ -93,7 +93,10 @@ export function stowSpots(vessel: string, beam: number) {
   // the reforged skiff carries them in cradles of her own (creative/3d-reforged/skiff: mount_runner, mount_balloon):
   // the runner in slings over the starboard drums, the balloon's water tank strapped to a pallet over the port tank
   if (vessel === 'dinghy') return { runner: new THREE.Vector3(-1.55, 0.42, -0.55), balloon: new THREE.Vector3(1.55, 0.52, -0.7) };
-  return { runner: new THREE.Vector3(-(beam + 0.9), 0.05, -0.4), balloon: new THREE.Vector3(beam + 1.0, 0.05, -0.6) };
+  // the Brig and the Ironwake hang them from davits at the rail (the gear kit's fleet_davits, 1 m outboard, falls ending
+  // 0.5 m above the deck): the runner to starboard, the balloon's tank to port. Deck heights mirror shipModel's `dy`.
+  const deck = vessel === 'ironwake' ? 1.42 : 1.33;
+  return { runner: new THREE.Vector3(-(beam * 0.98 + 1.0), deck - 0.5, -0.4), balloon: new THREE.Vector3(beam * 0.98 + 1.0, deck - 0.72, -0.6) };
 }
 
 export class Vehicles {
