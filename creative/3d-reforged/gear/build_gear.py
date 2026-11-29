@@ -260,7 +260,191 @@ Sc.append(ring("paint_tin_handle", iron, (0, SP[1] + 0.15, -0.3), 0.07, 0.006, (
 Sc.append(box("paint_drip", bleach, (0.072, SP[1] + 0.08, -0.3), (0.012, 0.09, 0.05)))
 pivot("gear_radar_scanner", SP, Sc)
 
-NODES = ["gear_crane", "gear_harpoon_base", "gear_harpoon", "gear_turbine", "gear_turbine_rotor", "gear_radar", "gear_radar_scanner"]
+# ================================================================== SEATS (Phase 2, Batch 4): the bigger vessels' mounts
+# Each seat is built about the machine's flange (its origin) and reaches DOWN to the deck: `_low` seats (crane, harpoon)
+# stand LOW m tall, `_mast` seats (turbine, radar) MAST m, so a seat and its machine share one transform and one scale.
+# The three tiers are the fleet's progression, told in how well the thing is made rather than in how much metal:
+#   t1 (the Trimaran), rigged:     a drum of concrete ratchet-strapped down; a scaffold pole on guy ropes
+#   t2 (the Brig), fitted:         a dock bollard with a welded flange; a section of radio-mast lattice
+#   t3 (the Ironwake), engineered: a lorry crane's slewing pedestal; a street-lamp column with its junction box
+LOW, MAST = 0.45, 0.75
+paint_blk = mat("#2F3336", "steel", 0.6, 0.35)
+primer = mat("#9A4A33", "steel", 0.8, 0.3)
+plate_blue = mat("#3E6A8C", "plain", 0.6)
+ply = mat("#A88D66", "wood", 0.9)
+grey_box = mat("#8E979A", "plain", 0.7)
+drumblue = mat("#3E6A8C", "steel", 0.6, 0.33)
+drumred = mat("#B4473B", "steel", 0.6, 0.34)
+glass = mat("#27425C", "plain", 0.2, 0.4)
+paper = mat("#DCCFAE", "cloth", 0.9)
+SEATS = []
+
+
+def flange(q, r, mt, y=0.0, n=10, t=0.025, bolts_n=6):
+    q.append(cyl("seat_flange", mt, (0, y - t / 2, 0), r, t, n))
+    for k in range(bolts_n):
+        a = 2 * math.pi * k / bolts_n
+        q.append(box("seat_bolt", iron, (math.cos(a) * r * 0.78, y + 0.008, math.sin(a) * r * 0.78), (0.025, 0.02, 0.025)))
+
+
+# -- t1: rigged
+q = []
+q.append(lathe("t1_drum", drumred, (0, -LOW, 0), (0, 1, 0), [(0, 0.0), (0.0, 0.24), (0.02, 0.25), (LOW - 0.08, 0.25), (LOW - 0.08, 0.0)], 10))
+q.append(cyl("t1_concrete", concrete, (0, -0.075, 0), 0.235, 0.02, 10))
+q.append(lathe("t1_brakedrum", steel, (0, -0.07, 0), (0, 1, 0), [(0, 0.15), (0.05, 0.15), (0.05, 0.11), (0.07, 0.11), (0.07, 0.0)], 10))
+for k in range(4):                                    # ratchet straps from the drum's rim out to deck eyes
+    a = math.pi / 4 + k * math.pi / 2
+    top = (math.cos(a) * 0.25, -0.1, math.sin(a) * 0.25)
+    foot = (math.cos(a) * 0.52, -LOW, math.sin(a) * 0.52)
+    q.append(strap("t1_strap", cone if k % 2 else pool, [top, foot], 0.035, 0.006, (-math.sin(a), 0, math.cos(a))))
+    q.append(ring("t1_eye", galv, foot, 0.03, 0.008, (0, 1, 0), 6, 3))
+pivot("seat_t1_low", O, q); SEATS.append("seat_t1_low")
+q = []
+q.append(tube("t1_pole", galv, [(0, -MAST, 0), (0, 0, 0)], 0.03, 6))
+q.append(box("t1_pad", ply, (0, -MAST + 0.02, 0), (0.32, 0.04, 0.32)))
+for y in (-MAST + 0.12, -0.12):
+    q.append(box("t1_clamp", iron, (0.035, y, 0), (0.05, 0.07, 0.08)))
+for k in range(3):                                    # guy ropes from the top clamp to the deck
+    a = k * 2 * math.pi / 3 + 0.4
+    q.append(rod("t1_guy", rope, (0, -0.12, 0), (math.cos(a) * 0.6, -MAST, math.sin(a) * 0.6), 0.007, 3))
+    q.append(ring("t1_guy_eye", galv, (math.cos(a) * 0.6, -MAST, math.sin(a) * 0.6), 0.025, 0.007, (0, 1, 0), 6, 3))
+flange(q, 0.09, steel, 0.0, 8, 0.02, 4)
+pivot("seat_t1_mast", O, q); SEATS.append("seat_t1_mast")
+
+# -- t2: fitted
+q = []
+q.append(lathe("t2_bollard", paint_blk, (0, -LOW, 0), (0, 1, 0), [(0, 0.0), (0.0, 0.22), (0.05, 0.22), (0.07, 0.17), (LOW - 0.12, 0.15), (LOW - 0.08, 0.2), (LOW - 0.05, 0.2), (LOW - 0.05, 0.0)], 12))
+q.append(lathe("t2_bollard_chip", steel, (0, -0.08, 0), (0, 1, 0), [(0, 0.202), (0.03, 0.202)], 12, arc=(30, 120)))
+q.append(box("t2_deckplate", primer, (0, -LOW + 0.008, 0), (0.62, 0.016, 0.62)))
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        q.append(box("t2_deckbolt", iron, (sx * 0.25, -LOW + 0.025, sz * 0.25), (0.032, 0.02, 0.032)))
+for k in range(4):                                    # gussets welded between the flange and the bollard's head
+    a = k * math.pi / 2
+    q.append(panel("t2_gusset", primer, [(0.0, 0.0), (0.1, 0.0), (0.0, -0.09)], lambda u, v, a=a: (math.cos(a) * (0.12 + u), v - 0.03, math.sin(a) * (0.12 + u)), 0.012))
+flange(q, 0.2, primer, 0.0, 12, 0.03, 8)
+pivot("seat_t2_low", O, q); SEATS.append("seat_t2_low")
+q = []
+LR = 0.17
+legs = [(math.cos(a) * LR, math.sin(a) * LR) for a in (math.pi / 2, math.pi / 2 + 2 * math.pi / 3, math.pi / 2 + 4 * math.pi / 3)]
+for (x, z) in legs:
+    q.append(rod("t2_leg", galv, (x, -MAST, z), (x * 0.7, 0, z * 0.7), 0.016, 5))
+nb = 4
+for k in range(nb):                                   # the zigzag lacing of a radio-mast section
+    y0, y1 = -MAST + k * MAST / nb, -MAST + (k + 1) * MAST / nb
+    f0, f1 = 1 - 0.3 * (k / nb), 1 - 0.3 * ((k + 1) / nb)
+    for i in range(3):
+        a, b2 = legs[i], legs[(i + 1) % 3]
+        q.append(rod("t2_lace", galv, (a[0] * f0, y0, a[1] * f0), (b2[0] * f1, y1, b2[1] * f1), 0.007, 3))
+q.append(box("t2_mast_foot", primer, (0, -MAST + 0.008, 0), (0.5, 0.016, 0.5)))
+q.append(tube("t2_conduit", dark, [(legs[0][0] + 0.03, -MAST, legs[0][1]), (legs[0][0] * 0.72 + 0.03, -0.05, legs[0][1] * 0.72)], 0.012, 4))
+flange(q, 0.13, primer, 0.0, 10, 0.025, 6)
+pivot("seat_t2_mast", O, q); SEATS.append("seat_t2_mast")
+
+# -- t3: engineered
+q = []
+q.append(lathe("t3_pedestal", galv, (0, -LOW, 0), (0, 1, 0), [(0, 0.0), (0.0, 0.3), (0.035, 0.3), (0.04, 0.2), (LOW - 0.06, 0.16), (LOW - 0.04, 0.22), (LOW - 0.02, 0.22), (LOW - 0.02, 0.0)], 14))
+for k in range(10):                                   # the base flange's ring of bolts
+    a = 2 * math.pi * k / 10
+    q.append(box("t3_basebolt", iron, (math.cos(a) * 0.26, -LOW + 0.045, math.sin(a) * 0.26), (0.029, 0.025, 0.029)))
+q.append(box("t3_makerplate", plate_blue, (0, -LOW * 0.55, 0.185), (0.12, 0.07, 0.01)))
+q.append(cyl("t3_grease", brass, (0.17, -0.06, 0.1), 0.01, 0.03, 5))
+q.append(tube("t3_cable", dark, [(-0.3, -LOW + 0.02, 0.05), (-0.22, -LOW + 0.02, 0.05), (-0.19, -LOW * 0.6, 0.05)], 0.014, 4))
+q.append(box("t3_gland", grey_box, (-0.19, -LOW * 0.6, 0.05), (0.05, 0.05, 0.05)))
+flange(q, 0.22, galv, 0.0, 14, 0.03, 10)
+pivot("seat_t3_low", O, q); SEATS.append("seat_t3_low")
+q = []
+q.append(lathe("t3_column", galv, (0, -MAST, 0), (0, 1, 0), [(0, 0.0), (0.0, 0.16), (0.03, 0.16), (0.04, 0.085), (MAST, 0.06), (MAST, 0.0)], 10))
+for k in range(6):
+    a = 2 * math.pi * k / 6
+    q.append(box("t3_colbolt", iron, (math.cos(a) * 0.13, -MAST + 0.04, math.sin(a) * 0.13), (0.025, 0.02, 0.025)))
+q.append(box("t3_door", galv, (0, -MAST + 0.3, 0.083), (0.07, 0.18, 0.012)))
+q.append(box("t3_door_lock", iron, (0, -MAST + 0.26, 0.09), (0.015, 0.015, 0.008)))
+q.append(box("t3_junction", grey_box, (0.14, -MAST + 0.16, 0), (0.12, 0.16, 0.08)))
+q.append(tube("t3_junction_cable", dark, [(0.14, -MAST + 0.08, 0), (0.14, -MAST + 0.02, 0.0), (0.3, -MAST + 0.02, 0.0)], 0.012, 4))
+flange(q, 0.1, galv, 0.0, 10, 0.02, 6)
+pivot("seat_t3_mast", O, q); SEATS.append("seat_t3_mast")
+
+# ================================================================== FLEET FITTINGS (Batch 4): origin at deck contact, +Z forward
+FIT = []
+# -- the crate: a steel site job box with a plastic fish crate on it, strapped down
+q = [box("fc_jobbox", drumblue, (0, 0.28, 0), (0.95, 0.5, 0.55), bevel=0.02)]
+q.append(box("fc_jobbox_lid", drumblue, (0, 0.55, 0), (0.98, 0.06, 0.58)))
+for sx in (-1, 1):
+    q.append(box("fc_hasp", galv, (sx * 0.25, 0.47, 0.285), (0.05, 0.08, 0.02)))
+    q.append(box("fc_skid", galv, (sx * 0.38, 0.02, 0), (0.06, 0.04, 0.6)))
+q.append(box("fc_padlock", brass, (0.25, 0.42, 0.3), (0.04, 0.05, 0.02)))
+q.append(box("fc_label", bleach, (-0.2, 0.32, 0.278), (0.26, 0.12, 0.01)))
+q.append(box("fc_fishcrate", buoy, (0.05, 0.75, -0.02), (0.72, 0.34, 0.46)))
+q.append(box("fc_fishcrate_in", dark, (0.05, 0.8, -0.02), (0.64, 0.3, 0.38)))
+for sx in (-1, 1):
+    q.append(box("fc_fishcrate_hand", dark, (0.05 + sx * 0.362, 0.85, -0.02), (0.01, 0.06, 0.16)))
+q.append(strap("fc_strap", web, [(-0.5, 0.0, 0.1), (-0.5, 0.93, 0.1), (0.5, 0.93, 0.1), (0.5, 0.0, 0.1)], 0.04, 0.006, (0, 0, 1)))
+pivot("fleet_crate", O, q); FIT.append("fleet_crate")
+# -- the compass: a car-dash ball compass on a bent bracket, its card lit; a laminated chart bungeed beside it
+q = [box("fp_post", galv, (0, 0.45, 0), (0.06, 0.9, 0.06))]
+q.append(box("fp_bracket", galv, (0, 0.9, 0.06), (0.18, 0.02, 0.18)))
+q.append(sphere("fp_ball", glass, (0, 0.98, 0.07), 0.07, 10, 6))
+q.append(cyl("fp_ball_base", dark, (0, 0.92, 0.07), 0.075, 0.03, 10))
+q.append(box("fp_card", m.lens, (0, 0.985, 0.07), (0.1, 0.01, 0.1)))
+q.append(box("fp_chart", paper, (0.1, 0.72, 0.05), (0.17, 0.22, 0.01), rz=0.12))
+q.append(rod("fp_bungee", cone, (0.0, 0.7, 0.06), (0.2, 0.68, 0.06), 0.008, 3))
+q.append(box("fp_foot", galv, (0, 0.01, 0), (0.2, 0.02, 0.2)))
+pivot("fleet_compass", O, q); FIT.append("fleet_compass")
+# -- the drums: two steel drums on their sides in an angle-iron cradle, a plastic one standing, a hand pump
+q = []
+for k, (z, col) in enumerate(((-0.3, drumblue), (0.3, drumred))):
+    q.append(lathe("fd_drum", col, (-0.45, 0.33, z), (1, 0, 0), [(0, 0.0), (0.0, 0.27), (0.02, 0.28), (0.86, 0.28), (0.88, 0.27), (0.88, 0.0)], 10))
+    for t in (0.28, 0.6):
+        q.append(lathe("fd_hoop", col, (-0.45 + t, 0.33, z), (1, 0, 0), [(0, 0.29), (0.03, 0.29)], 10))
+    q.append(lathe("fd_label", bleach, (-0.45 + 0.35, 0.33, z), (1, 0, 0), [(0, 0.283), (0.16, 0.283)], 10, arc=(-50, 50)))
+for x in (-0.38, 0.36):
+    q.append(box("fd_cradle", steel, (x, 0.05, 0), (0.06, 0.1, 1.2)))
+    for z in (-0.3, 0.3):
+        q.append(box("fd_chock", steel, (x, 0.1, z), (0.06, 0.06, 0.4)))
+q.append(lathe("fd_plastic", pool, (0.7, 0.0, 0.0), (0, 1, 0), [(0, 0.0), (0.0, 0.26), (0.85, 0.26), (0.9, 0.2), (0.9, 0.0)], 10))
+q.append(cyl("fd_pump", buoy, (0.7, 1.05, 0.05), 0.04, 0.3, 6))
+q.append(rod("fd_pump_handle", iron, (0.7, 1.18, 0.05), (0.85, 1.2, 0.05), 0.012, 4))
+q.append(tube("fd_hose", tyre, [(0.7, 1.0, 0.09), (0.6, 0.7, 0.35), (0.25, 0.65, 0.35)], 0.018, 4))
+pivot("fleet_drums", O, q); FIT.append("fleet_drums")
+# -- the console: a car's dashboard and steering column in an angle-iron frame, a CB radio, a plywood chart shelf
+q = []
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        q.append(box("fn_frame_leg", steel, (sx * 0.42, 0.45, sz * 0.22), (0.04, 0.9, 0.04)))
+q.append(box("fn_shelf", ply, (0, 0.9, 0), (0.92, 0.03, 0.5)))
+q.append(box("fn_dash", dark, (0, 1.05, 0.08), (0.9, 0.3, 0.3), rx=0.35))
+for x in (-0.15, 0.15):
+    q.append(cyl("fn_dial", glass, (x, 1.12, 0.2), 0.08, 0.02, 10, "z"))
+q.append(rod("fn_column", dark, (0, 0.95, 0.2), (0, 1.1, 0.42), 0.03, 6))
+q.append(ring("fn_wheel", dark, (0, 1.13, 0.45), 0.19, 0.02, (0, 0.5, 1), 14, 4))
+q.append(box("fn_cb", iron, (0.3, 0.97, -0.05), (0.2, 0.06, 0.16)))
+q.append(tube("fn_cb_cord", dark, [(0.34, 0.97, 0.03), (0.4, 0.8, 0.12), (0.36, 0.7, 0.2)], 0.008, 3))
+q.append(box("fn_handset", dark, (0.36, 0.68, 0.22), (0.05, 0.1, 0.03)))
+q.append(box("fn_chart", paper, (-0.2, 0.92, -0.1), (0.4, 0.01, 0.28)))
+q.append(box("fn_panel", ply, (0, 0.45, 0.24), (0.84, 0.8, 0.02)))
+pivot("fleet_console", O, q); FIT.append("fleet_console")
+
+# -- davits (the Brig and the Ironwake): two bent scaffold-pipe arms at the rail, a spreader between their heads, the
+#    falls down to slings. Origin at deck level on the rail, +X outboard; the vehicle the game stows hangs under them
+#    (its spot in src/game/vehicles.ts stowSpots: 1.0 m outboard, hoisted clear of the rail: the falls end 1.2 m up)
+q = []
+DX, DH, FE = 1.0, 2.4, 1.2
+for z in (-0.75, 0.75):
+    pts = [(0, 0, z), (0, DH - 0.35, z), (0.25, DH - 0.05, z), (DX * 0.7, DH, z), (DX, DH - 0.1, z)]
+    q.append(tube("dv_arm", galv, pts, 0.045, 6))
+    q.append(box("dv_foot", primer, (0, 0.01, z), (0.22, 0.02, 0.22)))
+    q.append(box("dv_block", iron, (DX, DH - 0.22, z), (0.07, 0.14, 0.05)))
+    q.append(rod("dv_fall", rope, (DX, DH - 0.29, z), (DX, FE, z), 0.012, 3))
+    q.append(ring("dv_hook", iron, (DX, FE - 0.04, z), 0.04, 0.01, (0, 0, 1), 8, 3, 180, 360))
+    q.append(rod("dv_sling", web, (DX, FE - 0.08, z), (DX - 0.35, FE - 0.75, z), 0.02, 3))
+    q.append(rod("dv_sling", web, (DX, FE - 0.08, z), (DX + 0.35, FE - 0.75, z), 0.02, 3))
+    q.append(box("dv_cleat", iron, (0.07, 0.9, z), (0.03, 0.12, 0.05)))
+    q.append(rod("dv_tail", rope, (DX, DH - 0.29, z), (0.08, 0.95, z), 0.01, 3))
+q.append(tube("dv_spreader", galv, [(DX * 0.7, DH + 0.02, -0.78), (DX * 0.7, DH + 0.02, 0.78)], 0.035, 6))
+pivot("fleet_davits", O, q); FIT.append("fleet_davits")
+
+NODES = ["gear_crane", "gear_harpoon_base", "gear_harpoon", "gear_turbine", "gear_turbine_rotor", "gear_radar", "gear_radar_scanner"] + SEATS + FIT
 finish(args["out"], "Reforged gear kit (crane, harpoon, turbine, radar)", tags=("gear", "fleet"), nodes=NODES)
 s = bpy.context.scene
 brief = json.loads(s["gitcraft_brief"])
