@@ -7,6 +7,12 @@ function shape(icon: string, a: string, b: string): string {
   switch (icon) {
     case 'coin':
       return `<circle cx="32" cy="34" r="20" fill="${b}"/><circle cx="32" cy="31" r="20" fill="${a}"/><circle cx="32" cy="31" r="14" fill="none" stroke="${b}" stroke-width="2.5"/><path d="M27 24h10M32 22v18M27 38h10" stroke="${b}" stroke-width="3" stroke-linecap="round"/><ellipse cx="25" cy="22" rx="5" ry="3" fill="#fff" opacity=".45"/>`;
+    case 'bullion':
+      // a one-ounce bullion coin, still sealed in its square plastic capsule
+      return `<rect x="9" y="9" width="46" height="46" rx="8" fill="${a}" opacity=".14"/><rect x="9" y="9" width="46" height="46" rx="8" fill="none" stroke="${a}" stroke-opacity=".6" stroke-width="2.5"/><circle cx="32" cy="34" r="16" fill="${b}"/><circle cx="32" cy="32" r="16" fill="${a}"/><circle cx="32" cy="32" r="16" fill="none" stroke="${b}" stroke-width="1.5" stroke-dasharray="1.5 1.5"/><circle cx="32" cy="32" r="11" fill="none" stroke="${b}" stroke-width="2"/><path d="M26 29h12M27 35h10" stroke="${b}" stroke-width="2.5" stroke-linecap="round"/><path d="M14 22v-8h8" stroke="#fff" stroke-opacity=".75" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="24" rx="4" ry="2.5" fill="#fff" opacity=".45"/>`;
+    case 'cutcoin':
+      // a silver dollar cut into wedges for change: the coin with one wedge out, and the wedge beside it
+      return `<path d="M28 38L46 38A18 18 0 1 1 37 22.4Z" fill="${b}"/><path d="M28 35L46 35A18 18 0 1 1 37 19.4Z" fill="${a}"/><path d="M41 35A13 13 0 1 1 34.5 23.7" fill="none" stroke="${b}" stroke-width="1.6" stroke-dasharray="1.6 1.8"/><path d="M28 35L37 19.4M28 35H46" stroke="${b}" stroke-width="1.4" opacity=".7"/><path d="M38 28L47 12.4A18 18 0 0 1 56 28Z" fill="${b}"/><path d="M38 26L47 10.4A18 18 0 0 1 56 26Z" fill="${a}"/><path d="M47.5 15.5A13 13 0 0 1 51 21" stroke="${b}" stroke-width="1.6" stroke-dasharray="1.6 1.8" fill="none"/><ellipse cx="20" cy="26" rx="4.5" ry="2.6" fill="#fff" opacity=".5"/>`;
     case 'pearl':
       return `<ellipse cx="32" cy="46" rx="18" ry="6" fill="${b}" opacity=".5"/><circle cx="32" cy="32" r="16" fill="${a}"/><circle cx="32" cy="32" r="16" fill="url(#sh)"/><ellipse cx="26" cy="25" rx="5" ry="4" fill="#fff" opacity=".9"/>`;
     case 'ring':
@@ -20,7 +26,8 @@ function shape(icon: string, a: string, b: string): string {
     case 'whistle':
       return `<ellipse cx="30" cy="36" rx="16" ry="12" fill="${a}"/><path d="M44 32l12-4v10l-12-2z" fill="${b}"/><circle cx="26" cy="32" r="3" fill="${b}"/><path d="M18 26c4-6 12-8 18-4" stroke="#fff" stroke-opacity=".4" stroke-width="2" fill="none"/><path d="M16 28l-6-6M20 24l-2-8" stroke="${a}" stroke-width="4" stroke-linecap="round"/>`;
     case 'mask':
-      return `${Array.from({ length: 12 }, (_, i) => { const an = (i / 12) * Math.PI * 2; const x = 32 + Math.cos(an) * 24, y = 32 + Math.sin(an) * 24; return `<path d="M32 32 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`; }).join('')}<circle cx="32" cy="32" r="16" fill="${a}"/><circle cx="32" cy="32" r="16" fill="none" stroke="${b}" stroke-width="2"/><ellipse cx="26" cy="29" rx="3.5" ry="2.5" fill="#fff"/><ellipse cx="38" cy="29" rx="3.5" ry="2.5" fill="#fff"/><path d="M27 39q5 4 10 0" stroke="${b}" stroke-width="2.5" fill="none"/>`;
+      // the goalie's mask the trophy shows: moulded shell, painted sunburst crown and cheek flashes, wire cage
+      return `<path d="M32 8c-12 0-19 9-19 21 0 12 6 22 13 26h12c7-4 13-14 13-26 0-12-7-21-19-21z" fill="${a}"/><path d="M32 8c-6 0-11 2-14 6l14 8 14-8c-3-4-8-6-14-6z" fill="${b}"/><path d="M32 22l-4-11M32 22l4-11M32 22l-11-5M32 22l11-5" stroke="${a}" stroke-width="2.5" stroke-linecap="round"/><path d="M14 33l9 3-6 8zM50 33l-9 3 6 8z" fill="${b}"/><path d="M21 29h22v18c-3 4-7 6-11 6s-8-2-11-6z" fill="#000" opacity=".35"/><path d="M21 29h22M21 35h22M21 41h22M24 47h16M27 29v24M32 29v24M37 29v24" stroke="#d8dde2" stroke-width="1.8" fill="none"/><path d="M21 29v18M43 29v18" stroke="#d8dde2" stroke-width="2.2"/><path d="M19 16c2-3 5-5 9-6" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
     case 'page':
       return `<path d="M14 12h30l8 8v32H14z" fill="${a}"/><path d="M44 12v8h8" fill="${b}" opacity=".3"/><path d="M20 24h24M20 30h26M20 36h20M20 42h24" stroke="${b}" stroke-width="2" opacity=".7"/><path d="M14 52c6-3 10 2 16-1s10 2 22-1" stroke="${b}" stroke-width="1.5" fill="none" opacity=".5"/>`;
     case 'flag':
@@ -47,7 +54,8 @@ function shape(icon: string, a: string, b: string): string {
     case 'bell':
       return `<path d="M30 8h4v6h-4z" fill="${b}"/><path d="M18 44c2-4 2-10 2-16 0-8 5-14 12-14s12 6 12 14c0 6 0 12 2 16z" fill="${a}"/><path d="M14 44h36v4H14z" fill="${b}"/><circle cx="32" cy="52" r="4" fill="${b}"/><path d="M24 22c2-3 5-4 8-4" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" fill="none"/>`;
     case 'spyglass':
-      return `<g transform="rotate(-30 32 32)"><rect x="6" y="27" width="16" height="10" rx="2" fill="${a}"/><rect x="20" y="25" width="18" height="14" rx="2" fill="${b}"/><rect x="36" y="23" width="22" height="18" rx="3" fill="${a}"/><rect x="22" y="25" width="3" height="14" fill="${a}"/><rect x="40" y="23" width="3" height="18" fill="${b}"/><ellipse cx="58" cy="32" rx="2" ry="8" fill="#9fd3ff"/></g>`;
+      // the Telephoto Lens (icon id kept: the trophy picks its model by it): barrel, rubber rings, hood, cracked front glass
+      return `<g transform="rotate(-28 32 32)"><rect x="6" y="24" width="8" height="16" rx="1.5" fill="${a}"/><rect x="13" y="23" width="26" height="18" rx="2" fill="${b}"/><rect x="17" y="23" width="8" height="18" fill="#000" opacity=".35"/><path d="M19 23v18M22 23v18" stroke="${a}" stroke-opacity=".35" stroke-width="1"/><rect x="29" y="23" width="3" height="18" fill="${a}"/><path d="M38 21h12l6-4v30l-6-4H38z" fill="${b}"/><path d="M50 21l6-4v30l-6-4z" fill="#000" opacity=".3"/><ellipse cx="55.5" cy="32" rx="2.6" ry="13" fill="#9fd3ff"/><path d="M54.5 24l2 7-1.5 4 1.6 6" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M15 26h22" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></g>`;
     case 'sextant':
       return `<path d="M14 48 32 12l18 36z" fill="none" stroke="${a}" stroke-width="4"/><path d="M14 48q18 10 36 0" fill="none" stroke="${a}" stroke-width="5"/><path d="M32 12l10 30" stroke="${b}" stroke-width="3"/><circle cx="32" cy="12" r="3.5" fill="${b}"/><rect x="22" y="28" width="8" height="5" fill="${b}"/>`;
     case 'key':

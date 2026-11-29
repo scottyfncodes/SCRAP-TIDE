@@ -1,6 +1,27 @@
 # Phase 3: People, Places and Words Reforged — proposal
 
-*For approval. Nothing here is built yet.*
+*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batch 1 is built
+(`README.md` in this folder); Batch 2 waits for review.*
+
+## Approval record
+
+| Decision | Approved as |
+|---|---|
+| D1 | **The Ironwake only**: her default palette becomes weathered industrial steel, oxidation and salvaged metal. This is the one approved exception to the vessel asset freeze. The Trimaran and Brig keep their defaults |
+| D2 | **Marked charts** replace treasure maps in player-facing language |
+| D3 | **The Last Summit** endgame is the headline feature of Phase 4 |
+| D4 | **The Rustfang Toll** joins the normal world in Batch 2, without unnecessarily disrupting progression or economic balance |
+
+**Creative guardrails (approved with the plan):**
+
+- Waterworld and Mad Max stay the primary aesthetic references.
+- Maritime survival is not romanticized piracy: keep the two clearly apart.
+- Authentic nautical materials and terminology stay, even where pirate fiction also uses them (sailcloth, driftwood,
+  a sea-chest, a ship's bell, a sextant, a chart with an X on it).
+- Objects, characters and settlements communicate scarcity, resourcefulness, salvage and adaptation.
+- All four playable vessels keep their geometry, proportions, upgrades, handling and stats. The Ironwake's default
+  palette is the only exception.
+
 
 Phase 2 (Physical World Reforged) is accepted and closed out, and the real-device playtest passed. This proposal
 plans the next phase of the same makeover. It covers what was planned for after Phase 2, where the game stands now,
@@ -39,7 +60,7 @@ Two documents in the repo plan a "Phase 3", and they cover different tracks:
 | Planned item | Treatment | Why |
 |---|---|---|
 | Rows 3–5: rebuild the Trimaran, Brig and Ironwake hulls | **Retired** | the brief keeps all four vessels and their geometry |
-| Row 6: default cosmetics | **Decision D1** (§6) | a colour-only change is possible, but it alters how three finished vessels look by default, so it is your call |
+| Row 6: default cosmetics | **Batch 5, the Ironwake only** (D1 approved) | the one approved exception to the vessel freeze |
 | Row 7: vocabulary and finds | **Batch 1** | Phase 2 made this more urgent (§3) |
 | Row 8: characters | **Batches 2 and 3** | |
 | Row 9: settlements | **Batch 4** | the Lantern Rock lighthouse part was done in Phase 2, Batch 3 |
@@ -113,6 +134,8 @@ always-visible captain.
 
 ### Batch 1 · Words and icons (vocabulary and finds)
 
+**Built.** The names below were drafts; what shipped, and why each changed or stayed, is in `README.md`.
+
 Text and icons only. Ids, prices, stats, effects, recipes and the save format stay unchanged.
 
 | Today | Proposed (drafts, for your edit) | Why |
@@ -123,7 +146,6 @@ Text and icons only. Ids, prices, stats, effects, recipes and the save format st
 | Brass Compass (upgrade) | **Dash Compass** | what every vessel now carries |
 | Lashed Cargo Crate (upgrade) | **Site Job Box** | the same |
 | Ash-Wood Rudder (upgrade) | **Oversize Rudder** | must stay true on all four vessels: it is a stop sign on the skiff and timber elsewhere |
-| Bare Driftwood (default paint) | **As Found** | describes rule §11.8 rather than a colour (pairs with D1) |
 | Milestone "X Marks the Spot" / "buried treasure chest" | e.g. **"Dug It Up"** / "dig up your first buried cache" | the containers are a toolbox, a cool box and a safe |
 | "Treasure maps" (sheet title, empty state, compass description) | **"Marked charts"** (D2) | art pass 3 already draws them as salvaged survey charts |
 | Coin / spyglass icons | redrawn in the existing VectorCraft icon set (`creative/ui-drowned`) | the icon has to match the new name |
@@ -168,10 +190,12 @@ These are built through the Phase 2 pipeline (`patch_kit.mjs`, `JOIN=1`) as stat
 paths and colliders stay unchanged. Each structure has to read from the sea at the distance the docking camera first
 sees it.
 
-### Optional Batch 5 · Default colours (only if D1 is approved)
+### Batch 5 · The Ironwake's default palette (D1, approved)
 
-Colour only, with no geometry changes. Under "As Found", each vessel keeps the colours authored into it, as the skiff
-already does (`shipModel.ts:760`), and paint you buy still goes over them. The scope is set by D1.
+Colour only, with no geometry changes, and on the Ironwake only. Her default palette becomes weathered industrial
+steel, oxidation and salvaged metal; paint bought from Odessa still goes over it. The Trimaran and the Brig keep their
+current defaults. The default paint cosmetic's name ("Bare Driftwood") is renamed in this batch, together with the
+colour change, so the name and what it shows change at the same time (it was moved here from Batch 1).
 
 ---
 
@@ -187,14 +211,14 @@ already does (`shipModel.ts:760`), and paint you buy still goes over them. The s
 
 ---
 
-## 6. Decisions needed before building
+## 6. Decisions (approved)
 
 | # | Decision | Recommendation |
 |---|---|---|
-| **D1** | Default "As Found" colours for the Trimaran, Brig and Ironwake (colour only) | **Yes for the Ironwake**: her hulls are steel, and brown breaks §11.8. **No for the Trimaran and Brig**: they are timber, so brown is honest, and recolouring planks would only read as painted wood |
-| **D2** | "Treasure map" becomes "marked chart" in player-facing text | **Yes**. The art already treats them as charts |
-| **D3** | The Last Summit endgame (G1) | **Phase 4 headline**, planned once Phase 3 lands |
-| **D4** | The Rustfang Toll as a default-map location in Batch 2 | **Yes**. It is built, measured and on-direction, and it gives Rustfang a place on the map, not just patrols |
+| **D1** | Default colours (colour only) | **Approved for the Ironwake only**: weathered industrial steel, oxidation, salvaged metal |
+| **D2** | "Treasure map" becomes "marked chart" in player-facing text | **Approved** (Batch 1) |
+| **D3** | The Last Summit endgame (G1) | **Approved as the Phase 4 headline** |
+| **D4** | The Rustfang Toll as a default-map location in Batch 2 | **Approved**, without unnecessarily disrupting progression or economic balance |
 
 ---
 
@@ -244,7 +268,7 @@ These are measured per batch against the Phase 2 closeout numbers. Nothing is op
 | 2 | With no URL flag, a new game and an existing save both show the Jury captain and raider. At the helm on all four vessels, both hands stay on the tiller or wheel and both feet on the deck, with no clipping, at gameplay and close cameras. Raider riders sit correctly on runners. The Jawboat reads as Rustfang at the widest zoom. `?look=jury` is retired or becomes a no-op. The memory leak check passes. Your device check passes |
 | 3 | All six crew and the townsfolk use the new proportions on the same rig, and every clip (idle, walk, dig, sit, cheer, attack) plays without skin tearing. Crew stand on their existing deck spots on all four vessels with no clipping into machines or fittings. Each portrait matches its figure. Your device check passes |
 | 4 | Each settlement can be named from its silhouette alone at the docking camera's first sighting (blind test on the captures). Docking, dock radii and colliders are unchanged, and the e2e docking steps pass. No new draw calls |
-| 5 | Unpainted, the vessels in scope show their authored found colours. Every bought paint still applies as before. The skiff is unchanged |
+| 5 | Unpainted, the Ironwake reads as weathered industrial steel at gameplay distance (noon, dusk, night). Every bought paint still applies as before. The skiff, Trimaran and Brig are unchanged |
 
 ---
 

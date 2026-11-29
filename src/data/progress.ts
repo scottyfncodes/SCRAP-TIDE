@@ -15,11 +15,11 @@ export interface MilestoneDef {
 }
 
 export const MILESTONES: MilestoneDef[] = [
-  { id: 'm_first_chest', name: 'X Marks the Spot', desc: 'Dig up your first buried treasure chest.', cond: { kind: 'chests', n: 1 }, reward: { gold: 25, cosmetic: 'paint_gilded' } },
+  { id: 'm_first_chest', name: 'Dug It Up', desc: 'Dig up your first buried cache.', cond: { kind: 'chests', n: 1 }, reward: { gold: 25, cosmetic: 'paint_gilded' } },
   { id: 'm_beachcomber', name: 'Beachcomber', desc: 'Catalog 5 different Ocean Finds.', cond: { kind: 'category', category: 'ocean', n: 5 }, reward: { gold: 30, cosmetic: 'sail_shells' } },
-  { id: 'm_wreck', name: 'Wreck Raider', desc: 'Recover 3 different Shipwreck items.', cond: { kind: 'category', category: 'wreck', n: 3 }, reward: { gold: 100, cosmetic: 'flag_wren' } },
+  { id: 'm_wreck', name: 'Wreck Raider', desc: 'Catalog 3 different Salvage Recovery finds.', cond: { kind: 'category', category: 'wreck', n: 3 }, reward: { gold: 100, cosmetic: 'flag_wren' } },
   { id: 'm_curious', name: 'Curiouser', desc: 'Catalog 3 different Curiosities.', cond: { kind: 'category', category: 'curiosity', n: 3 }, reward: { gold: 60 } },
-  { id: 'm_artifacts', name: 'Amateur Archaeologist', desc: 'Catalog 3 Ancient Artifacts.', cond: { kind: 'category', category: 'artifact', n: 3 }, reward: { gold: 150 } },
+  { id: 'm_artifacts', name: 'Amateur Archaeologist', desc: 'Catalog 3 Relics of the Before.', cond: { kind: 'category', category: 'artifact', n: 3 }, reward: { gold: 150 } },
   { id: 'm_ten', name: 'Ten Discoveries', desc: 'Catalog 10 different discoveries.', cond: { kind: 'discoveries', n: 10 }, reward: { gold: 50 } },
   { id: 'm_twenty', name: 'Twenty Discoveries', desc: 'Catalog 20 different discoveries.', cond: { kind: 'discoveries', n: 20 }, reward: { gold: 120 } },
   { id: 'm_salvager', name: 'Scavenger', desc: 'Haul up 10 loads of salvage.', cond: { kind: 'hauls', n: 10 }, reward: { gold: 80, cosmetic: 'sail_billboard' } },

@@ -57,10 +57,10 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 
 export const ITEMS: ItemDef[] = [
   // ── Treasure ──
-  { id: 'doubloon', name: 'Gold Doubloon', category: 'treasure', rarity: 'common', value: 12, icon: 'coin', colors: ['#f4c542', '#b8860b'], stack: 20,
-    desc: 'Heavy, slightly bent, and stamped with a king nobody remembers.' },
-  { id: 'silver_piece', name: 'Silver Piece-of-Eight', category: 'treasure', rarity: 'common', value: 6, icon: 'coin', colors: ['#d9dde3', '#8a95a3'], stack: 20,
-    desc: 'Cut into eight wedges for making change. Somebody got shortchanged.' },
+  { id: 'doubloon', name: 'Bullion Coin', category: 'treasure', rarity: 'common', value: 12, icon: 'bullion', colors: ['#f4c542', '#b8860b'], stack: 20,
+    desc: 'One ounce of gold, still sealed in its plastic capsule. Somebody bought these for the end of the world. It came.' },
+  { id: 'silver_piece', name: 'Cut Silver Dollar', category: 'treasure', rarity: 'common', value: 6, icon: 'cutcoin', colors: ['#d9dde3', '#8a95a3'], stack: 20,
+    desc: 'Cut into wedges for making change at the rig market. Somebody got shortchanged.' },
   { id: 'pearl', name: 'Oil-Stained Pearl', category: 'treasure', rarity: 'uncommon', value: 30, icon: 'pearl', colors: ['#fff6ea', '#e3c9b4'], stack: 10,
     desc: 'Grey-pink and nearly round. The oysters taste of diesel, but they still make these.' },
   { id: 'gold_ring', name: 'Signet Ring', category: 'treasure', rarity: 'uncommon', value: 40, icon: 'ring', colors: ['#f4c542', '#c0392b'], stack: 10,
@@ -76,7 +76,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'clay_whistle', name: 'Clay Bird Whistle', category: 'artifact', rarity: 'uncommon', value: 35, icon: 'whistle', colors: ['#c8744a', '#7a3d22'], stack: 1, displayable: true,
     desc: 'Blow into it and every gull in earshot turns to look.' },
   { id: 'sun_mask', name: 'Sunburst Mask', category: 'artifact', rarity: 'epic', value: 240, icon: 'mask', colors: ['#f4a52a', '#8c2f12'], stack: 1, displayable: true,
-    desc: 'Hammered gold with eyes of polished shell. It was not made for a human face.' },
+    desc: 'A goalie’s mask, hand-painted with a sunburst and signed inside by the whole team. They played on ice. Ice.' },
 
   // ── Old world records ──
   { id: 'journal_redfinch', name: 'Redfinch’s Journal Page', category: 'history', rarity: 'uncommon', value: 25, icon: 'page', colors: ['#efdcb0', '#7a4a21'], stack: 5,
@@ -106,8 +106,8 @@ export const ITEMS: ItemDef[] = [
   // ── Shipwreck recovery ──
   { id: 'ship_bell', name: 'Bronze Ship’s Bell', category: 'wreck', rarity: 'uncommon', value: 45, icon: 'bell', colors: ['#c98f3c', '#6b4416'], stack: 1, displayable: true,
     desc: 'Engraved “WREN”. Still rings, if a little sadly.' },
-  { id: 'spyglass', name: 'Brass Spyglass', category: 'wreck', rarity: 'rare', value: 85, icon: 'spyglass', colors: ['#d4a64a', '#5a3a1a'], stack: 1, displayable: true,
-    desc: 'The lens is cracked, so everything looks like two of itself.' },
+  { id: 'spyglass', name: 'Telephoto Lens', category: 'wreck', rarity: 'rare', value: 85, icon: 'spyglass', colors: ['#d4a64a', '#5a3a1a'], stack: 1, displayable: true,
+    desc: 'The front glass is cracked, so everything looks like two of itself.' },
   { id: 'sextant', name: 'Navigator’s Sextant', category: 'wreck', rarity: 'rare', value: 95, icon: 'sextant', colors: ['#d4a64a', '#30505e'], stack: 1, displayable: true,
     desc: 'For measuring the angle between the sun and your bad decisions.' },
 
@@ -117,7 +117,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'strange_coin', name: 'Two-Headed Coin', category: 'curiosity', rarity: 'rare', value: 60, icon: 'coin', colors: ['#b9a4ff', '#5a3fa0'], stack: 5,
     desc: 'Both sides show the same face. The face is winking.' },
   { id: 'bottle_letter', name: 'Unsent Letter', category: 'curiosity', rarity: 'common', value: 8, icon: 'bottle', colors: ['#7fc6a4', '#efdcb0'], stack: 5,
-    desc: '“Dear Mum, the island is lovely, the parrot is not.”' },
+    desc: '“Dear Mum, the island is lovely, the jet skis are not.”' },
 
 
   // ── The drowned world (Waterworld expansion) ──

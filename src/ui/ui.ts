@@ -390,9 +390,9 @@ export class UI {
     const pill = this.cargoEl.parentElement!;
     pill.classList.toggle('full', used >= cap);
     pill.classList.toggle('over', used > cap);
-    pill.title = used > cap ? `Hold over capacity by ${used - cap}: chests and story finds always come aboard. Dock to unload.` : '';
+    pill.title = used > cap ? `Hold over capacity by ${used - cap}: dug-up caches and story finds always come aboard. Dock to unload.` : '';
     if (used > cap && !this.holdOver) {
-      this.toast(`Hold over capacity (${used}/${cap}). Chests and story finds always come aboard; dock to unload.`, { color: '#ffb9a8', life: 4.5 });
+      this.toast(`Hold over capacity (${used}/${cap}). Dug-up caches and story finds always come aboard; dock to unload.`, { color: '#ffb9a8', life: 4.5 });
     }
     this.holdOver = used > cap;
     let q: { text: string; hint: string } = FIRST_VOYAGE.find((q) => q.id === s.data.quest)!;
@@ -1603,7 +1603,7 @@ export class UI {
       });
       const list = tab === 'cargo' ? s.data.cargo : s.data.vault;
       body.innerHTML = list.length ? '' : `<div class="empty">${tab === 'cargo' ? 'Your hold is empty. Go find something!' : 'Nothing stored. Dock at Driftholm to unload cargo here.'}</div>`;
-      if (tab === 'cargo') body.prepend(el(`<div class="note">Small things stack. Treasure chests and story finds always come aboard${s.slotsUsed() > s.stats.cargo ? `, so the hold can run over: <b>${s.slotsUsed()}/${s.stats.cargo}</b>; until you unload, only part-filled stacks have room` : ''}. Docking unloads everything into your vault.</div>`));
+      if (tab === 'cargo') body.prepend(el(`<div class="note">Small things stack. Dug-up caches and story finds always come aboard${s.slotsUsed() > s.stats.cargo ? `, so the hold can run over: <b>${s.slotsUsed()}/${s.stats.cargo}</b>; until you unload, only part-filled stacks have room` : ''}. Docking unloads everything into your vault.</div>`));
       for (const st of list) {
         const d = item(st.id);
         const slots = Math.ceil(st.n / d.stack);
@@ -1706,7 +1706,7 @@ export class UI {
 
   mapsPanel(focus?: string) {
     const s = this.store;
-    const { body, tabs } = this.openSheet('Maps & Charts', 'Treasure maps and the known world');
+    const { body, tabs } = this.openSheet('Maps & Charts', 'Marked charts and the known world');
     this.mapOpen = true;
     const owned = TREASURE_MAPS.filter((m) => m.fragments.some((f) => s.data.fragments.includes(f)));
     let tab = focus ?? s.data.activeMap ?? owned[0]?.id ?? 'world';
@@ -1733,7 +1733,7 @@ export class UI {
         bakeChartLayers(() => zm.refresh());
         body.append(el(`<div class="zmap-hint">Pinch or double-tap to zoom · drag to pan · \u2316 finds your boat</div>`));
         body.append(el(`<div class="note">The dashed ring is the open swell (Scrap Trimaran). The dark ring is the Stormwall (Ironwake). Gold diamonds are salvage sites; faded ones are picked clean for now.</div>`));
-        if (!owned.length) body.append(el(`<div class="empty">No treasure maps yet. Bottles wash up on beaches…</div>`));
+        if (!owned.length) body.append(el(`<div class="empty">No marked charts yet. Bottles wash up on beaches…</div>`));
         return;
       }
       const m = TREASURE_MAPS.find((m) => m.id === tab)!;
@@ -1754,7 +1754,7 @@ export class UI {
       body.append(zm.el);
       body.append(el(`<div class="clue">${complete ? `“${m.clue}”` : '“…the rest of the clue is on the missing half.”'}</div>`));
       body.append(el(`<div class="note">${m.fragments.map((f) => `${s.data.fragments.includes(f) ? '✔' : '✘'} ${FRAGMENT_MAP[f].name}`).join(' · ')}</div>`));
-      if (done) body.append(el(`<div class="note"><b>Treasure recovered.</b> The X has been dug.</div>`));
+      if (done) body.append(el(`<div class="note"><b>Cache recovered.</b> The X has been dug.</div>`));
       else if (complete) {
         const active = s.data.activeMap === m.id;
         const b = el(`<button class="btn ${active ? 'green' : ''}" style="width:100%">${active ? '✔ Following this map' : 'Follow this map'}</button>`);
@@ -1763,7 +1763,7 @@ export class UI {
           render();
         });
         body.append(b);
-        body.append(el(`<div class="note">Sail to the island, go ashore, match the landmarks, and DIG where the X is.${s.stats.compass ? ' Your Brass Compass will point the way.' : ''}</div>`));
+        body.append(el(`<div class="note">Sail to the island, go ashore, match the landmarks, and DIG where the X is.${s.stats.compass ? ` Your ${UPGRADE_MAP.compass_brass.name} will point the way.` : ''}</div>`));
         if (m.id === 'turtle_map' || complete) this.game.questEvent('read_map');
       }
     };
@@ -1786,11 +1786,11 @@ export class UI {
       <div class="setting-row">Calm effects <span class="note" style="flex:1;margin:0 8px;text-align:left">no screen shake, softer flashes</span><input type="checkbox" class="calm" ${s.data.settings.calm ? 'checked' : ''}></div>
       <div class="section-title">Progress</div>
       <div class="statgrid"><div class="stat"><b>${s.discoveryCount}</b><span>discoveries</span></div><div class="stat"><b>${s.data.stats.goldEarned}</b><span>gold earned</span></div><div class="stat"><b>${Math.round(s.data.stats.distance)}</b><span>meters sailed</span></div>
-      <div class="stat"><b>${s.data.hauls}</b><span>salvage hauls</span></div><div class="stat"><b>${s.data.upgrades.length}</b><span>upgrades</span></div><div class="stat"><b>${s.data.chestsOpened}</b><span>chests opened</span></div></div>
+      <div class="stat"><b>${s.data.hauls}</b><span>salvage hauls</span></div><div class="stat"><b>${s.data.upgrades.length}</b><span>upgrades</span></div><div class="stat"><b>${s.data.chestsOpened}</b><span>caches dug up</span></div></div>
       <button class="btn green save" style="width:100%;margin:6px 0">Save now</button>
       <div class="note">Progress saves automatically on this device after every discovery, sale and upgrade.</div>
       <div class="section-title">How to play</div>
-      <div class="note" style="text-align:left">• Drag the wheel toward where you want to go. Push further for more sail or throttle.<br>• Tap ENGINE to motor against the wind (burns fuel).<br>• Drag anywhere else to look around. Pinch to zoom.<br>• Slow down beside a beacon buoy and tap SALVAGE. Reel when the needle is in the green.<br>• Sail into drifting caches. Rescue castaways to grow your crew.<br>• Storms batter the hull: armour, a Mechanic and patch kits keep you afloat.<br>• Anchor near islands to go ashore and DIG at the X on treasure maps.</div>
+      <div class="note" style="text-align:left">• Drag the wheel toward where you want to go. Push further for more sail or throttle.<br>• Tap ENGINE to motor against the wind (burns fuel).<br>• Drag anywhere else to look around. Pinch to zoom.<br>• Slow down beside a beacon buoy and tap SALVAGE. Reel when the needle is in the green.<br>• Sail into drifting caches. Rescue castaways to grow your crew.<br>• Storms batter the hull: armour, a Mechanic and patch kits keep you afloat.<br>• Anchor near islands to go ashore and DIG at the X on marked charts.</div>
       <button class="btn danger reset" style="width:100%;margin-top:16px">Start a new voyage (erase save)</button>`;
     const sfx = body.querySelector('.sfx') as HTMLInputElement;
     const mus = body.querySelector('.mus') as HTMLInputElement;

@@ -37,7 +37,7 @@ export interface RenownTitle {
 
 export const RENOWN: RenownTitle[] = [
   { id: 'drifter', title: 'Drifter', how: 'Everyone starts here.', earned: () => true },
-  { id: 'scavenger', title: 'Scavenger', how: 'Haul up salvage and dig up a buried chest.', earned: (d) => d.hauls > 0 && d.chestsOpened > 0 },
+  { id: 'scavenger', title: 'Scavenger', how: 'Haul up salvage and dig up a buried cache.', earned: (d) => d.hauls > 0 && d.chestsOpened > 0 },
   { id: 'rover', title: 'Rover', how: 'Cross the open swell into the Sunken Reach.', earned: (d) => d.regionsSeen.includes('emerald') },
   { id: 'tidebreaker', title: 'Tidebreaker', how: 'Go through the Stormwall and reach the Meridian Spire.', earned: (d) => d.flags.includes('reached_spire') },
 ];
