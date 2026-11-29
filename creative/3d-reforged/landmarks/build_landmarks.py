@@ -428,19 +428,19 @@ def girth(u, v):
 AF = 0.34                                      # girth fraction either side of the keel under antifouling
 
 
-def skin(name, material, v0, v1, off=0.0, nu=12, nv=4):
+def skin(name, material, v0, v1, off=0.0, nu=10, nv=4, t=0.05):
     def f(u, v):
         xb, yb, z = girth(u, v0 + (v1 - v0) * v)
         k = 1 + off / max(0.5, math.hypot(xb, yb - 1.4))
         return T(xb * k, 1.4 + (yb - 1.4) * k, z)
-    return sheet(name, material, f, nu, nv, 0.0)
+    return sheet(name, material, f, nu, nv, t)   # the hull is solid (the game draws one side of a face); overlays are not
 
 
-q = [skin("wk_topside_port", gel, 0.5 + AF, 1.0, nv=2), skin("wk_bottom", antifoul, 0.5 - AF, 0.5 + AF, nv=6), skin("wk_topside_stbd", gel, 0.0, 0.5 - AF, nv=2)]
-q.append(skin("wk_boot", c.drumblue, 0.5 + AF - 0.005, 0.5 + AF + 0.03, off=0.02, nv=1))
+q = [skin("wk_topside_port", gel, 0.5 + AF, 1.0, nv=2), skin("wk_bottom", antifoul, 0.5 - AF, 0.5 + AF, nv=4), skin("wk_topside_stbd", gel, 0.0, 0.5 - AF, nv=2)]
+q.append(skin("wk_boot", c.drumblue, 0.5 + AF - 0.005, 0.5 + AF + 0.03, off=0.02, nv=1, t=0.0))
 # the deck, with her bulwarks; the hold hatch open, the net spilling out of it down onto the sand
 dz = lambda u: LZ0 + (LZ1 - LZ0) * u
-q.append(sheet("wk_deck", gel_dk, lambda u, v: T(hull_hb(dz(u)) * (2 * v - 1) * 0.97, hull_d(dz(u)) - 0.05, dz(u)), 10, 2, 0.0))
+q.append(sheet("wk_deck", gel_dk, lambda u, v: T(hull_hb(dz(u)) * (2 * v - 1) * 0.97, hull_d(dz(u)) - 0.05, dz(u)), 10, 2, 0.05))
 for sd in (-1, 1):
     q.append(sheet("wk_bulwark", gel, lambda u, v, sd=sd: T(sd * hull_hb(dz(u)) * 0.98, hull_d(dz(u)) + 0.8 * v, dz(u)), 10, 1, 0.04))
 HZ = 0.5
@@ -472,9 +472,9 @@ for k in range(4):
     q.append(box("wk_prop_blade", c.bronze, (PP[0] + math.cos(a) * 0.38, PP[1] + math.sin(a) * 0.38, PP[2]), (0.55, 0.22, 0.04), rz=-a, ry=0.3))
 # weathering: barnacles and weed on the red, a split in the white
 q += barnacles("wk_barnacle", [T(R.uniform(-1.4, 1.4), R.uniform(0.3, 1.2), R.uniform(-8, 4)) for _ in range(7)], 0.2)
-q.append(skin("wk_weed", c.algae, 0.5 - AF + 0.02, 0.5 - AF + 0.09, off=0.015, nu=6, nv=1))
-q.append(skin("wk_weed", c.algae, 0.5 + 0.02, 0.5 + 0.07, off=0.015, nu=6, nv=1))
-q.append(skin("wk_split", c.opening, 0.5 + AF + 0.12, 0.5 + AF + 0.14, off=0.02, nu=2, nv=1))
+q.append(skin("wk_weed", c.algae, 0.5 - AF + 0.02, 0.5 - AF + 0.09, off=0.015, nu=6, nv=1, t=0.0))
+q.append(skin("wk_weed", c.algae, 0.5 + 0.02, 0.5 + 0.07, off=0.015, nu=6, nv=1, t=0.0))
+q.append(skin("wk_split", c.opening, 0.5 + AF + 0.12, 0.5 + AF + 0.14, off=0.02, nu=2, nv=1, t=0.0))
 # survivors pulling the propeller: a tripod of scaffold tube over the stern, a chain block on it
 APEX = (PP[0] + 0.3, PP[1] + 2.4, PP[2] + 0.4)
 for (x, z) in ((PP[0] - 1.6, TZ + 2.0), (PP[0] + 1.9, TZ + 1.7), (PP[0] + 0.6, TZ - 2.2)):
@@ -542,8 +542,8 @@ def lift_hull(u, v):
 
 
 oldblue = mat("#3F5E7A", "steel", 0.7, 0.35)
-q.append(sheet("tl_hull_old", oldblue, lambda u, v: lift_hull(u * 0.55, v), 6, 7, 0.0))
-q.append(sheet("tl_hull_new", primer, lambda u, v: lift_hull(0.55 + 0.45 * u, v), 5, 7, 0.0))
+q.append(sheet("tl_hull_old", oldblue, lambda u, v: lift_hull(u * 0.55, v), 5, 6, 0.05))
+q.append(sheet("tl_hull_new", primer, lambda u, v: lift_hull(0.55 + 0.45 * u, v), 4, 6, 0.05))
 q.append(sheet("tl_hull_seam", c.dark, lambda u, v: (lambda p: (p[0] * 1.01 - 0.007, p[1], p[2]))(lift_hull(0.548 + 0.01 * u, v)), 1, 8, 0.02))
 q.append(sheet("tl_hull_gap", c.opening, lambda u, v: (lambda p: (p[0] * 1.005, p[1], p[2]))(lift_hull(0.8 + 0.18 * u, 0.62 + 0.3 * v)), 3, 3, 0.02))
 for k in range(4):

@@ -174,3 +174,29 @@ row of colliders along her length (`environment.ts`, beside the original hull-en
 
 **Weathering.** Tide lines and barnacles at the foot of whatever stood in the sea; rust run-off below steel; paint
 faded where the sun hits. None of it is a uniform brown: each landmark keeps the colour it was made in.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch3_<landmark>_before-after.jpg`, one board per landmark, before and after in the same frames: from the
+sea at gameplay distance, farther out, at night, and on foot (two angles).
+
+Checked: Skull Rock reads as a grinning skull from the boat by day and night, and is a mascot's head up close;
+the lighthouse's lamp room sits where the night lamp burns; the canopy's columns, the pylon and the overpass piers
+stand on their colliders; the wreck's searches are where they were and reachable; the travel lift stands clear of
+the harbour's crates. Two defects found here and fixed before the PR: the wreck's and the travel lift's hulls were
+single-skinned, so from some sides the game culled their faces and you saw into them (they are solid now); and the
+first build's fallen canopy roof and overpass span swung up instead of down (they are built from rotated corners now).
+
+### Cost
+
+| | Before | After |
+|---|---|---|
+| `tb_landmark_kit.glb` | 355 KB (84 KB gzip) | 381 KB (101 KB gzip) |
+| Triangles: skull / lighthouse / canopy / overpass / wreck / slipway | 528 / 1,396 / 1,448 / 1,572 / 1,376 / 900 | 1,150 / 1,530 / 936 / 1,328 / 1,688 / 1,392 |
+| The six together | 7,220 | 8,024 |
+
+- Each landmark is now one primitive (and one draw call), as the game already merged it into one when it built the
+  island: the patch joins each node's parts (`patch_kit.mjs --join`, used only for kits the game flattens) and keeps
+  the kit's 8-bit vertex colours.
+- The landmarks are static island geometry, drawn once per island, so 800 more triangles across six islands costs
+  nothing measurable on a phone.
