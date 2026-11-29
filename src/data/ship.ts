@@ -111,7 +111,7 @@ export const VESSELS: Record<VesselId, VesselDef> = {
 export const UPGRADES: UpgradeDef[] = [
   // Sails
   { id: 'sail_canvas', slot: 'sail', tier: 1, name: 'Canvas Mainsail', cost: { gold: 60 }, effects: { speedMul: 1.4 }, visual: 'sail1',
-    desc: 'A proper sail on a proper yard. 40% faster, and it doesn’t have a hole shaped like a seagull.' },
+    desc: 'A proper mainsail, cut from the biggest cloth or billboard skin going. 40% faster, and it doesn’t have a hole shaped like a seagull.' },
   { id: 'sail_cutter', slot: 'sail', tier: 2, name: 'Cutter Rig + Jib', requires: 'sail_canvas', cost: { gold: 150, mats: [{ id: 'canvas', n: 3 }, { id: 'rope', n: 2 }] },
     effects: { speedMul: 1.7 }, visual: 'sail2', desc: 'Adds a jib up front. Catches the wind from more angles. 70% faster than stock.' },
   // Engines
@@ -129,32 +129,32 @@ export const UPGRADES: UpgradeDef[] = [
     effects: { reef: true, hull: 60, armor: 0.45 }, visual: 'armor_plate', desc: 'Alloy plate bolted over the hull. Storms and raider rams do 45% less damage. +60 hull.' },
   // Storage
   { id: 'cargo_crate', slot: 'storage', tier: 1, name: 'Lashed Cargo Crate', cost: { gold: 40, mats: [{ id: 'driftwood', n: 3 }] }, effects: { cargo: 4 }, visual: 'crate1',
-    desc: 'A sturdy crate lashed to the stern. +4 cargo slots.' },
+    desc: 'A steel site job box strapped to the deck, a fish crate on its lid. +4 cargo slots.' },
   { id: 'cargo_net', slot: 'storage', tier: 2, name: 'Rope Cargo Nets', requires: 'cargo_crate', cost: { gold: 85, mats: [{ id: 'rope', n: 3 }] }, effects: { cargo: 8 }, visual: 'crate2',
     desc: 'Nets slung along the sides for bulky finds. +8 cargo slots total.' },
   // Fuel tank
   { id: 'tank_drums', slot: 'tank', tier: 1, name: 'Fuel Drum Rack', requires: 'engine_outboard', cost: { gold: 70, mats: [{ id: 'scrap_metal', n: 2 }, { id: 'rope', n: 2 }] },
-    effects: { fuelCap: 60 }, visual: 'fuel_drums', desc: 'Four lashed drums. +60 fuel capacity. Go further, come back.' },
+    effects: { fuelCap: 60 }, visual: 'fuel_drums', desc: 'Drums and jerry cans in an angle-iron rack. +60 fuel capacity. Go further, come back.' },
   // Steering
-  { id: 'rudder_ash', slot: 'steering', tier: 1, name: 'Ash-Wood Rudder', cost: { gold: 45, mats: [{ id: 'driftwood', n: 2 }] }, effects: { turnMul: 1.45 }, visual: 'rudder',
-    desc: 'A bigger blade and a tiller with a grip. Turns 45% sharper.' },
+  { id: 'rudder_ash', slot: 'steering', tier: 1, name: 'Wide-Blade Rudder', cost: { gold: 45, mats: [{ id: 'driftwood', n: 2 }] }, effects: { turnMul: 1.45 }, visual: 'rudder',
+    desc: 'A bigger blade, cut from whatever was flattest (a road sign does nicely), and a tiller with a grip. Turns 45% sharper.' },
   // Navigation
-  { id: 'compass_brass', slot: 'navigation', tier: 1, name: 'Brass Compass', cost: { gold: 90 }, effects: { compass: true }, visual: 'compass',
-    desc: 'Mounted on the bow. Points toward the X on whichever treasure map you’re following.' },
+  { id: 'compass_brass', slot: 'navigation', tier: 1, name: 'Dash Compass', cost: { gold: 90 }, effects: { compass: true }, visual: 'compass',
+    desc: 'A car’s dash compass on a bent bracket, its card lit. The needle points to the X on whichever chart you’re following.' },
   { id: 'radar_mast', slot: 'navigation', tier: 2, name: 'Salvage Radar', requires: 'compass_brass', where: ['helios'],
     cost: { gold: 240, mats: [{ id: 'electronics', n: 4 }, { id: 'wire', n: 3 }, { id: 'scrap_metal', n: 2 }] },
-    effects: { compass: true, radar: 420 }, visual: 'radar_mast', desc: 'A spinning dish on a lattice mast. Pings salvage sites and drifting caches within 420 m.' },
+    effects: { compass: true, radar: 420 }, visual: 'radar_mast', desc: 'A satellite dish spun by a cordless drill. Pings salvage sites and drifting caches within 420 m.' },
   // Salvage
   { id: 'salvage_crane', slot: 'salvage', tier: 1, name: 'Salvage Crane & Winch', cost: { gold: 160, mats: [{ id: 'scrap_metal', n: 6 }, { id: 'rope', n: 3 }, { id: 'wire', n: 2 }] },
-    effects: { salvage: 1 }, visual: 'salvage_crane', desc: 'Hydraulic boom and a drum winch. Lifts heavy salvage (tankers, rigs, the Spire) and widens your winch window.' },
+    effects: { salvage: 1 }, visual: 'salvage_crane', desc: 'An extension ladder for a jib and a bicycle for a winch. Lifts heavy salvage (tankers, rigs, the Spire) and widens your winch window.' },
   // Defense
   { id: 'harpoon_turret', slot: 'defense', tier: 1, name: 'Harpoon Turret', where: ['helios'], cost: { gold: 220, mats: [{ id: 'scrap_metal', n: 5 }, { id: 'engine_parts', n: 1 }, { id: 'rope', n: 4 }] },
-    effects: { harpoon: 32 }, visual: 'harpoon_turret', desc: 'A pneumatic harpoon on a swivel. Raiders that come close get a very pointed warning.' },
+    effects: { harpoon: 32 }, visual: 'harpoon_turret', desc: 'A drainpipe gun run off a fire extinguisher, on an office chair’s swivel. Raiders that come close get a very pointed warning.' },
   // Power
   { id: 'solar_array', slot: 'power', tier: 1, name: 'Solar Array', cost: { gold: 120, mats: [{ id: 'electronics', n: 3 }, { id: 'wire', n: 2 }, { id: 'plastic', n: 3 }] },
     effects: { solar: 2.5 }, visual: 'solar_array', desc: 'Four cracked panels and a charge controller. Trickles 2.5 fuel a minute back into the tank by day.' },
   { id: 'deck_turbine', slot: 'power', tier: 2, name: 'Deck Wind Turbine', requires: 'solar_array', cost: { gold: 180, mats: [{ id: 'engine_parts', n: 1 }, { id: 'wire', n: 3 }, { id: 'plastic', n: 2 }] },
-    effects: { solar: 6 }, visual: 'deck_turbine', desc: 'Spins day and night. With the solar array: 6 fuel a minute, more in a storm.' },
+    effects: { solar: 6 }, visual: 'deck_turbine', desc: 'A ceiling fan on a ranging pole, spinning day and night. With the solar array: 6 fuel a minute, more in a storm.' },
   // Quarters
   { id: 'cabin_container', slot: 'quarters', tier: 1, name: 'Container Cabin', requires: 'cargo_crate', cost: { gold: 200, mats: [{ id: 'scrap_metal', n: 6 }, { id: 'driftwood', n: 4 }, { id: 'plastic', n: 2 }] },
     effects: { berths: 2 }, visual: 'cabin_container', desc: 'Half a shipping container with bunks, a porthole and a tomato plant. +2 crew berths.' },
@@ -163,17 +163,17 @@ export const UPGRADES: UpgradeDef[] = [
     effects: { light: 1 }, visual: 'spotlight', desc: 'Warm bulbs along the rail and a spotlight on the bow. Your boat glows at night and caches glint in the dark.' },
   // Vehicles (loop pass Phase 4): each is its own slot, add-ons included, so none replaces another
   { id: 'wr_runner', slot: 'runner', tier: 1, name: 'Wave Runner', cost: { gold: 240, mats: [{ id: 'scrap_metal', n: 6 }, { id: 'engine_parts', n: 1 }, { id: 'wire', n: 2 }] },
-    effects: {}, visual: 'waverunner', desc: 'A scrap jet ski on a cradle over the port float. Launch it and race for what the boat can’t reach.' },
+    effects: {}, visual: 'waverunner', desc: 'A scrap jet ski, carried in its cradle until you need it. Launch it and race for what the boat can’t reach.' },
   { id: 'wr_tank', slot: 'runner', tier: 2, name: 'Runner Long-Range Tank', requires: 'wr_runner', cost: { gold: 90, mats: [{ id: 'scrap_metal', n: 3 }, { id: 'fuel_can', n: 2 }] },
-    effects: {}, visual: 'waverunner', desc: 'A welded tank under the saddle. The Wave Runner ranges much further from the boat.' },
+    effects: {}, visual: 'waverunner', desc: 'A beer keg strapped behind the saddle. The Wave Runner ranges much further from the boat.' },
   { id: 'wr_sled', slot: 'runner', tier: 3, name: 'Runner Tow Sled', requires: 'wr_runner', cost: { gold: 70, mats: [{ id: 'driftwood', n: 4 }, { id: 'rope', n: 2 }] },
-    effects: {}, visual: 'waverunner', desc: 'A plank sled on a short towline. One more load home per run.' },
+    effects: {}, visual: 'waverunner', desc: 'Two body boards on a shopping-trolley base, on a short towline. One more load home per run.' },
   { id: 'wr_boost', slot: 'runner', tier: 4, name: 'Runner Nitro Boost', requires: 'wr_runner', where: ['helios'], cost: { gold: 160, mats: [{ id: 'engine_parts', n: 2 }, { id: 'crude_oil', n: 2 }] },
-    effects: {}, visual: 'waverunner', desc: 'A bottle of something Vik won’t name. Hold BOOST for a burst of speed.' },
+    effects: {}, visual: 'waverunner', desc: 'A red gas bottle of something Vik won’t name. Hold BOOST for a burst of speed.' },
   { id: 'bl_balloon', slot: 'balloon', tier: 1, name: 'Hot Air Balloon', requires: 'radar_mast', where: ['helios', 'driftholm'], cost: { gold: 520, mats: [{ id: 'canvas', n: 8 }, { id: 'rope', n: 6 }, { id: 'crude_oil', n: 3 }] },
-    effects: {}, visual: 'balloon', desc: 'Patched fabric and a drum for a basket, stowed on the starboard float. Go up and see the whole sea.' },
+    effects: {}, visual: 'balloon', desc: 'A patchwork envelope over a cut-down water tank for a basket, stowed aboard. Go up and see the whole sea.' },
   { id: 'bl_winch', slot: 'balloon', tier: 2, name: 'Balloon Winch', requires: 'bl_balloon', where: ['helios'], cost: { gold: 300, mats: [{ id: 'engine_parts', n: 2 }, { id: 'wire', n: 4 }, { id: 'alloy_plate', n: 2 }] },
-    effects: {}, visual: 'balloon', desc: 'A drum winch under the basket. Lift a wreck the crane can’t reach and fly it home.' },
+    effects: {}, visual: 'balloon', desc: 'A boat-trailer winch under the basket. Lift a wreck the crane can’t reach and fly it home.' },
   // Fishing
   { id: 'fishing_rig', slot: 'fishing', tier: 1, name: 'Trolling Rods', where: ['hollow', 'driftholm'], cost: { gold: 60, mats: [{ id: 'rope', n: 2 }, { id: 'driftwood', n: 2 }] },
     effects: { fishing: 1 }, visual: 'fishing_rig', desc: 'Two rods off the stern. Catch Silverfin while you sail. A Fisher on the crew triples the catch.' },
@@ -243,7 +243,7 @@ export const PLAY_EFFECT: Record<string, string> = {
   cargo_net: '+8 hold slots in total',
   tank_drums: '+60 fuel · +20 s before the squall',
   rudder_ash: 'Turns 45% sharper',
-  compass_brass: 'Needle to your treasure X',
+  compass_brass: 'Needle to the X on your chart',
   radar_mast: 'Radar 420 m · Rare and Legendary wrecks show in colour',
   salvage_crane: 'Heavy sites · hauls in 2 pulls, not 3',
   harpoon_turret: 'Harpoon raiders and far caches · salvage from 18 m further',

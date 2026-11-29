@@ -2676,7 +2676,7 @@ export class Game implements GameAPI {
     });
     setTimeout(() => {
       for (const l of m.loot) this.gain(l.id, l.n, ISLAND_MAP[m.island].name, { force: true, reveal: 'none' });
-      this.ui.revealChest(m.name, m.loot, m.chestTier === 'grand' ? 'A GRAND TREASURE!' : 'Buried treasure!');
+      this.ui.revealChest(m.name, m.loot, m.chestTier === 'grand' ? 'A GRAND CACHE!' : 'Buried cache!');
       if (mapId === 'turtle_map' && s.data.quest === 'dig_x') this.voyageAfterDig();
       s.advanceQuest('dig_x');
       s.commit();

@@ -12,7 +12,7 @@ import { LIVING_ICONS } from '../src/ui/iconsLiving';
 import { heightAt } from '../src/world/terrain';
 import { waveHeight, waveAmp } from '../src/world/ocean';
 
-const BUILTIN_ICONS = ['coin', 'pearl', 'ring', 'gem', 'bar', 'idol', 'whistle', 'mask', 'page', 'flag', 'conch', 'spiral', 'sanddollar', 'starfish', 'seaglass', 'coral', 'bell', 'spyglass', 'sextant', 'key', 'bottle', 'plank', 'rope', 'nails', 'cloth', 'map'];
+const BUILTIN_ICONS = ['coin', 'pearl', 'ring', 'gem', 'bar', 'idol', 'whistle', 'mask', 'page', 'flag', 'conch', 'spiral', 'sanddollar', 'starfish', 'seaglass', 'coral', 'bell', 'spyglass', 'sextant', 'key', 'bottle', 'plank', 'rope', 'nails', 'cloth', 'map', 'bullion', 'cutcoin'];
 
 describe('items', () => {
   it('have unique ids and an icon', () => {
