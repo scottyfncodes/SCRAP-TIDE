@@ -1,7 +1,8 @@
 # Phase 2: Physical World Reforged
 
-The proposal, approved with refinements: `PROPOSAL.md`. Audit boards: `audit/`. This file is the build log, one
-section per batch.
+**Status: complete.** Four batches, accepted (PRs #89 finds and flotsam, #90 vehicles, #91 landmarks, #92 fleet
+equipment), and a closeout regression pass (the last section). The proposal, approved with refinements: `PROPOSAL.md`.
+Audit boards: `audit/`. This file is the build log, one section per batch.
 
 ## How a world asset is rebuilt
 
@@ -276,3 +277,51 @@ Measured in the game, each vessel with every upgrade (its whole group: hull, rig
 ### Outside this batch
 
 The world chart's intermittent pinch shortfall is written up in `docs/known-issues.md`, kept apart from this work.
+
+## Closeout: regression pass
+
+Run on a phone viewport (iPhone 13 emulation) against this build and against `d4abee8` (main before Phase 2), each
+vessel with every upgrade owned. Script and numbers are reproducible from the session; the checks:
+
+| Check | Skiff | Trimaran | Brig | Ironwake |
+|---|---|---|---|---|
+| Upgrade stats (speed, turn, cargo, hull, harpoon, radar, cranePulls, every field) identical to before Phase 2 | yes | yes | yes | yes |
+| Crane, harpoon, radar and turbine present as the upgrades' moving parts | yes | yes | yes | yes |
+| Radar sweeps, turbine rotor spins | yes | yes | yes | yes |
+| Crane swings while hauling and comes back to rest (-90°) | yes | yes | yes | yes |
+| Harpoon turns as its own part (the raiders' aim) | yes | yes | yes | yes |
+| Runner and balloon stowed and visible: cradles (skiff), outriggers (Trimaran), davits 1.5 to 1.8 m up (Brig, Ironwake) | yes | yes | yes | yes |
+| LAUNCH hides the docked runner, RETURN docks it again; GO UP hides the stowed balloon, LAND stows it again | yes | yes | yes | yes |
+| Runtime errors | none | none | none | none |
+
+CI's end-to-end script covers the rest of play (salvage, raiders, harpoon, vehicles, the Daily Tide, saves) and passed
+on every batch.
+
+### Rendering cost, measured
+
+Median per frame at the gameplay camera (`renderer.info`), before Phase 2 → now:
+
+| Scene | Draw calls | Triangles in view |
+|---|---|---|
+| Skiff, every upgrade | 98 → 129 | 410,535 → 420,778 |
+| Trimaran, every upgrade | 146 → 169 | 419,813 → 432,754 |
+| Brig, every upgrade | 111 → 140 | 405,773 → 423,864 |
+| Ironwake, every upgrade | 104 → 134 | 406,427 → 422,480 |
+| Driftholm harbour (skiff, no upgrades) | 54 → 54 | 375,990 → 380,994 |
+| Turtle Atoll (skiff, no upgrades) | 65 → 65 | 379,032 → 383,582 |
+
+**One measured concern: about 30 more draw calls on a boat that owns both vehicles.** The world scenes are unchanged
+(the kits batch as they did), and triangles rise by 1 to 4 %. The draw calls come from the two stowed vehicles, which
+the game draws as live scenes, one call per material: the docked Wave Runner went from 13 primitives to 33 and the
+stowed balloon from 8 to 19 (+31, the skiff's whole rise). It applies only to a save that owns the vehicles. Not
+optimised here (the closeout's scope was to measure, not to speculate): if it matters on a target phone, the obvious
+lever is to merge each stowed vehicle's static primitives by material, as the kits already are.
+
+Frame time is not reported as a finding: this machine renders WebGL on the CPU (SwiftShader) at about one frame a
+second, and the same scene varied by 20 % between runs, so it says nothing about a phone. Draw calls and triangles are
+the dependable measures here; a real-device check would settle frame time.
+
+### Also in the closeout
+
+- The world chart's pinch now measures from where it began (`docs/known-issues.md`): a pinch past the max zoom and
+  back used to end short. Verified with thirteen phone gestures, and covered by the end-to-end script.
