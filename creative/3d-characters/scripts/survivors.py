@@ -980,6 +980,18 @@ def exhaust_pack():
         part("Spine2", cyl("esoot", 0.034, 0.05, (x + s_ * 0.03, 0.24, 1.15 + h), mat("#1F1D1C"), n=8))
 
 
+def jerrycan_pack():
+    """Raider: a jerrycan strapped high on the back on a cut-down frame. Fuel for the runners, and the toll it takes."""
+    part("Spine2", box("jframe", (0.22, 0.03, 0.34), (0, 0.15, 1.24), mat("#3A4148"), bevel=0.008))
+    part("Spine2", box("jcan", (0.24, 0.12, 0.32), (0, 0.22, 1.26), mat("#55603F"), bevel=0.012))
+    for x in (-0.06, 0.06):
+        part("Spine2", box("jpress", (0.012, 0.125, 0.26), (x, 0.222, 1.26), mat("#4A5437"), rot=(0, 0.35 if x > 0 else -0.35, 0)))
+    part("Spine2", box("jhandle", (0.16, 0.03, 0.03), (-0.02, 0.22, 1.445), mat("#4A5437")))
+    part("Spine2", cyl("jcap", 0.025, 0.04, (0.085, 0.22, 1.44), mat("#2E2B28"), n=8))
+    for x in (-0.1, 0.1):
+        part("Spine2", box("jstrap", (0.03, 0.02, 0.36), (x, 0.17, 1.27), mat("#1A1612")))
+
+
 def held_glaive():
     """Raider: a saw blade on a scaffold pole (a cutlass is a pirate's; Rustfang cuts with what cuts steel)."""
     wr = Vector(SK["RightHand"][0])
@@ -1162,11 +1174,12 @@ CAST = {
                                          life_vest(p), scarf(p, "#7E3524"), hat_sailbrim(), pouch_belt(), mug_carabiner(), gauntlet_rope("Right"),
                                          bracer("Left", "#6E7680"), kneepad("Left")),
                          held=None, clips=["Idle", "Walk", "Sit", "Dig", "Cheer", "Interact"]),
-    # Rustfang: welded, sharpened, forward. A wedge: saw blade and spiked road sign on the shoulders, exhausts on the back.
+    # Rustfang: welded, forward, practical (Phase 3, Batch 2: the spiked bolts, the shoulder saw blade and the back
+    # exhausts were ornament; a cut tyre, a road-sign plate and a jerrycan of fuel are what a toll crew wears).
     "jury_raider": dict(p=dict(frame="m", build=1.05, skin="pale", hair="#B8352A", hairstyle="mohawk", age=0.3, shirt="#26323B", pants="#2B2620", gloves="#1A1612",
                                bare_arms=True),
-                        wear=lambda p: (sawblade_pauldron("Left"), pauldron("Right", "#C2443A", "#EDE6D6"), spikes("Right", 4), chestplate("#4A2C22", "#9AA3AD"),
-                                        exhaust_pack(), respirator("#2E2B28"), goggles_eyes("#2E2B28", "#C2443A"), bracer("Left", "#3A4148"), bracer("Right", "#6B2E14"),
+                        wear=lambda p: (tyre_pauldron("Left"), pauldron("Right", "#C2443A", "#EDE6D6"), chestplate("#4A2C22", "#9AA3AD"),
+                                        jerrycan_pack(), respirator("#2E2B28"), goggles_eyes("#2E2B28", "#C2443A"), bracer("Left", "#3A4148"), bracer("Right", "#6B2E14"),
                                         kneepad("Left", "#6B2E14"), kneepad("Right", "#3A4148"), chain_loop(p, "#3A4148")),
                         held="glaive", clips=["Idle", "Attack"]),
 }

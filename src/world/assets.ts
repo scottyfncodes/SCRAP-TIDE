@@ -10,7 +10,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { merge, vcMat, toonGradient, weather, paint } from './materials';
 import { CHARACTER_FORM, FORM_SHADE, FORM_SHADED_CHARACTERS, WORLD_PALETTE, PLASTIC_ACCENTS, isFormShaded, type FormShadeParams } from './style';
-import { jury } from '../state/look';
 
 export const MODEL_FILES = [
   'tb_tower_glass',
@@ -92,10 +91,12 @@ const lazyFile = (f: string) => UPGRADE_MODEL_FILES.includes(f) || VESSEL_MODEL_
 const CORE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => !lazyFile(f));
 
 export const CREW_FILES = ['mechanic', 'navigator', 'salvager', 'fisher', 'lookout', 'defender'] as const;
-/** Scavenger cast (creative/3d-characters): the captain, Driftholm's townsfolk and the Rustfang raiders. */
-export const CHARACTER_FILES = ['tb_captain', 'tb_npc_trader', 'tb_npc_elder', 'tb_npc_dockhand', 'tb_raider'] as const;
-/** Jury-Rigged cast (creative/3d-characters/jury_*, docs/jury-rigged): fetched only on a `?look=jury` visit. */
-export const JURY_CHARACTER_FILES = ['tb_jury_captain', 'tb_jury_raider'] as const;
+/**
+ * Scavenger cast (creative/3d-characters): the captain, Driftholm's townsfolk and the Rustfang raiders. The captain and
+ * the raiders are the Jury-Rigged cast (docs/jury-rigged), the default since Phase 3, Batch 2
+ * (docs/reforged/phase3/); the earlier tb_captain and tb_raider stay on disk as history and are no longer fetched.
+ */
+export const CHARACTER_FILES = ['tb_jury_captain', 'tb_npc_trader', 'tb_npc_elder', 'tb_npc_dockhand', 'tb_jury_raider'] as const;
 
 const gltfs = new Map<string, GLTF>();
 const partCache = new Map<string, { geo: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } | null>();
@@ -162,7 +163,7 @@ export function loadCrew() {
   if (!crewPromise) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // (the Rustfang raiders ride wave runners: their model comes with the cast, whoever owns one)
-    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...[...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES, ...(jury() ? JURY_CHARACTER_FILES : [])].map((n) => loadOne(loader, n))]).then(() => undefined);
+    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...[...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES].map((n) => loadOne(loader, n))]).then(() => undefined);
   }
   return crewPromise;
 }

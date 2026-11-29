@@ -1,5 +1,7 @@
-// Art-direction previews (docs/jury-rigged): `?look=jury` turns on the Jury-Rigged proof of concept, The Rustfang Toll,
-// for this visit only.
+// Art-direction previews (docs/jury-rigged): `?look=jury` turns on what is left of the Jury-Rigged proof of concept for
+// this visit only. Since Phase 3, Batch 2 the Jury-Rigged captain and raiders, the Jawboats and the Rustfang Toll are
+// the normal game (docs/reforged/phase3/); the look now adds only Driftholm's Signal Stack and the pier's bathtub
+// lifeboat and trolley pots (Phase 3, Batch 4) and the measurement hooks.
 //
 //   ?look=jury                 the new look on a copy of your save
 //   ?look=jury&fresh=1         the new look on a brand-new game (in memory)

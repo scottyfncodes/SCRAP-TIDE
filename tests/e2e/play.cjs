@@ -123,8 +123,32 @@ const check = (name, ok, detail = '') => {
   const q = await g(() => window.__game.store.data.quest);
   check('first voyage: starts on "cast off", and steering clear of the pier advances it', q0 === 'leave_dock' && q !== 'leave_dock', `quest ${q0} -> ${q}`);
 
+  // ── the Rustfang Toll (Phase 3, Batch 2): on the harbour approach from the first day. Until the captain has crossed
+  // Rustfang in the Reach its two Jawboats hold station at the barrier, even with a boat sailing right through it.
+  await teleport({ x: 64, z: 104, h: 0.5 });
+  await playFor(4);
+  const toll0 = await g(() => {
+    const G = window.__game;
+    const t = G.raiders.list.filter((r) => r.zone.id === 'rz_toll');
+    return { n: t.length, jawboats: t.every((r) => !r.run), chasing: t.filter((r) => r.state === 'chase').length, met: G.store.data.flags.includes('met_raiders'), hull: G.store.data.hull, hullMax: G.store.stats.hullMax };
+  });
+  check('the Rustfang Toll stands on the harbour approach: two Jawboats holding station, no chase before the captain has crossed Rustfang',
+    toll0.n === 2 && toll0.jawboats && toll0.chasing === 0 && !toll0.met && toll0.hull === toll0.hullMax, JSON.stringify(toll0));
+
   // put the save into open play for the systems below
   await g(() => { const s = window.__game.store.data; s.quest = 'free'; s.flags.push('met_raiders'); s.gold = 5000; });
+  // ...after which the Toll is Rustfang water: a boat through the barrier lane is chased (then sent on its way, so
+  // nothing rams the salvage checks below)
+  await teleport({ x: 64, z: 104, h: 0.5 });
+  await playFor(2);
+  const toll1 = await g(() => {
+    const G = window.__game;
+    const t = G.raiders.list.filter((r) => r.zone.id === 'rz_toll');
+    const chasing = t.filter((r) => r.state === 'chase').length;
+    for (const r of t) Object.assign(r, { state: 'patrol', timer: 0, x: r.zone.x + 30, z: r.zone.z - 30 });
+    return { chasing };
+  });
+  check('once the captain has crossed Rustfang, a boat through the Toll\'s barrier lane is chased', toll1.chasing > 0, JSON.stringify(toll1));
 
   // ── salvage loop
   await teleport({ x: 92, z: 128, h: 0 });
@@ -281,9 +305,9 @@ const check = (name, ok, detail = '') => {
     const G = window.__game;
     const cap = G.captain.char;
     return { captain: !!cap, clips: cap ? Object.keys(cap.actions).sort().join(',') : '', standIn: G.captain.body.visible, folk: G.env.folk.length,
-      raiders: G.raiders.list.map((r) => (r.run && r.run.model && r.run.rider ? 1 : 0)) };
+      raiders: G.raiders.list.map((r) => (r.run ? (r.run.model && r.run.rider ? 1 : 0) : r.crew.length === 2 ? 1 : 0)) };
   });
-  check('the rigged survivor cast replaces the block figures (captain, townsfolk, a raider astride every wave runner)',
+  check('the rigged survivor cast replaces the block figures (captain, townsfolk, a raider astride every wave runner, two on every Jawboat)',
     cast.captain && !cast.standIn && /Dig/.test(cast.clips) && /Sit/.test(cast.clips) && cast.folk >= 8 && cast.raiders.every((n) => n === 1), JSON.stringify(cast));
   // at the helm: the captain's steering hand is on the tiller (or the wheel rim), not on their knees
   const helm = await g(async () => {

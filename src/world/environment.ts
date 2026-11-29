@@ -562,8 +562,9 @@ export class Environment {
       });
     });
 
-    // Jury-Rigged (?look=jury): the Signal Stack, the pier's lifeboat and lobster pots, and the Rustfang Toll outside
-    // the harbour, merged into this same batch (src/world/jury.ts). Nothing here runs in the default look.
+    // The Rustfang Toll outside the harbour (normal world since Phase 3, Batch 2) and, on a ?look=jury visit only, the
+    // Signal Stack and the pier's lifeboat and lobster pots (Batch 4), merged into this same batch (src/world/jury.ts).
+    this.buildToll(geos, glows);
     if (jury()) this.buildJury(geos, glows, shoreZ, pierEnd, deckY);
     const merged = merge(geos);
     const m = new THREE.Mesh(merged, vcMat({ accent: !!merged.attributes.accent }));
@@ -577,6 +578,17 @@ export class Environment {
       s.castShadow = true;
       this.scene.add(s);
     }
+  }
+
+  /** The Rustfang Toll on the harbour approach (src/world/jury.ts tollGate; in the normal world since Phase 3, Batch 2). */
+  private buildToll(geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[]) {
+    const k = new Kit();
+    const tg = tollGate(k);
+    k.place(tg.start, TOLL.x, 0.1, TOLL.z, TOLL.ry);
+    const mT = new THREE.Matrix4().compose(new THREE.Vector3(TOLL.x, 0.1, TOLL.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, TOLL.ry, 0)), new THREE.Vector3(1, 1, 1));
+    for (const g of k.glows.slice(tg.startGlow)) g.applyMatrix4(mT);
+    geos.push(...k.geos);
+    glows.push(...k.glows);
   }
 
   /** Measurement hooks for docs/jury-rigged (scripts/jury-shots.mjs): the Signal Stack and the rest of the town. */
@@ -598,11 +610,6 @@ export class Environment {
     k.place(bt, 1.9, deckY + 0.1, pierEnd + 14, 0);
     const tp = trolleyPots(k);
     k.place(tp, -1.55, deckY + 0.11, pierEnd + 23, 0);
-    // the toll, out on the approach
-    const tg = tollGate(k);
-    k.place(tg.start, TOLL.x, 0.1, TOLL.z, TOLL.ry);
-    const mT = new THREE.Matrix4().compose(new THREE.Vector3(TOLL.x, 0.1, TOLL.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, TOLL.ry, 0)), new THREE.Vector3(1, 1, 1));
-    for (const g of k.glows.slice(tg.startGlow)) g.applyMatrix4(mT);
     geos.push(...k.geos);
     glows.push(...k.glows);
     this.juryProbe = { stackBase: new THREE.Vector3(sx, sy, sz), stackTop: new THREE.Vector3(sx, sy + st.height, sz), town };

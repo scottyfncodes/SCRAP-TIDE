@@ -146,16 +146,13 @@ export function jawboat(seed = 1) {
     const a = (i / 20) * Math.PI * 2;
     k.box(0.06, 0.24, 0.13, [0, fy + Math.cos(a) * (R + 0.07), fz + Math.sin(a) * (R + 0.07)], RUSTFANG.steel, [a + 0.5, 0, 0]);
   }
-  // the jaw: a welded upper jaw raking forward over the blade, teeth down, so the bow reads as an open mouth with the
-  // saw for a tongue (this, not a row of rebar spikes, is what has to survive at 40 px). One strut carries the hub.
+  // the jaw: a welded plate raking forward over the blade, the bow's cutwater and the blade's guard, so the bow reads
+  // as an open mouth with the saw in it (this is what has to survive at 40 px). One strut carries the hub. (Phase 3,
+  // Batch 2: the teeth welded under the jaw were ornament and came off; the blade is the tool, a net and line cutter.)
   const j0 = new THREE.Vector3(0, 0.85, 1.9), j1 = new THREE.Vector3(0, 1.75, 4.3);
   const jl = j0.distanceTo(j1), ja = Math.atan2(j1.y - j0.y, j1.z - j0.z);
   k.box(0.95, 0.16, jl, [0, (j0.y + j1.y) / 2, (j0.z + j1.z) / 2], RUSTFANG.plate[2], [-ja, 0, 0]);
   k.box(0.7, 0.1, jl * 0.8, [0, (j0.y + j1.y) / 2 + 0.12, (j0.z + j1.z) / 2 + 0.1], RUSTFANG.plate[4], [-ja, 0, 0]); // the doubler weld plate
-  for (let i = 0; i < 5; i++) {
-    const t = 0.35 + i * 0.15, z = j0.z + (j1.z - j0.z) * t, y = j0.y + (j1.y - j0.y) * t;
-    k.cyl(0.0, 0.08, 0.34, [0, y - 0.24, z], RUSTFANG.steel, [Math.PI, 0, 0], 5);
-  }
   k.beam([0, fy, fz], [0, j0.y + (j1.y - j0.y) * ((fz - j0.z) / (j1.z - j0.z)), fz], 0.15, RUSTFANG.plate[2]);
   // road-sign shields bolted on the flanks: a red-bordered warning triangle is still a warning triangle
   for (const [s, z] of [[1, 0.2], [1, -1.2], [-1, -0.4]] as const) {
@@ -172,13 +169,12 @@ export function jawboat(seed = 1) {
   k.box(0.95, 0.2, 1.0, [0, 1.62, -3.82], RUSTFANG.navy, [0.12, 0, 0]);
   k.box(0.22, 1.4, 0.3, [0, -0.1, -3.95], RUSTFANG.plate[2]);
   k.cyl(0.32, 0.32, 0.08, [0, -0.7, -4.05], RUSTFANG.steel, [Math.PI / 2, 0, 0], 3);
-  // exhaust stacks: four pipes of different heights clustered on the transom beside the outboard, raked hard back
-  // (the hot-rod place for them: they read as speed, and they keep the boat's mass low and to the stern)
-  for (let i = 0; i < 4; i++) {
-    const hgt = 1.5 + ((i * 5 + seed) % 4) * 0.3;
-    const x = 0.62 + (i % 2) * 0.2, z = -3.0 - (i >> 1) * 0.22;
-    k.cyl(0.09, 0.11, hgt, [x, 0.55 + hgt / 2 * Math.cos(0.5), z - (hgt / 2) * Math.sin(0.5)], RUSTFANG.plate[(i + seed) % 5], [-0.5, 0, -0.06], 8);
-    k.cyl(0.12, 0.1, 0.18, [x, 0.55 + hgt * Math.cos(0.5), z - hgt * Math.sin(0.5)], RUSTFANG.soot, [-0.5, 0, -0.06], 8);
+  // one exhaust from the inboard generator, raked back off the transom and sooted at the mouth (Phase 3, Batch 2: was a
+  // hot-rod cluster of four; one pipe is what the engine needs)
+  {
+    const hgt = 1.7, x = 0.7, z = -3.0;
+    k.cyl(0.1, 0.12, hgt, [x, 0.55 + (hgt / 2) * Math.cos(0.5), z - (hgt / 2) * Math.sin(0.5)], RUSTFANG.plate[seed % 5], [-0.5, 0, -0.06], 8);
+    k.cyl(0.13, 0.11, 0.18, [x, 0.55 + hgt * Math.cos(0.5), z - hgt * Math.sin(0.5)], RUSTFANG.soot, [-0.5, 0, -0.06], 8);
   }
   // a cage outrigger to port only: rebar box round a float drum (asymmetric on purpose)
   {
@@ -386,7 +382,18 @@ export function tollGate(k: Kit) {
   const by = 2.4;
   for (let i = 0; i < 8; i++) k.box(1.5, 0.22, 0.18, [-5.25 + i * 1.5, by, 0], i % 2 ? ACC.buoyRed : ACC.bleachWhite);
   k.box(0.7, 0.55, 0.45, [6.3, by, 0], RUSTFANG.navy); // the counterweight box
-  for (let i = 0; i < 14; i++) k.cyl(0.0, 0.08, 0.32, [-5.6 + i * 0.8, by + 0.24, 0], RUSTFANG.steel, [0, 0, 0.35], 4);
+  // the toll's receipts: number plates and nameplates off the boats that paid, wired under the boom (Phase 3, Batch 2:
+  // was a row of welded saw teeth along the top)
+  const receipts = [ACC.bleachWhite, '#e8c33a', ACC.poolBlue, '#ddd2b4', ACC.bleachWhite];
+  receipts.forEach((c, i) => {
+    const x = -4.2 + i * 1.9;
+    k.beam([x, by - 0.1, 0], [x + 0.05, by - 0.42, 0], 0.025, RUSTFANG.steel);
+    k.box(0.62, 0.17, 0.03, [x + 0.05, by - 0.55, 0], c, [0, 0, (i % 2 ? 1 : -1) * 0.08]);
+  });
+  // what the toll takes: fuel. Drums and jerrycans stacked on the east raft, lashed under a tarp
+  for (const [x, z, c] of [[5.3, 0.9, RUSTFANG.plate[1]], [6.1, 0.9, ACC.poolBlue], [5.7, -0.9, ACC.buoyRed]] as const) k.cyl(0.3, 0.3, 0.9, [x, 1.04, z], c, [0, 0, 0], 10);
+  for (let i = 0; i < 3; i++) k.box(0.24, 0.34, 0.14, [6.85, 0.76, -0.9 + i * 0.3], i === 1 ? ACC.buoyRed : '#55603f');
+  k.box(1.2, 0.04, 1.0, [5.7, 1.52, 0.9], ACC.poolBlue, [0.08, 0, -0.05]);
   // the toll booth: a plate kiosk on the west raft, a lit hatch, a STOP sign on top (octagon, white rim)
   const bx = -6;
   k.box(1.5, 2.0, 1.5, [bx, 1.6, 0.4], RUSTFANG.plate[1]);
@@ -401,8 +408,14 @@ export function tollGate(k: Kit) {
   return { start, startGlow };
 }
 
-/** The toll's water and its patrol (raiders.ts): only with ?look=jury. */
-export const TOLL = { id: 'rz_toll', name: 'The Rustfang Toll', x: 64, z: 108, r: 40, count: 2, speed: 5.6, ry: 0.5 } as const;
+/**
+ * The toll's water and its patrol (raiders.ts), in the normal world since Phase 3, Batch 2. Two Jawboats crew it. Until
+ * the captain has crossed Rustfang in the Reach (`met_raiders`), the crews hold station at the barrier and let Driftholm
+ * boats by; after that, they give chase to a boat that comes through the barrier lane. The ring is 24 m (it was 40 on
+ * the look visit): the Sunken Tower, the first salvage site, has its rim 30 m away and stays out of it. It is not one
+ * of the data RAIDER_ZONES, so it adds no wreck risk and changes no loot near home.
+ */
+export const TOLL = { id: 'rz_toll', name: 'The Rustfang Toll', x: 64, z: 108, r: 24, count: 2, speed: 5.6, ry: 0.5, boat: 'jawboat', wake: 'met_raiders' } as const;
 
 /** Merge a kit into one weathered mesh (+ glow mesh). Used for standalone pieces in tools and tests. */
 export function kitMeshes(k: Kit) {
