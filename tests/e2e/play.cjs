@@ -56,7 +56,7 @@ const check = (name, ok, detail = '') => {
         return true;
       } catch (e) {
         // only a late card or a re-render is retried (from #45); anything else is a real failure
-        if (!/intercepts pointer events|Timeout|detached/.test(String(e))) throw e;
+        if (!/intercepts pointer events|Timeout|detached|not attached/.test(String(e))) throw e;
       }
     }
     return false;
@@ -94,7 +94,7 @@ const check = (name, ok, detail = '') => {
         await page.click(selector, { timeout: 5000 });
         return true;
       } catch (e) {
-        if (!/intercepts pointer events|Timeout|detached/.test(String(e))) throw e;
+        if (!/intercepts pointer events|Timeout|detached|not attached/.test(String(e))) throw e;
       }
     }
     return false;
