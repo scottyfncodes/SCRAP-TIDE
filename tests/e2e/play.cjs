@@ -385,11 +385,11 @@ const check = (name, ok, detail = '') => {
       game1.yaw === game0.yaw && game1.zoom === game0.zoom && game1.heading === game0.heading && game1.scale === 1, JSON.stringify({ game0, game1 }));
     // a pinch that spreads past the max zoom and comes back ends where the fingers end: the zoom is measured from the
     // gesture's start, so the clamp at the max cannot leave it short (docs/known-issues.md)
-    // back to the whole chart first: pinch in from 80% of the chart's width (fingers inside it, whatever the viewport)
-    const wide = Math.min(box.width, box.height) * 0.4;
-    for (let k = 0; k < 3; k++) {
-      await touch('touchStart', [[mx - wide, my], [mx + wide, my]]);
-      for (let i = 1; i <= 4; i++) await touch('touchMove', [[mx - wide + (wide - 8) * (i / 4), my], [mx + wide - (wide - 8) * (i / 4), my]]);
+    // back to the whole chart first: small pinch-ins near the centre, where the pinches above land (fingers further out
+    // can land on the chart's buttons in CI's layout), each 60 -> 10 px (1/6x), four times
+    for (let k = 0; k < 4; k++) {
+      await touch('touchStart', [[mx - 30, my], [mx + 30, my]]);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', [[mx - 30 + i * 5, my], [mx + 30 - i * 5, my]]);
       await touch('touchEnd', []);
     }
     await page.waitForTimeout(200);
