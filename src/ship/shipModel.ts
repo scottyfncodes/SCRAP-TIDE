@@ -115,6 +115,8 @@ export const REFORGED_SKIFF = {
     cargo_crate: 'up_cargo_crate', cargo_net: 'up_cargo_net', tank_drums: 'up_tank_drums', compass_brass: 'up_compass',
     cabin_container: 'up_cabin', solar_array: 'up_solar', deck_lights: 'up_lights', fishing_rig: 'up_fishing',
     radar_mast: 'mount_radar', deck_turbine: 'mount_turbine', salvage_crane: 'mount_crane', harpoon_turret: 'mount_harpoon',
+    // the vehicles' cradles (Phase 2): the runner rides over the starboard drums, the balloon over the port tank
+    wr_runner: 'mount_runner', bl_balloon: 'mount_balloon',
   } as Record<string, string>,
   /** paint cosmetic: colour 1 repaints the truck's own panels, colour 2 her rail caps, bumpers and the tank's band */
   paint: ['GC_Steel_eae0c6_m3', 'GC_Steel_8e9a97_m3'],

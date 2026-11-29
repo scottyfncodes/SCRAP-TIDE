@@ -60,8 +60,10 @@ export function buildRaiderRunner(phase = 0): RaiderRunner {
   const m = sceneModel(FILE, { shadows: true });
   if (m) {
     tintModel(m, { GC_Steel_4fb39a_m3: RUST, GC_Steel_f2ead8_m3: SOOT, GC_Cloth_c9a46b: '#4a2a22', GC_Plain_f4c542: '#d9b648' });
-    const sled = m.getObjectByName('waverunner_sled');
-    if (sled) sled.visible = false;
+    for (const n of ['waverunner_sled', 'waverunner_tank', 'waverunner_boost']) {
+      const part = m.getObjectByName(n);
+      if (part) part.visible = false;
+    }
     obj.add(m);
   } else {
     const hull = new THREE.Mesh(merge([paint(xf(new THREE.CapsuleGeometry(0.42, 1.9, 4, 8), 0, 0.2, 0, Math.PI / 2, 0, 0, [1, 0.6, 1]), RUST), paint(xf(new THREE.BoxGeometry(0.3, 0.22, 0.9), 0, 0.55, -0.35), SOOT)]), vcMat());

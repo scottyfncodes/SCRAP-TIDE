@@ -93,3 +93,56 @@ is its own glow mesh); nothing floats above or sinks below its waterline when bo
   stored normals (the game rebuilds flat normals, as these faces are flat-shaded anyway). Vercel serves `.glb` with
   Brotli, so the real transfer is below the gzip column: about 100 KB more at first load across the five kits.
 - Draw calls are unchanged: the game draws each of these through the same `model()` and kit-batching paths.
+
+## Batch 2: vehicles
+
+| Asset | Was | Now |
+|---|---|---|
+| Wave Runner | a clean teal jet ski | the same jet ski, run hard: an aluminium patch riveted over the port side, the saddle re-covered in tarp, a car battery bungeed to the cowl, a lamp, a milk crate, a silencer; **motocross bars** with the grips where they were, mirrors (one cracked) |
+| Fuel Tank upgrade | not shown | a **beer keg** strapped behind the saddle |
+| Nitro Boost upgrade | not shown | a **red gas bottle** on the starboard side, its hose to the engine |
+| Tow Sled upgrade | a plank sled | **body boards on a trolley chassis**, towed |
+| Hot Air Balloon basket | a wicker basket | a **1000 L water tank (IBC)** in its galvanised cage on its pallet: cut down to chest height, open at the top, a doorway cut in the front with a chain across, a crate step and gas bottles inside, rope handholds, the drain valve still on |
+| Envelope | two colours | **twelve gores of patchwork**: an orange-and-white parachute, blue tarp, sail canvas and one faded billboard (a red band, a blue block, a sun), with repairs of pink tarp and foil blanket stitched across the gores, rope load tapes down every seam |
+| Burner, winch, stowed | generic | a barbecue ring burner on four uprights from the cage corners; a boat-trailer hand winch under the pallet; stowed, the envelope rolled in a tarp on top of the cage |
+| Skiff (the loose-mount fix) | the runner and the balloon floated beside the hull | **cradles on each float**: the runner rides in slings on steel arms off the starboard float, the tank on a pallet strapped down on arms off the port float. Each cradle is part of the skiff and shows only when its vehicle is owned (`RF.nodes`) |
+
+**The approved refinements, and how they were met.**
+
+- *Wave Runner modifications mechanically plausible, rider ergonomics kept.* Everything added is bolted, strapped or
+  bungeed to a surface that would carry it, nothing sits where the rider's knees or feet go, and the grips are at the
+  exact positions they were, so the raider pose (hands on the grips, feet in the wells) is unchanged. Raider runners
+  hide the player's add-ons and keep their crew tints (the shell and trim materials are the same).
+- *The patchwork envelope is the signature.* The pieces are cut per gore, so it reads as fabric sewn together rather
+  than a striped balloon, at gameplay distance and from overhead.
+- *The water tank visibly accommodates occupants.* Open top, a doorway and a step; the inside is stained grey with a
+  rubber mat on the floor so the opening reads as an opening from above. Checked with a crew figure standing in it:
+  waist-deep, as in a real basket.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch2_*`: before and after, same frames.
+
+| | |
+|---|---|
+| `batch2_skiff_before-after.jpg` | the skiff with both vehicles owned: from above, starboard and port quarters |
+| `batch2_runner_before-after.jpg` | a raider on the runner (side and from behind), the player's runner launched with its keg, bottle and sled |
+| `batch2_balloon_before-after.jpg` | the balloon flying: beside, behind, below, and at the game's own camera |
+| `batch2_basket.jpg` | the tank with a crew figure standing in it |
+
+Checked: the docked runner and the stowed tank sit in their cradles with no float, hull or crew clipping, and stay
+put as the skiff pitches and rolls; LAUNCH and GO UP hide them and RETURN and LAND bring them back; the burner
+flame flickers on its own node (the game scales it to flicker; the burner frame no longer stretches with it, a defect
+the first build had); the winch shows only with its upgrade.
+
+### Cost
+
+| Model | File before → after | gzip | Triangles |
+|---|---|---|---|
+| Wave Runner | 45 → 113 KB | 13 → 36 KB | 819 → 2,460 |
+| Balloon | 65 → 150 KB | 20 → 49 KB | 1,556 → 3,924 |
+| Skiff (with both cradles) | 362 → 379 KB | 132 → 138 KB | 15,072 → 15,632 (budget 16,500) |
+
+The vehicles are drawn as live scenes (`sceneModel`), so they keep their normals (`creative/3d-sloop/compress_models.mjs`)
+rather than going through the kit path. The balloon loads only once it is owned; the Wave Runner also loads with the
+raider crews, who ride it.
