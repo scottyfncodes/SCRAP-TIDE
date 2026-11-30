@@ -11,12 +11,16 @@ import { batchCrew, releaseBoat } from '../world/crewBatch';
 import { angleDiff, clamp } from '../core/noise';
 import { audio } from '../audio/audio';
 import { pack } from '../audio/pack';
-import { jury } from '../state/look';
 import { jawboat, JAWBOAT_CREW, TOLL } from '../world/jury';
 
-/** The patrolled waters: with ?look=jury, also the Rustfang Toll outside Driftholm (docs/jury-rigged). */
+/** The patrolled waters: the Reach's, and the Rustfang Toll outside Driftholm (Phase 3, Batch 2; world/jury.ts TOLL). */
+export const ZONES: RaiderZone[] = [...RAIDER_ZONES, { ...TOLL }];
 
-export const ZONES: RaiderZone[] = jury() ? [...RAIDER_ZONES, { ...TOLL }] : RAIDER_ZONES;
+/** Where a sleeping zone's crews hold station: alongside the Toll's two rafts, harbour side of the barrier. */
+function station(z: RaiderZone, i: number) {
+  const ry = z.ry ?? 0, lx = (i % 2 ? 1 : -1) * 6, lz = -4.5;
+  return { x: z.x + lx * Math.cos(ry) + lz * Math.sin(ry), z: z.z - lx * Math.sin(ry) + lz * Math.cos(ry), heading: ry + Math.PI / 2 };
+}
 
 interface Raider {
   obj: THREE.Object3D;
@@ -30,7 +34,7 @@ interface Raider {
   ph: number;
   crew: Character[];
   attacking: boolean;
-  /** the wave runner and its rider (null on the Jury-Rigged look's jawboats) */
+  /** the wave runner and its rider (null on a Jawboat, which carries its crew) */
   run: RaiderRunner | null;
   /** smoothed turn -1..1 (+ = to port) and the bank it leans to */
   turn: number;
@@ -70,10 +74,12 @@ export class Raiders {
   private spawn(z: RaiderZone) {
     for (let i = 0; i < z.count; i++) {
       const a = (i / z.count) * Math.PI * 2;
-      const run = jury() ? null : buildRaiderRunner(a);
+      const run = z.boat === 'jawboat' ? null : buildRaiderRunner(a);
       const obj = run ? run.obj : jawboat(i + 1);
       if (run) obj.scale.setScalar(RUNNER_SCALE);
-      const r: Raider = { obj, x: z.x + Math.cos(a) * z.r * 0.5, z: z.z + Math.sin(a) * z.r * 0.5, heading: a, speed: 4, state: 'patrol', timer: 0, zone: z, ph: a, crew: [], attacking: false, run, turn: 0, hop: 0 };
+      const asleep = !!z.wake && !this.g.store.data.flags.includes(z.wake);
+      const at = asleep ? station(z, i) : { x: z.x + Math.cos(a) * z.r * 0.5, z: z.z + Math.sin(a) * z.r * 0.5, heading: a };
+      const r: Raider = { obj, x: at.x, z: at.z, heading: at.heading, speed: asleep ? 0 : 4, state: 'patrol', timer: 0, zone: z, ph: a, crew: [], attacking: false, run, turn: 0, hop: 0 };
       this.crewUp(r);
       this.g.scene.add(obj);
       this.list.push(r);
@@ -81,7 +87,7 @@ export class Raiders {
     this.spawned.add(z.id);
   }
 
-  /** The rider (GITCRAFT survivor rig) astride the runner; on the Jury-Rigged look, the jawboat's crew on deck. */
+  /** The rider (GITCRAFT survivor rig) astride the runner; on a Jawboat, its crew on deck. */
   crewUp(r: Raider) {
     if (r.run) {
       // a runner spawned before its model arrived was the stand-in hull: swap it for the real thing
@@ -98,7 +104,7 @@ export class Raiders {
     if (r.crew.length) return;
     const spots = JAWBOAT_CREW;
     for (const p of spots) {
-      const c = (jury() && characterModel('tb_jury_raider')) || characterModel('tb_raider');
+      const c = characterModel('tb_jury_raider');
       if (!c) return;
       c.root.position.set(p.x, p.y, p.z);
       c.root.rotation.y = p.ry;
@@ -110,7 +116,7 @@ export class Raiders {
       }
       r.crew.push(c);
     }
-    if (jury()) batchCrew(r.obj, r.crew);
+    batchCrew(r.obj, r.crew);
   }
 
   /** Characters stream in after the title: give runners already on the water their riders. */
@@ -121,7 +127,7 @@ export class Raiders {
   private despawn(z: RaiderZone) {
     for (const r of this.list.filter((r) => r.zone === z)) {
       this.g.scene.remove(r.obj);
-      if (jury()) releaseBoat(r.obj); // look visits build per-boat geometry; the default look's is shared and cached
+      if (!r.run) releaseBoat(r.obj); // a Jawboat and its batched crew are built per boat; a runner's parts are shared
     }
     this.list = this.list.filter((r) => r.zone !== z);
     this.spawned.delete(z.id);
@@ -131,6 +137,12 @@ export class Raiders {
     const g = this.g;
     const b = g.boat;
     const px = g.mode === 'sail' ? b.x : g.foot.x, pz = g.mode === 'sail' ? b.z : g.foot.z;
+    // the first time the captain sails up to the Toll: say what it is, once (a toast, never a modal)
+    if (g.started && g.mode === 'sail' && !b.busy && !g.ui.panelOpen && !g.store.data.flags.includes('seen_toll') && Math.hypot(px - TOLL.x, pz - TOLL.z) < TOLL.r + 40) {
+      g.store.data.flags.push('seen_toll');
+      const awake = g.store.data.flags.includes(TOLL.wake);
+      g.ui.toast(awake ? 'The Rustfang Toll: their barrier on the harbour approach. Keep clear, or pay in cargo.' : 'The Rustfang Toll: their barrier on the harbour approach. They let Driftholm boats by. For now.', { color: '#c8352a', life: 5 });
+    }
     for (const z of ZONES) {
       const d = Math.hypot(px - z.x, pz - z.z);
       // the ledger read out on the flare deck: Rustfang pulls its riders out of Old Meridian (PR 2.4)
@@ -167,8 +179,10 @@ export class Raiders {
       const h0 = r.heading;
       const zoneD = Math.hypot(px - r.zone.x, pz - r.zone.z);
       const chaseR = r.zone.r * (defender ? 0.6 : 1);
+      // a zone that is not awake yet (the Toll before the captain has crossed Rustfang): the crews hold station
+      const asleep = !!r.zone.wake && !g.store.data.flags.includes(r.zone.wake);
       if (r.state === 'flee' && r.timer <= 0) r.state = 'patrol';
-      if (r.state === 'patrol' && exposed && zoneD < chaseR) {
+      if (r.state === 'patrol' && exposed && zoneD < chaseR && !asleep) {
         r.state = 'chase';
         if (!g.store.data.flags.includes('met_raiders')) {
           g.store.data.flags.push('met_raiders');
@@ -198,6 +212,12 @@ export class Raiders {
         tx = r.x + (r.x - px);
         tz = r.z + (r.z - pz);
         sp = r.zone.speed * 1.1;
+      } else if (asleep) {
+        const at = station(r.zone, this.list.filter((q) => q.zone === r.zone).indexOf(r));
+        const dd = Math.hypot(at.x - r.x, at.z - r.z);
+        tx = dd > 1.5 ? at.x : r.x + Math.sin(at.heading) * 4;
+        tz = dd > 1.5 ? at.z : r.z + Math.cos(at.heading) * 4;
+        sp = dd > 1.5 ? Math.min(3, dd * 0.6) : 0;
       } else {
         const a = g.renderT * 0.05 + r.ph;
         tx = r.zone.x + Math.cos(a) * r.zone.r * 0.55;

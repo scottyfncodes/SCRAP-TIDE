@@ -1,7 +1,7 @@
 # Phase 3: People, Places and Words Reforged — proposal
 
-*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batch 1 is built
-(`README.md` in this folder); Batch 2 waits for review.*
+*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 and 2 are built
+(`README.md` in this folder); Batch 3 waits for review.*
 
 ## Approval record
 
@@ -159,6 +159,8 @@ not say a renamed word. A grep of narration, characters and the audio pack found
 `creative/audio` get the same check before merge.
 
 ### Batch 2 · The captain and Rustfang (graduate the Jury-Rigged cast)
+
+**Built.** What shipped, the guardrail trims and the Toll's balance are in `README.md`.
 
 - Make the Jury captain and Rustfang raider the default look, following the graduation rule in `docs/phase3/PLAN.md`:
   remove the gate, keep the old models as history, and add them to the main e2e run.

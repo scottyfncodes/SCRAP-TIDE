@@ -2,7 +2,7 @@
 //
 // The raiders used to patrol in scrap skiffs, and the wave-runner event's riders were a plain capsule on a runner
 // painted one flat red. Now every raider in the game is the same thing and it reads as a threat at a glance: the
-// GITCRAFT wave runner (creative/3d-vehicles) in rust red and soot black, a welded ram of rebar spikes on the bow, a
+// GITCRAFT wave runner (creative/3d-vehicles) in rust red and soot black, a welded push bar on the bow, a
 // whip aerial flying a torn red rag with a lit lamp at its foot, and the Rustfang survivor (creative/3d-characters)
 // crouched over the bars, posed by the same helm poser that seats the captain (player/helm.ts). Closing for the ram,
 // the rider lets go with one hand and swings the blade.
@@ -28,16 +28,16 @@ export interface RaiderRunner {
   model: boolean;
 }
 
-/** The welded dress: bow ram, side blades, aerial, rag and lamp. One mesh + one glow mesh, shared by every runner. */
+/** The welded dress: bow push bar, aerial, rag and lamp. One mesh + one glow mesh, shared by every runner. */
 let dress: { solid: THREE.BufferGeometry; glow: THREE.BufferGeometry; rag: THREE.BufferGeometry } | null = null;
 function dressGeo() {
   if (dress) return dress;
   const solid: THREE.BufferGeometry[] = [];
-  // a ram of three rebar spikes off the bow, on a plate
-  solid.push(paint(xf(new THREE.BoxGeometry(0.5, 0.2, 0.08), 0, 0.36, 1.26, -0.25, 0, 0), STEEL, 0.06));
-  for (const [x, len] of [[-0.19, 0.5], [0, 0.72], [0.19, 0.5]] as const) solid.push(paint(xf(new THREE.ConeGeometry(0.05, len, 5), x, 0.38, 1.28 + len / 2, Math.PI / 2, 0, 0), STEEL));
-  // saw-tooth blades welded along each flank
-  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) solid.push(paint(xf(new THREE.ConeGeometry(0.06, 0.24, 4), sx * 0.5, 0.36, 0.75 - i * 0.42, 0, 0, -sx * 1.25), i % 2 ? STEEL : '#3a3f45'));
+  // a push bar welded off the bow: scaffold tube on two posts with a strip of tyre bolted along it, for shouldering a
+  // hull aside (Phase 3, Batch 2: was three rebar spikes and a row of flank blades; ornament, not a tool)
+  solid.push(paint(xf(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 6), 0, 0.42, 1.42, 0, 0, Math.PI / 2), STEEL));
+  for (const x of [-0.2, 0.2]) solid.push(paint(xf(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 5), x, 0.36, 1.27, Math.PI / 2 - 0.35, 0, 0), STEEL));
+  solid.push(paint(xf(new THREE.BoxGeometry(0.56, 0.11, 0.05), 0, 0.42, 1.47), '#1b1b1f'));
   // a tyre lashed over the engine cowl and a jerry can on the tail
   solid.push(paint(xf(new THREE.TorusGeometry(0.2, 0.075, 5, 10), 0, 0.5, -1.18, Math.PI / 2 - 0.3, 0, 0), '#1b1b1f'));
   solid.push(paint(xf(new THREE.BoxGeometry(0.2, 0.28, 0.14), 0.26, 0.6, -0.98), '#7a2a22', 0.05));
@@ -84,7 +84,7 @@ export function buildRaiderRunner(phase = 0): RaiderRunner {
 /** Put the Rustfang rider on (a no-op until the cast has streamed in, or if one is already aboard). */
 export function mountRider(r: RaiderRunner) {
   if (r.rider) return;
-  const c = characterModel('tb_raider');
+  const c = characterModel('tb_jury_raider');
   if (!c) return;
   const poser = new HelmPoser(c.root); // bind pose, before any clip plays
   if (!poser.ok) return;

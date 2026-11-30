@@ -252,8 +252,8 @@ export class Game implements GameAPI {
     this.ocean.hazardLines(this.drowned.hazards.list, this.scene);
     // measurement hooks for docs/jury-rigged (scripts/jury-shots.mjs, scripts/jury-measure.mjs): look visits only
     if (jury()) (window as unknown as { __jury: unknown }).__jury = { THREE, assets: { characterModel, model, gltfOf }, grade: gradeUniforms, jury: { jawboat } };
-    // ?look=jury: the Rustfang Toll's two drum rafts are solid (src/world/jury.ts tollGate, rafts at local x = ±6)
-    if (jury()) for (const sx of [-1, 1]) this.drowned.addSolidCircle(TOLL.x + sx * 6 * Math.cos(TOLL.ry), TOLL.z - sx * 6 * Math.sin(TOLL.ry), 2.4);
+    // the Rustfang Toll's two drum rafts are solid (src/world/jury.ts tollGate, rafts at local x = ±6)
+    for (const sx of [-1, 1]) this.drowned.addSolidCircle(TOLL.x + sx * 6 * Math.cos(TOLL.ry), TOLL.z - sx * 6 * Math.sin(TOLL.ry), 2.4);
     await this.progress(0.74, 'Brewing storms…');
     this.sky = new Sky(this.scene, this.atmo);
     this.atmo.onThunder = (d) => setTimeout(() => audio.thunder(1 - d * 0.6), d * 1400);
@@ -326,10 +326,9 @@ export class Game implements GameAPI {
 
   /** The scavenger cast has streamed in: the captain, the townsfolk and the raider crews come alive. */
   private onCharacters() {
-    const jc = jury() ? characterModel('tb_jury_captain') : null;
-    const cap = jc ?? characterModel('tb_captain');
+    const cap = characterModel('tb_jury_captain');
     if (cap) {
-      this.captain.useCharacter(cap, !!jc);
+      this.captain.useCharacter(cap, true);
       heroize(cap.root, OUTLINE.captain);
       this.captain.onStep = (side, run) => this.footfall(side, run);
     }

@@ -112,7 +112,7 @@ describe('GITCRAFT models in public/models', () => {
     }
   });
   it('the cast are people, not block toys: one skinned primitive, 4k+ triangles, a sculpted head, smooth normals', () => {
-    const NEED: Record<string, string[]> = { tb_captain: ['Idle', 'Walk', 'Sit', 'Dig', 'Cheer'], tb_raider: ['Idle', 'Attack'], tb_npc_trader: ['Idle', 'Interact'],
+    const NEED: Record<string, string[]> = { tb_jury_captain: ['Idle', 'Walk', 'Sit', 'Dig', 'Cheer'], tb_jury_raider: ['Idle', 'Attack'], tb_npc_trader: ['Idle', 'Interact'],
       tb_npc_elder: ['Idle', 'Interact'], tb_npc_dockhand: ['Idle', 'Interact'] };
     for (const f of [...CHARACTER_FILES, ...CREW_FILES.map((r) => `tb_crew_${r}`)]) {
       const j = glbJson(`public/models/${f}.glb`);

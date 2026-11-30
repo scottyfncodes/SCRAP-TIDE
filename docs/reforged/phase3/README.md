@@ -90,3 +90,108 @@ milestone rewards. The authentic nautical names are pinned so a later pass can't
 |---|---|
 | `batch1_icons_before-after.jpg` | the four redrawn icons, with their silhouettes, names and descriptions |
 | `batch1_screens_before-after.jpg` | the Salvage Log (Valuables, Milestones, Sets), the shipwright, Maps & Charts and the cache reveal |
+
+## Batch 2: the captain and Rustfang
+
+The Jury-Rigged captain and raiders, built as a proof of concept behind `?look=jury` (`docs/jury-rigged/`), are the
+normal game. Rustfang gets a place on the home waters: the Toll on the harbour approach. Nothing about the four vessels,
+their upgrades, stats, prices or the save format changed.
+
+### What changed
+
+| | Was | Now |
+|---|---|---|
+| The captain | the 7.3-head survivor in a duster and salvage helmet | the **Jury-Rigged captain** (5.6 heads): a sun hat cut from a sail with goggles on the band, a life jacket worn as armour, a rope-wrapped forearm, the same face, scar and red scarf. The retuned walk comes with them (`gait.ts retune()`) |
+| Rustfang riders (wave runners) | the old raider: a spiked pauldron each side, a leaf-spring machete | the **Jury-Rigged raider**, astride the same runners (the helm poser seats them) |
+| The raider's kit | (on the look visit) a saw blade bolted on one shoulder, spiked bolts on the other, two exhaust pipes standing up off the back | **a cut tyre on the left shoulder, the red road-sign plate on the right, a jerrycan strapped high on the back**: fuel for the runners, and what the Toll takes. Respirator, goggles, red mohawk and the car-bonnet chest plate stay. The weapon is still a saw blade on a scaffold pole: a tool that cuts nets and lines |
+| The runner's dress | three rebar spikes on the bow and eight blades welded along the flanks | **a push bar** off the bow (scaffold tube on two posts, a strip of tyre along it), for shouldering a hull aside. The aerial, the rag and the lamp stay |
+| The Jawboat | (on the look visit) five teeth under the jaw, four hot-rod exhausts | the jaw is a raked cutwater over the saw blade, with no teeth; **one exhaust**. The road-sign shields, tyre fenders, klaxons, cage outrigger and the rack of other crews' nameplates stay |
+| The Toll's barrier | (on the look visit) fourteen saw teeth welded along the boom | **number plates and nameplates from boats that paid**, wired under the boom; **the fuel it collects**, drums and jerrycans under a tarp on the east raft |
+| The Rustfang Toll | only on a `?look=jury` visit | **in the normal world** on the harbour approach: two Jawboats, the barrier, the booth with its STOP sign. It is on the world chart from the start |
+
+`?look=jury` now adds only Driftholm's Signal Stack and the pier's bathtub lifeboat and trolley pots, which belong to
+Batch 4 (settlements). The earlier `tb_captain.glb` and `tb_raider.glb` stay on disk as history and are no longer
+fetched; the character download is the same size within 1 KB (664 KB for the pair, was 663 KB).
+
+### The Toll and the game's balance (D4)
+
+Approved "without unnecessarily disrupting progression or economic balance". How that is met:
+
+- **It sleeps until the captain has crossed Rustfang.** Until the `met_raiders` flag (set the first time Reach raiders
+  give chase, which needs the Scrap Trimaran), the two Jawboats hold station alongside the barrier's rafts and never
+  give chase. A new captain in the skiff sails past them on the first voyage and is not touched. The first time the
+  captain comes within 64 m, a toast (never a modal) says what it is: *"The Rustfang Toll: their barrier on the
+  harbour approach. They let Driftholm boats by. For now."*
+- **Awake, it is a checkpoint, not a hunting ground.** Its ring is 24 m (40 m on the look visit), so the crews give
+  chase only to a boat that comes through the barrier lane, and patrol tightly round the gate. The ring stays clear of
+  the Sunken Tower (the first salvage site; its rim is 30 m from the Toll's centre) and of Driftholm's dock. A test
+  holds both margins.
+- **The economy is untouched.** The Toll is not one of the data `RAIDER_ZONES`, which is what raises wreck tiers near
+  raiders (`wrecks.ts`), so loot near home is exactly as before. Rams and cargo snatches use the same rules as every
+  raider zone.
+- **Saves.** One new entry in the existing flags list (`seen_toll`, for the one-time toast). No migration; old saves
+  load as they did.
+
+### Kept on purpose
+
+- **The saw blade on a pole** and **the Jawboat's saw-blade cutwater.** Each is one recognisable tool doing a job, and
+  the cutwater is the Jawboat's silhouette at phone distance. The guardrail is about excess and ornament, so the
+  spikes, the bolted-on blade, the exhaust stacks and the barrier teeth went.
+- **Bare Driftwood and the Navigator's Sextant trophy model** stay deferred to Batch 5, as instructed.
+
+### Validation
+
+- `npm test`: 563 pass. New: `tests/batch2.test.ts` (the default cast files; the raider built without spikes, the
+  shoulder blade or exhausts; the Toll crewed by Jawboats and asleep until `met_raiders`; not a data raider zone; its
+  ring clear of the Sunken Tower and Driftholm; the Jawboat still one draw ≤ 2,700 triangles; the gate without teeth).
+  `tests/models.test.ts` checks the Jury pair's clips.
+- **The raider model** rebuilt through the character pipeline (`creative/3d-characters/scripts/rebuild.sh jury_raider`,
+  MeshCraft, Blender): 6,388 triangles, 22 joints, Idle and Attack, validation 0 fails (one warn: origin not centred,
+  as every character). Review renders in `creative/3d-characters/jury_raider/previews/`.
+- **CI on the PR**: unit tests, build, the end-to-end gameplay script, the wake and turn checks. The end-to-end script
+  gained three checks: the Toll is on the approach with two Jawboats holding station before `met_raiders`, even with
+  a boat inside the barrier; after `met_raiders`, a boat through the lane is chased; every Jawboat carries its crew of
+  two (with every runner still carrying its rider).
+- **The helm on all four vessels**, measured in the game (`scripts/batch2-shots.mjs`): the steering hand's distance from
+  the tiller or wheel rim, and the feet.
+
+| Vessel | Stance | Hand off the helm, before → after | Feet apart, before → after |
+|---|---|---|---|
+| Patchwork Skiff | seated at the tiller | 0.000 → 0.000 m | 0.50 → 0.49 m |
+| Scrap Trimaran | seated at the tiller | 0.009 → 0.012 m | 0.28 → 0.27 m |
+| Salt Brig | standing at the wheel | 0.082 → 0.078 m | 0.32 → 0.30 m |
+| Ironwake | standing at the wheel | 0.000 → 0.000 m | 0.32 → 0.30 m |
+
+The Brig's hand sits about 8 cm off the wheel rim with either captain: it was so before this batch (the wheel sits a
+little beyond a natural reach from the Brig's helm spot) and the new captain is slightly closer. It reads as a hand on
+the wheel at gameplay distance. Fixing it means moving the Brig's helm numbers, which the vessel freeze rules out; noted
+for a vessel pass if one is ever approved.
+
+### Cost (measured, iPhone 13 viewport, software GL: draw calls and triangles only)
+
+| Frame | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| Skiff at the helm, near Driftholm (Toll in range) | 97 → 99 | 544k → 583k |
+| The Toll from the sea | 96 → 102 | 464k → 494k |
+| Driftholm, on foot | 115 → 120 | 483k → 513k |
+| A Rustfang rider alongside, the Reach | 133 → 133 | 331k → 331k |
+| Reach raiders | 133 → 132 | 344k → 344k |
+
+- In the Reach nothing changed: the new rider costs what the old one did.
+- Within about 280 m of the Toll (which includes Driftholm), its two Jawboats, their four crew and the gate add 2 to 7
+  draw calls and about 30 to 38k triangles (6 to 7 %). Each Jawboat's crew is one skinned draw (`crewBatch.ts`), as the
+  look visit measured. This is the cost of the Toll existing; nothing was optimised in advance. The real-device check
+  the proposal asks for (frame time near Driftholm with the Toll in view) is the open item for your device.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch2_*`: the build before and after, same frames.
+
+| | |
+|---|---|
+| `batch2_helm_before-after.jpg` | the captain at the helm of all four vessels |
+| `batch2_toll_before-after.jpg` | the harbour approach: the Toll from the sea at noon and dusk, and the captain on foot at Driftholm |
+| `batch2_toll_detail.jpg` | the Toll close: barrier, booth and STOP sign, the two Jawboats with their crews |
+| `batch2_raiders_before-after.jpg` | a Rustfang rider alongside the Trimaran, Reach raiders at noon and dusk, the Ironwake at dusk |
+| `batch2_rider_detail_before-after.jpg` | the rider close: jerrycan, road-sign plate and respirator, the push bar's runner |
+| `batch2_raider_model_before-after.jpg` | the raider model: the look visit's (saw blade, spikes, exhausts), then the rebuilt one from the front and back |

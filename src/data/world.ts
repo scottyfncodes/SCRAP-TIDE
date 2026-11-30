@@ -467,7 +467,15 @@ export const CASTAWAYS: CastawayDef[] = [
 ];
 
 /** Hostile waters: Rustfang raiders on wave runners patrol these zones. */
-export interface RaiderZone { id: string; name: string; x: number; z: number; r: number; count: number; speed: number }
+export interface RaiderZone {
+  id: string; name: string; x: number; z: number; r: number; count: number; speed: number;
+  /** what the crews ride (default: wave runners) */
+  boat?: 'runner' | 'jawboat';
+  /** a save flag: until it is set, the crews hold station and never give chase */
+  wake?: string;
+  /** the zone's facing (the Toll's barrier) */
+  ry?: number;
+}
 export const RAIDER_ZONES: RaiderZone[] = [
   { id: 'rz_graveyard', name: 'Rustfang Graveyard', x: 270, z: 640, r: 230, count: 3, speed: 9.5 },
   { id: 'rz_meridian', name: 'Old Meridian', x: 520, z: -450, r: 200, count: 2, speed: 8.5 },

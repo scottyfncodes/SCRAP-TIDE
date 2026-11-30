@@ -1,5 +1,9 @@
 # The Rustfang Toll: Jury-Rigged proof of concept
 
+> **Graduated (Phase 3, Batch 2, `docs/reforged/phase3/`).** The captain, the raiders, the Jawboats and the Toll are
+> the normal game, with guardrail trims (no spiked bolts, shoulder blade, back exhausts, jaw teeth or barrier teeth).
+> `?look=jury` now adds only the Signal Stack and the pier props (Batch 4). This file is the proof of concept's record.
+
 *The apocalypse is real. The absurdity is how humanity adapted.*
 
 Beautiful Ruin stays the art direction; **Jury-Rigged** is its new design language for characters, factions,
