@@ -362,7 +362,7 @@ place: 31 px at 320 m, 55 px at 160 m, 157 px at the harbour frame it was approv
 
 ### Validation
 
-- `npm test`: 590 pass. New: `tests/batch4.test.ts` (the look module gone and nothing reading the parameter;
+- `npm test`: 588 pass. New: `tests/batch4.test.ts` (the look module gone and nothing reading the parameter;
   `parseDev`; the hooks only on a measurement visit, which is a sandbox; the Signal Stack and pier props built with no
   flag at their approved coordinates, their triangle counts pinned; both signatures within ≤ 3,000 lit and ≤ 1,100
   glowing triangles, vertex-coloured and lit at night; merged into the existing batches, with no new meshes,
