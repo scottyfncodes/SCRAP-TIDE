@@ -1,7 +1,7 @@
 # Phase 3: People, Places and Words Reforged — proposal
 
-*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 and 2 are built
-(`README.md` in this folder); Batch 3 waits for review.*
+*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 to 3 are built
+(`README.md` in this folder); Batch 4 waits for review.*
 
 ## Approval record
 
@@ -171,6 +171,8 @@ not say a renamed word. A grep of narration, characters and the audio pack found
   proportions are fitted through the helm IK (`src/player/helm.ts`) on all four vessels and the Wave Runner.
 
 ### Batch 3 · Crew and townsfolk
+
+**Built.** What shipped, and why no portrait changed (no 3D figure is a portrait character), are in `README.md`.
 
 - Run the same proportion pass (`creative/3d-characters/scripts/survivors.py`, `JURY` / `jury_warp`) on the six crew and
   the townsfolk. It keeps the same 22-bone rig, weights and clips.

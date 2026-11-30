@@ -850,6 +850,29 @@ JURY = {
         "Head": (1.12, 1.12, 1.12), "LeftShoulder": (1.4, 1.3, 1.1), "LeftArm": (0.96, 1.3, 1.3), "LeftForeArm": (0.98, 1.34, 1.34),
         "LeftHand": (1.5, 1.5, 1.5)}),
 }
+
+
+def _jury_like(base, lean=None, **over):
+    """A profile from an approved one, with a few bones changed (Phase 3, Batch 3: crew and townsfolk)."""
+    sc = dict(JURY[base]["scale"])
+    sc.update(over)
+    return dict(lean=JURY[base]["lean"] if lean is None else lean, scale=sc)
+
+
+# Phase 3, Batch 3 (docs/reforged/phase3/): the crew and Driftholm's townsfolk join the 5.5-head cast. Each starts from
+# the captain's approved proportions; builds differ only where the person does (Bram's shoulders, the elder's stoop).
+_F = dict(Spine1=(1.08, 1.12, 0.84), Spine2=(1.06, 1.12, 0.84), LeftShoulder=(1.06, 1.1, 1.0), Hips=(1.16, 1.14, 0.74))
+JURY["crew_mechanic"] = _jury_like("jury_captain", **_F)
+JURY["crew_navigator"] = _jury_like("jury_captain", **_F)
+JURY["crew_defender"] = _jury_like("jury_captain", lean=0.06, **_F)
+JURY["crew_fisher"] = _jury_like("jury_captain", lean=0.06, Spine=(1.16, 1.16, 0.84))
+JURY["crew_lookout"] = _jury_like("jury_captain", Spine1=(1.06, 1.1, 0.84), Spine2=(1.08, 1.1, 0.84), LeftShoulder=(1.08, 1.1, 1.0))
+JURY["crew_salvager"] = _jury_like("jury_captain", lean=0.08, Spine2=(1.26, 1.18, 0.84), LeftShoulder=(1.3, 1.24, 1.06), LeftArm=(0.92, 1.26, 1.26),
+                                   LeftForeArm=(0.94, 1.28, 1.28))
+JURY["npc_trader"] = _jury_like("jury_captain", **_F)
+JURY["npc_elder"] = _jury_like("jury_captain", lean=0.12, Spine2=(1.08, 1.12, 0.82), Neck=(1.06, 1.06, 0.62))
+JURY["npc_dockhand"] = _jury_like("jury_captain", Spine2=(1.2, 1.16, 0.84), LeftShoulder=(1.22, 1.2, 1.04))
+
 for _prof in JURY.values():
     for _k, _v in list(_prof["scale"].items()):
         if _k.startswith("Left"):
@@ -978,6 +1001,29 @@ def exhaust_pack():
         x = s_ * 0.08
         part("Spine2", tube("epipe", (x, 0.18, 1.15), (x + s_ * 0.03, 0.24, 1.15 + h), [0.03, 0.028, 0.028], mat("#6B2E14" if s_ < 0 else "#6E7680"), n=8))
         part("Spine2", cyl("esoot", 0.034, 0.05, (x + s_ * 0.03, 0.24, 1.15 + h), mat("#1F1D1C"), n=8))
+
+
+def hat_hard(col="#E9E2CC", sticker="#C2443A"):
+    """Rig Helios: a site hard hat, ridged crown, a short peak, a company sticker on the front."""
+    cz = 1.63
+    hm = mat(col)
+    dome = loft("hhat", [ring(16, 0.12, 0.126, cz + 0.02), ring(16, 0.114, 0.122, cz + 0.08), ring(16, 0.082, 0.09, cz + 0.13), ring(16, 0.03, 0.034, cz + 0.152)], hm)
+    peak = box("hhpeak", (0.17, 0.07, 0.012), (0, -0.14, cz + 0.024), hm)
+    ridge = box("hhridge", (0.03, 0.24, 0.022), (0, 0, cz + 0.142), hm)
+    band = cyl("hhband", 0.122, 0.022, (0, 0, cz + 0.034), mat("#3A4148"), n=16)
+    st = box("hhsticker", (0.05, 0.01, 0.035), (0, -0.118, cz + 0.085), mat(sticker))
+    part("Head", dome, peak, ridge, band, st)
+
+
+def net_floats(p, side=1):
+    """Rooftop Hollow: a cord of orange trawl floats worn across the chest, the way the Hollow carries them to the nets."""
+    bandolier(p, "#B89A64", None, side=side)
+    g = p.get("build", 1.0)
+    for i in (1, 3, 5, 7):
+        t = i / 8
+        z = 1.4 - t * 0.38
+        x = side * (0.14 - t * 0.28) * g
+        part("Spine2" if z > 1.3 else "Spine1", cyl("tfloat", 0.042, 0.06, (x, -0.13 * g - 0.03, z), mat("#D9733A"), axis="X", n=10))
 
 
 def jerrycan_pack():
@@ -1125,10 +1171,12 @@ CAST = {
                           wear=lambda p: (goggles_forehead("#6B2E14"), apron("#4E3A26"), pouch_belt("#3B2A1C"), harness(p), tyre_pauldron("Right"),
                                           bracer("Left", "#6E7680"), kneepad("Left"), kneepad("Right"), tarp_patches(p, ("#7A3A1E", "#C9A23A"), 2)),
                           held="wrench", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
+    # Tomas, Rooftop Hollow (Phase 3, Batch 3: fishing kit, not armour): oilskin, sou'wester, dark rubber waders, a cord of
+    # trawl floats where the road-sign pauldron was
     "crew_fisher": dict(p=dict(frame="m", build=1.08, skin="light", hair="#B8B2A4", hairstyle="bald", beard="full", beard_color="#C8C2B4", age=0.8,
-                               shirt="#5A5648", pants="#2A3236", boots="#1F2A30", gloves="#3B2A1C"),
+                               shirt="#5A5648", pants="#4A4A3E", boots="#4A4A3E", gloves="#3B2A1C"),
                         wear=lambda p: (coat(p, length=0.34, col="#8C7A34", open_front=0.4, patches=True, flare=0.05), hat_souwester("#8C7A34"),
-                                        chain_loop(p), pauldron("Right", "#7A3A1E", "#6E7680"), bracer("Left", "#6E7680"), kneepad("Right")),
+                                        net_floats(p), bracer("Left", "#6E7680"), kneepad("Right")),
                         held="gaff", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
     # Kai: a hooded tarp poncho in faded hazard orange (readable on deck against grey water), glare goggles down, mask up
     "crew_lookout": dict(p=dict(frame="m", build=0.86, skin="brown", hair="#1E1612", hairstyle="short", age=0.15, shirt="#5A5648", pants="#3A3830", gloves="#3B2A1C"),
@@ -1136,17 +1184,20 @@ CAST = {
                                          bracer("Left"), bracer("Right", "#6E7680"), kneepad("Left"), kneepad("Right")),
                          held="binoculars", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
     "crew_navigator": dict(p=dict(frame="f", build=0.92, skin="dark", hair="#151010", hairstyle="bun", age=0.45, shirt="#9C9278", pants="#2A2E36", gloves="#3B2A1C"),
-                           wear=lambda p: (coat(p, length=0.55, col="#34404C", open_front=0.6, patches=True), headwrap("#9C4E26"), glasses(), backpack("#4E2F1A"),
+                           # Mara, Rig Helios (Phase 3, Batch 3): the rig's white hard hat in place of the headwrap
+                           wear=lambda p: (coat(p, length=0.55, col="#34404C", open_front=0.6, patches=True), hat_hard(), glasses(), backpack("#4E2F1A"),
                                            harness(p), bracer("Left", "#8C6A34"), kneepad("Left"), respirator(hanging=True)),
                            held="spyglass", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
     "crew_salvager": dict(p=dict(frame="m", build=1.18, skin="pale", hair="#5A3A22", hairstyle="bald", beard="full", age=0.5, shirt="#262A2E", pants="#262A2E",
                                  boots="#1A1612", gloves="#3A4148", rolled=False),
-                          wear=lambda p: (goggles_forehead("#B8642E"), rope_coil(1), pouch_belt("#3A4148"), pauldron("Right", "#7F8A94", "#3A4148"), spikes("Right"),
+                          wear=lambda p: (goggles_forehead("#B8642E"), rope_coil(1), pouch_belt("#3A4148"), pauldron("Right", "#7F8A94", "#3A4148"),
                                           tyre_pauldron("Left"), bracer("Left", "#7A3A1E"), bracer("Right"), kneepad("Left"), kneepad("Right"), chain_loop(p)),
                           held="grapple", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
-    "crew_defender": dict(p=dict(frame="f", build=1.02, skin="olive", hair="#2A1A12", hairstyle="mohawk", age=0.3, shirt="#3A3530", pants="#3A3530", scar=True,
+    "crew_defender": dict(p=dict(frame="f", build=1.02, skin="olive", hair="#2A1A12", hairstyle="mohawk", age=0.3, shirt="#3F4A55", pants="#3F4A55", scar=True,
                                  gloves="#2B1D14"),
-                          wear=lambda p: (goggles_forehead("#3A4148"), pauldron("Left", "#C8352A", "#E9E2CC"), spikes("Left"), chestplate("#8C3A26"), scarf(p, "#2B1D14"), pouch_belt(),
+                          # Ines, Rig Helios (Phase 3, Batch 3): the road-sign plate stays, the spikes go; a hi-vis rig vest
+                          # (cone orange: the Helios accent, STYLE-GUIDE §5a) where the car-bonnet chest plate was
+                          wear=lambda p: (goggles_forehead("#3A4148"), pauldron("Left", "#C8352A", "#E9E2CC"), life_vest(p, "#D9733A", "#EDE6D6"), scarf(p, "#2B1D14"), pouch_belt(),
                                           tyre_pauldron("Right"), bracer("Left", "#6E7680"), bracer("Right"), kneepad("Left", "#C8352A"), kneepad("Right")),
                           held="harpoon", clips=["Idle", "Walk", "Interact", "Attack", "Cheer"]),
     # townsfolk: scavengers too, just less armed

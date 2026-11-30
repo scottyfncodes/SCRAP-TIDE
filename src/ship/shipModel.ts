@@ -5,7 +5,7 @@ import { buntingGeometry, pennantCount } from './bunting';
 import { COSMETIC_MAP, type VesselId } from '../data/ship';
 import { item } from '../data/items';
 import type { Store } from '../state/store';
-import { model, crewModel, part, glowMat, kitGeo, sceneModel, tintModel, cullModel, extractModel, offsetModel, nodeOrigin, bakeModel, tintedPart, tagAccents, type Tint } from '../world/assets';
+import { model, crewModel, CAST_SCALE, part, glowMat, kitGeo, sceneModel, tintModel, cullModel, extractModel, offsetModel, nodeOrigin, bakeModel, tintedPart, tagAccents, type Tint } from '../world/assets';
 import type { HelmStation } from '../player/helm';
 
 // ship fittings modelled in MeshCraft (creative/3d-finds/fittings_kit): anchor, paddle, the skiff's rudder and mast, trophies
@@ -1579,7 +1579,7 @@ export function buildShip(store: Store): ShipParts {
     if (!c) return;
     c.root.position.set(spot[0], rf ? RF.floor : dy - (vessel === 'dinghy' ? 0.1 : 0), spot[1]);
     c.root.rotation.y = i % 2 ? -0.6 : 0.6;
-    c.root.scale.setScalar(vessel === 'dinghy' ? 0.85 : 1);
+    c.root.scale.setScalar((vessel === 'dinghy' ? 0.85 : 1) * CAST_SCALE);
     group.add(c.root);
     const idle = c.actions.Idle ?? Object.values(c.actions)[0];
     if (idle) {

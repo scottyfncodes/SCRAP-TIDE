@@ -195,3 +195,82 @@ for a vessel pass if one is ever approved.
 | `batch2_raiders_before-after.jpg` | a Rustfang rider alongside the Trimaran, Reach raiders at noon and dusk, the Ironwake at dusk |
 | `batch2_rider_detail_before-after.jpg` | the rider close: jerrycan, road-sign plate and respirator, the push bar's runner |
 | `batch2_raider_model_before-after.jpg` | the raider model: the look visit's (saw blade, spikes, exhausts), then the rebuilt one from the front and back |
+
+## Batch 3: crew and townsfolk
+
+The six crew and Driftholm's townsfolk join the captain and the raiders in the 5.5-head cast, on the same rig and
+clips, dressed by where they come from. Nothing about the vessels, the deck spots, upgrades, stats, prices, saves or the
+Batch 2 assets changed.
+
+### What changed
+
+| Who | Home | Proportions | Kit |
+|---|---|---|---|
+| Juno, mechanic | Driftholm | 5.5 heads (female frame) | unchanged: goggles, apron, a tyre on the shoulder, the wrench |
+| Tomas, fisher | Rooftop Hollow | 5.5 heads, a slight stoop | **a cord of orange trawl floats** across the chest and **dark rubber waders** in place of the road-sign pauldron: fishing kit, not armour |
+| Kai, lookout | castaway | 5.5 heads, slight build | unchanged: the hazard-orange tarp poncho, goggles, binoculars |
+| Mara, navigator | Rig Helios | 5.5 heads (female frame) | **the rig's white hard hat** (ridged, short peak, a red company sticker) in place of the headwrap; the long coat, glasses and spyglass stay |
+| Bram, salvager | castaway | 5.5 heads, the broadest shoulders on deck | **the spiked bolts come off** his shoulder plate; the tyre, rope coil and grapple stay |
+| Ines, defender | Rig Helios | 5.5 heads (female frame) | **a cone-orange hi-vis rig vest** (the Helios accent, STYLE-GUIDE §5a) in place of the car-bonnet chest plate; **the spiked bolts come off**; the red road-sign plate, the tyre and the harpoon stay |
+| The trader, the elder, the dockhand | Driftholm | 5.5 heads (the elder stoops) | unchanged: Driftholm already dresses round, layered and lashed |
+
+- **Same rig.** The proportion pass is the one approved for the captain (`survivors.py`, `JURY` / `jury_warp`): each
+  figure starts from the captain's profile, with the bones changed only where the person differs. Same 22 joints,
+  weights and clips; the clip translations scale with the new hip height.
+- **Same height relative to the captain.** The new models stand about 15 % shorter. In the game they are drawn at
+  `CAST_SCALE` (1.08, `src/world/assets.ts`), which keeps the captain (at 1.16) about 10 % taller than the crew, as
+  before. Everyone is about 8 % shorter than before, together: the change the captain had in Batch 2. A test holds that
+  the captain stands tallest on deck.
+- **Accent colours fade, never rust**, as on the captain: the cast's floats, vests and stickers are tagged as plastic.
+
+### Deviations from the proposal
+
+- **No 3D figure is a portrait character, so no portrait changed.** The proposal assumed the dialogue portraits had
+  figures on the pier. They do not: Driftholm's four shopkeepers and four dockside folk rotate through three generic
+  townsfolk (trader, elder, dockhand), and Rooftop Hollow and Rig Helios have no figures at all. None of those three
+  changed costume, so every portrait already matches what it showed before. Giving Pip, Marlo, Wren and Odessa their
+  own figures (and the Hollow and Helios their townsfolk) would be new characters: a scope decision for you, not part
+  of this batch.
+- **Faction costume lands on the crew.** With no townsfolk at the Hollow or Helios, the Hollow and Helios kit goes on the
+  crew who come from there (`crew.ts`): Tomas, Mara and Ines.
+- **One change considered and dropped:** a life jacket for the dockhand. With the captain, Ines and Kai already in
+  orange, a fourth orange torso flattened the cast; he stays as he was.
+
+### Validation
+
+- `npm test`: 575 pass. New: `tests/batch3.test.ts`: every crew and townsfolk asset has a 5.5-head profile, no one wears
+  spiked bolts, the Hollow and Helios kit is where the proposal put it, each model keeps 22 joints and its Idle,
+  stands 1.4 to 1.6 m in the bind pose, stays inside the 420 KB file budget, and at `CAST_SCALE` is shorter than the
+  captain at 1.16. `tests/models.test.ts` still checks every clip by name.
+- **The nine models** rebuilt through the character pipeline (`creative/3d-characters/scripts/rebuild.sh <asset>`,
+  MeshCraft, Blender): 5,302 to 6,290 triangles each, validation 0 fails (two warn that the origin is not centred, as
+  the captain does). The rebuild is deterministic: run twice, byte-identical files.
+- **On deck, all four vessels** (`scripts/batch3-shots.mjs`): every crew member stands on their existing spot, nobody
+  inside a cabin, a machine or a rail; the Cheer clip plays with arms raised and no skin tearing (`batch3_cheer_detail`).
+- **CI on the PR**: unit tests, build, the end-to-end gameplay script, the wake and turn checks.
+
+### Cost (measured, iPhone 13 viewport, software GL: draw calls and triangles)
+
+| Frame | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| Skiff, one crew | 102 → 101 | 554k → 553k |
+| Trimaran, two crew | 128 → 126 | 561k → 561k |
+| Brig, three crew | 112 → 111 | 564k → 564k |
+| Ironwake, four crew, cheering | 101 → 100 | 569k → 569k |
+| Driftholm pier, eight townsfolk | 100 → 100 | 597k → 597k |
+
+No change: the new models are the same one draw each and within a few hundred triangles of the old. Download: the nine
+files are 2,552 KB, was 2,536 KB (+0.6 %).
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch3_*`: the build before and after, same frames.
+
+| | |
+|---|---|
+| `batch3_cast_lineup_before-after.jpg`, `batch3_cast_lineup_back.jpg` | the nine models, before (top) and after (bottom; drawn 15 % larger so the costumes compare at the same height) |
+| `batch3_decks_before-after.jpg` | crew on deck on all four vessels |
+| `batch3_cheer-and-townsfolk_before-after.jpg` | the Ironwake's crew cheering, the Brig from the other side, Driftholm's pier and dockside |
+| `batch3_cheer_detail.jpg` | the cheer close: Mara's hard hat, Ines's vest and harpoon, arms up |
+| `batch3_trader_detail.jpg` | a Driftholm trader close, before and after |
+| `batch3_dusk_before-after.jpg` | the same at dusk |
