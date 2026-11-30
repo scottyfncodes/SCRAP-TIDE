@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { paint, xf, merge, vcMat, toonMat, canvasTex, weather } from '../world/materials';
 import { buntingGeometry, pennantCount } from './bunting';
-import { COSMETIC_MAP, type VesselId } from '../data/ship';
+import { COSMETIC_MAP, IRONWAKE_AS_FOUND, paintColors, type VesselId } from '../data/ship';
 import { item } from '../data/items';
 import type { Store } from '../state/store';
 import { model, crewModel, CAST_SCALE, part, glowMat, kitGeo, sceneModel, tintModel, cullModel, extractModel, offsetModel, nodeOrigin, bakeModel, tintedPart, tagAccents, type Tint } from '../world/assets';
@@ -571,7 +571,7 @@ export function trophyGeometry(id: string): THREE.BufferGeometry {
   // the GITCRAFT trophy on its plinth, in the item's own colours (plants use the flora kit below)
   const living = ['plant', 'bloom', 'fruitvine', 'sapling'].includes(d.icon);
   const base = part(FITTINGS, 'trophy_base');
-  const node = ({ idol: 'trophy_idol', bell: 'trophy_bell', mask: 'trophy_mask', spyglass: 'trophy_spyglass', sextant: 'trophy_spyglass', flag: 'trophy_flag',
+  const node = ({ idol: 'trophy_idol', bell: 'trophy_bell', mask: 'trophy_mask', spyglass: 'trophy_spyglass', sextant: 'trophy_sextant', flag: 'trophy_flag',
     whistle: 'trophy_whistle' } as Record<string, string>)[d.icon] ?? 'trophy_relic';
   const piece = !living && base ? tintedPart(FITTINGS, node, a, b) : null;
   if (piece && base) return merge([base.geo.clone(), piece]);
@@ -663,7 +663,9 @@ export function buildShip(store: Store): ShipParts {
   const vessel = s.vessel;
   const h = HULLS[vessel];
   const paintCos = COSMETIC_MAP[s.equipped.paint] ?? COSMETIC_MAP.paint_driftwood;
-  const [hullColor, trimColor] = paintCos.colors;
+  // vessel-aware: unpainted, the Ironwake is bare steel (and so is the code-built stand-in shown while her file loads)
+  const [hullColor, trimColor] = paintColors(paintCos.id, vessel);
+  const asFound = paintCos.id === 'paint_driftwood';
   const group = new THREE.Group();
   const parts: THREE.BufferGeometry[] = [];
   const hullOut = hullGeometry(h, hullColor, trimColor);
@@ -671,7 +673,13 @@ export function buildShip(store: Store): ShipParts {
   // the Ironwake is the GITCRAFT model once its file has loaded (lazily: until then, the code-built cat below)
   const iron = cat ? sceneModel(IRONWAKE_FILE) : null;
   const ironGlow: THREE.BufferGeometry[] = [];
-  if (iron) tintModel(iron, { TBI_Paint: hullColor, TBI_Trim: trimColor });
+  // unpainted, her hull panels carry rust along the waterline: a band up to ~0.3 m above the water (model metres, so
+  // the wheelhouse's panels, which share the material, stay clean), wavering by up to 0.1 m along her length
+  if (iron)
+    tintModel(iron, {
+      TBI_Paint: asFound ? { base: hullColor, band: IRONWAKE_AS_FOUND.rust, from: -1, to: 0.3, metres: true, ragged: 0.1 } : hullColor,
+      TBI_Trim: trimColor,
+    });
   // the sloop is the GITCRAFT model: it replaces the lofted hull, deck, cabin, rails, helm, mast, rudder, sails and pennant
   const glb = vessel === 'sloop' ? sloopModel() : null;
   // how far the model's deck sits from the procedural one, so deck-mounted parts and the captain stand on it
@@ -758,7 +766,7 @@ export function buildShip(store: Store): ShipParts {
   if (outriggers) tintModel(outriggers, tints);
   if (skiff) tintModel(skiff, tints);
   // unpainted (the default cosmetic), the reforged skiff keeps the colours she was found in; bought paint goes over them
-  if (skiff && rf && s.equipped.paint !== 'paint_driftwood') tintModel(skiff, { [RF.paint[0]]: hullColor, [RF.paint[1]]: trimColor });
+  if (skiff && rf && !asFound) tintModel(skiff, { [RF.paint[0]]: hullColor, [RF.paint[1]]: trimColor });
   if (container) tintModel(container, tints);
   const roofTop = container ? CONTAINER_ROOF : SLOOP_ROOF;
   // Ironwake: two hulls; P() then measures from the outer side of each hull

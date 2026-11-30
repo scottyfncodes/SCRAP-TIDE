@@ -336,8 +336,12 @@ export function bakeModel(
 }
 
 const tintCache = new Map<string, THREE.BufferGeometry>();
-/** A colour for every face of a material, or a base colour with a horizontal band (a sail's stripe). */
-export type Tint = THREE.ColorRepresentation | { base: THREE.ColorRepresentation; band: THREE.ColorRepresentation; from: number; to: number };
+/**
+ * A colour for every face of a material, or a base colour with a horizontal band (a sail's stripe). `from` / `to` are
+ * 0..1 of the mesh's own height, or metres of the model's height with `metres` (a waterline). `ragged` wavers the
+ * band's top edge by up to that much along the mesh (same units), so a rust line is not ruled.
+ */
+export type Tint = THREE.ColorRepresentation | { base: THREE.ColorRepresentation; band: THREE.ColorRepresentation; from: number; to: number; metres?: boolean; ragged?: number };
 
 /**
  * Recolour a sceneModel() clone by source material name: every face of a matching mesh takes the new colour, keeping
@@ -347,6 +351,9 @@ export type Tint = THREE.ColorRepresentation | { base: THREE.ColorRepresentation
  */
 export function tintModel(root: THREE.Object3D, colors: Record<string, Tint>) {
   const lum = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // metre bands are read in the model's own space: quantized files keep their vertices normalised under a scaled node
+  root.updateMatrixWorld(true);
+  const rootInv = root.matrixWorld.clone().invert();
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     const want = m.isMesh ? colors[m.userData.srcMaterial as string] : undefined;
@@ -356,19 +363,26 @@ export function tintModel(root: THREE.Object3D, colors: Record<string, Tint>) {
     const banded = typeof want === 'object' && want !== null && 'band' in want;
     const base = new THREE.Color(banded ? want.base : (want as THREE.ColorRepresentation)); // linear, like glTF COLOR_0
     const band = banded ? new THREE.Color(want.band) : base;
-    const key = `${src.uuid}|${base.getHexString()}|${banded ? `${band.getHexString()}|${want.from}|${want.to}` : ''}`;
+    const key = `${src.uuid}|${base.getHexString()}|${banded ? `${band.getHexString()}|${want.from}|${want.to}|${want.metres ? 'm' : ''}|${want.ragged ?? 0}` : ''}`;
     let geo = tintCache.get(key);
     if (!geo) {
       if (!src.attributes.color) return;
       // bands need whole faces, so work on unshared vertices (MeshCraft already bakes colour per face)
       const g = banded && src.index ? src.toNonIndexed() : src.clone();
       const c = g.attributes.color;
-      const pos = g.attributes.position;
+      let pos = g.attributes.position;
+      if (banded && want.metres) {
+        // face heights in model metres (the clone's own transform under the model root), on a scratch copy
+        const rel = rootInv.clone().multiply(m.matrixWorld);
+        const p = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(rel).toArray(p, i * 3);
+        pos = new THREE.BufferAttribute(p, 3);
+      }
       let mean = 0;
       for (let i = 0; i < c.count; i++) mean += lum(c.getX(i), c.getY(i), c.getZ(i));
       mean = mean / c.count || 1;
       let y0 = 0, y1 = 1;
-      if (banded) {
+      if (banded && !want.metres) {
         g.computeBoundingBox();
         y0 = g.boundingBox!.min.y;
         y1 = g.boundingBox!.max.y;
@@ -381,8 +395,14 @@ export function tintModel(root: THREE.Object3D, colors: Record<string, Tint>) {
           const f = i - (i % 3);
           const ya = pos.getY(f), yb = pos.getY(f + 1), yc = pos.getY(f + 2);
           const cy = (Math.min(ya, yb, yc) + Math.max(ya, yb, yc)) / 2;
-          const t = (cy - y0) / (y1 - y0 || 1);
-          if (t >= want.from && t <= want.to) col = band;
+          const t = want.metres ? cy : (cy - y0) / (y1 - y0 || 1);
+          // a ragged top edge: two slow waves along the face's position, so neighbouring faces agree (no speckle)
+          let top = want.to;
+          if (want.ragged) {
+            const u = (pos.getX(f) + pos.getX(f + 1) + pos.getX(f + 2)) / 3, w = (pos.getZ(f) + pos.getZ(f + 1) + pos.getZ(f + 2)) / 3;
+            top += want.ragged * (0.6 * Math.sin(w * 1.7 + u * 0.9) + 0.4 * Math.sin(w * 4.3 - u * 2.1 + 1.3));
+          }
+          if (t >= want.from && t <= top) col = band;
         }
         const k = Math.min(1.35, Math.max(0.65, lum(c.getX(i), c.getY(i), c.getZ(i)) / mean));
         arr[i * 3] = col.r * k;

@@ -6,7 +6,7 @@ import { openRumours, canReach } from '../game/leads';
 import { SHIP_NAMES, REFIT_STAGES, RENOWN, refitStage, renownTitle } from '../data/renown';
 import { CONTRACT_MAP, boardFor, contractReady, contractProgress, standingRank, gardenStage, freshFood, GARDENS, GARDEN_POINTS, MAX_ACTIVE, type PortId } from '../data/contracts';
 import { ITEMS, CATALOG_ITEMS, ITEM_MAP, RARITY_COLOR, RARITY_LABEL, RARITY_ORDER, CATEGORY_LABEL, LIVING_GREEN, isLiving, item, type Category } from '../data/items';
-import { UPGRADES, VESSELS, COSMETICS, COSMETIC_MAP, SLOT_LABEL, SLOT_ORDER, UPGRADE_MAP, type Cost } from '../data/ship';
+import { UPGRADES, VESSELS, COSMETICS, COSMETIC_MAP, SLOT_LABEL, SLOT_ORDER, UPGRADE_MAP, paintSwatch, type Cost } from '../data/ship';
 import { RECIPES } from '../data/crafting';
 import { CREW, CREW_MAP, ROLE_INFO } from '../data/crew';
 import { GOALS } from '../data/progress';
@@ -1473,7 +1473,9 @@ export class UI {
           const owned = s.data.cosmetics.includes(c.id);
           const on = s.data.equipped[slot] === c.id;
           const how = owned ? '' : c.cost ? `${c.cost}g` : c.unlock ? `\u{1F512} ${MILESTONES.find((m) => m.id === c.unlock)?.name}` : '';
-          const bg = c.id === 'flag_none' ? 'repeating-linear-gradient(45deg,#ddd 0 6px,#fff 6px 12px)' : `linear-gradient(135deg, ${c.colors[0]} 0 55%, ${c.colors[1]} 55%)`;
+          // a paint's swatch is what it looks like on this vessel (unpainted: the skiff's found colours, the Ironwake's steel)
+          const [c0, c1] = slot === 'paint' ? paintSwatch(c.id, s.data.vessel) : c.colors;
+          const bg = c.id === 'flag_none' ? 'repeating-linear-gradient(45deg,#ddd 0 6px,#fff 6px 12px)' : `linear-gradient(135deg, ${c0} 0 55%, ${c1} 55%)`;
           const sw = el(`<button class="swatch ${on ? 'on' : ''} ${!owned && !(shop && c.cost) ? 'locked' : ''}"><div class="sw" style="background:${bg}"></div>${c.name}<div style="color:${RARITY_COLOR[c.rarity]};font-weight:900">${how}</div></button>`);
           sw.addEventListener('click', () => {
             if (owned) this.game.equip(slot, c.id);
