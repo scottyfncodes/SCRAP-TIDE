@@ -51,8 +51,12 @@ export interface HelmStation {
   footR: THREE.Vector3;
   /** a tiller: the steering hand's grip at rest, swung about `pivot` by up to `swing` rad */
   tiller?: { hand: 'L' | 'R'; pivot: THREE.Vector3; grip: THREE.Vector3; swing: number };
-  /** a wheel facing aft (its axle along z): hands on the rim at these angles (rad from the top, + toward port) */
-  wheel?: { hub: THREE.Vector3; radius: number; left?: number; right?: number; turn: number };
+  /**
+   * a wheel facing aft (its axle along z): hands on the rim at these angles (rad from the top, + toward port). `tilt`
+   * raises the axle from horizontal toward the driver, tipping the rim's top forward and away from them: a bus's
+   * wheel, on a steep column, lies nearly flat.
+   */
+  wheel?: { hub: THREE.Vector3; radius: number; left?: number; right?: number; turn: number; tilt?: number };
   /** where a hand that isn't steering rests */
   restL: THREE.Vector3;
   restR: THREE.Vector3;
@@ -89,9 +93,12 @@ export function helmTargets(st: HelmStation, steer: number, scale: number, out: 
   }
   if (st.wheel) {
     const w = st.wheel;
+    const tc = Math.cos(w.tilt ?? 0), ts = Math.sin(w.tilt ?? 0);
     const at = (phi: number, to: THREE.Vector3) => {
       const a = phi + s * w.turn;
-      rel(_v.set(w.hub.x + Math.sin(a) * w.radius, w.hub.y + Math.cos(a) * w.radius, w.hub.z - 0.03), to);
+      // 'up' in the rim's plane is (0, cos tilt, sin tilt); the hand rides 3 cm proud of it along the axle, (0, sin, -cos)
+      const up = Math.cos(a) * w.radius;
+      rel(_v.set(w.hub.x + Math.sin(a) * w.radius, w.hub.y + up * tc + 0.03 * ts, w.hub.z + up * ts - 0.03 * tc), to);
     };
     if (w.left !== undefined) at(w.left, out.handL);
     if (w.right !== undefined) at(w.right, out.handR);

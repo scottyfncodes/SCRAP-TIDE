@@ -10,7 +10,7 @@ import { Ocean } from '../world/ocean';
 import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
-import { loadModels, loadModelFiles, modelRequested, loadCrew, model, loadReport, characterModel, gltfOf } from '../world/assets';
+import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf } from '../world/assets';
 import { oceanState } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
@@ -19,7 +19,7 @@ import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../worl
 import { swayUniforms } from '../world/materials';
 import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
-import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts } from '../ship/shipModel';
+import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE } from '../ship/shipModel';
 import { Captain } from '../player/captain';
 import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
@@ -555,10 +555,14 @@ export class Game implements GameAPI {
     this.vehicles?.ensureModels();
   }
 
-  /** Lazily loaded model files the current boat shows: the Trimaran's owned upgrades, the Ironwake's own model, and the gear kit. */
+  /**
+   * Lazily loaded model files the current boat shows: the reforged Trimaran's file (her upgrades are nodes of it; the
+   * older sloop's upgrade models only if her file failed and the sloop stands in), the Ironwake's own model, and the
+   * gear kit.
+   */
   private upgradeModelsNeeded() {
     const v = this.store.data.vessel, owned = this.store.data.upgrades;
-    const own = v === 'sloop' ? sloopUpgradeFiles(owned) : v === 'ironwake' ? ['tb_ironwake'] : [];
+    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'ironwake' ? ['tb_ironwake'] : [];
     return [...own, ...gearFiles(v, owned)];
   }
 
@@ -3051,6 +3055,7 @@ export class Game implements GameAPI {
     const steer = clamp(this.sway.turn / 0.55, -1, 1);
     this.helmSteer += (steer - this.helmSteer) * (1 - Math.exp(-dt * 7));
     if (this.ship.tiller) this.ship.tiller.rotation.y = tillerAngle(this.ship.helm, this.helmSteer);
+    if (this.ship.wheel) this.ship.wheel.rotation.z = -this.helmSteer * (this.ship.helm.wheel?.turn ?? 0);
     this.captain.helm = helmTargets(this.ship.helm, this.helmSteer, this.captain.root.scale.x, this.helmNow, this.shipRoot.rotation.z, this.sway.vy, this.t);
     this.captain.update(dt, 0);
 

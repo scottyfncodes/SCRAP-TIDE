@@ -92,7 +92,7 @@ export const VESSELS: Record<VesselId, VesselDef> = {
   sloop: {
     id: 'sloop', name: 'Scrap Trimaran', speed: 10.5, turn: 0.95, cargo: 14, trophySlots: 3, berths: 2, hull: 100, crossSwell: true, crossStorm: false,
     cost: { gold: 350, mats: [{ id: 'driftwood', n: 8 }, { id: 'scrap_metal', n: 6 }, { id: 'canvas', n: 3 }, { id: 'iron_nails', n: 4 }] },
-    desc: 'A real deck, a keel, and two outrigger floats welded from fuel tanks. Built to cross the open swell to the Sunken Reach.',
+    desc: 'The front of a school bus on a floating-dock pontoon, with two aircraft drop tanks for floats. Built to cross the open swell to the Sunken Reach.',
   },
   // the missing rung (design bible PR 2.5): a square-rigged brig welded from Rustfang prize steel
   brig: {
@@ -228,12 +228,15 @@ export function paintColors(paintId: string, vessel: VesselId): readonly [string
 }
 
 /**
- * The Customize swatch for a paint on a vessel: what she will actually look like. As paintColors(), except that the
- * reforged skiff, unpainted, shows her own found colours (the pickup's cream panels and grey rail caps: the two
- * `paint` roles of REFORGED_SKIFF in src/ship/shipModel.ts), since the tint is skipped for her.
+ * The Customize swatch for a paint on a vessel: what she will actually look like. As paintColors(), except that a
+ * reforged vessel, unpainted, shows her own found colours (the two `paint` roles of her spec in src/ship/shipModel.ts),
+ * since the tint is skipped for her: the pickup's cream panels and grey rail caps on the skiff, school-bus yellow and
+ * black rub rails on the Trimaran.
  */
+export const AS_FOUND_SWATCH: Partial<Record<VesselId, readonly [string, string]>> = { dinghy: ['#eae0c6', '#8e9a97'], sloop: ['#e2a12c', '#2b2e33'] };
 export function paintSwatch(paintId: string, vessel: VesselId): readonly [string, string] {
-  if ((COSMETIC_MAP[paintId] ?? COSMETIC_MAP.paint_driftwood).id === 'paint_driftwood' && vessel === 'dinghy') return ['#eae0c6', '#8e9a97'];
+  const found = AS_FOUND_SWATCH[vessel];
+  if ((COSMETIC_MAP[paintId] ?? COSMETIC_MAP.paint_driftwood).id === 'paint_driftwood' && found) return found;
   return paintColors(paintId, vessel);
 }
 

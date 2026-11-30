@@ -4,7 +4,8 @@
 // stick, knob and turning code don't change; only the look does. Palette: docs/brand/SCRAP-TIDE-brand.md.
 //
 //   dinghy    Patchwork Skiff: rusted pipe rim with welded patch bands, mismatched rebar spokes, tape-wrapped grips
-//   sloop     Scrap Trimaran: an oxidised copper pipe rim, steel spokes, rope-whipped grips
+//   sloop     Scrap Trimaran (reforged, docs/reforged/reopened): not a ship's wheel at all but the school bus's own:
+//             a big thin black rim, two flat spokes dropped below the hub, a spinner knob, a tape repair
 //   brig      Salt Brig: a heavy aluminium rim bolted in sections, ten spokes, rubber grips with steel tips
 //   ironwake  Ironwake Expedition Cat: a riveted steel rim with a painted band, six spokes, sea-glass grip caps
 //
@@ -59,13 +60,22 @@ ${rim(51, 8, '#7d3a22', '#c98a64')}
 ${spokes(8, (_i, a) => `<circle cx="${f(at(a, 51)[0])}" cy="${f(at(a, 51)[1])}" r="3" fill="#4a3a32" stroke="#0d1214" stroke-width="1"/>`)}</g>
 ${hub('#3a3230')}</svg>`;
 
-const TRIMARAN = () => `<svg class="wheel" data-wheel="sloop" viewBox="0 0 150 150"><circle cx="75" cy="75" r="56" fill="rgba(8,18,22,.32)"/>
-${spokes(8, (i, a) => grip(a, 54, 71, '#6d7a7c', i === 0 ? '#ece0c2' : '#b8a27a', i === 0 ? '#168d9c' : '#4a7d70'))}
-<g fill="none">${spokes(8, (_i, a) => spoke(a, 15, 54, '#6d7a7c', 4.8))}
-${rim(51, 9, '#4f8a7a', '#a9d6c4')}
-<circle cx="75" cy="75" r="51" stroke="#a8653a" stroke-width="9" stroke-dasharray="16 30 8 44 22 38" opacity=".55"/>
-${spokes(8, (_i, a) => `<circle cx="${f(at(a, 51)[0])}" cy="${f(at(a, 51)[1])}" r="2.4" fill="#c9cdc8" stroke="#0d1214" stroke-width="1"/>`)}</g>
-${hub('#2e3f3a')}</svg>`;
+// The school bus's wheel, moved aft with the driver's seat: a big thin rim with finger ridges, two broad spokes that
+// drop below the hub, the horn pad with a ring of bus yellow, a spinner knob for one-handed turns, and a wrap of grey
+// tape where the rim cracked. The strip at twelve o'clock is the fleet's "straight ahead" mark, in Sea Glass on bone.
+const TRIMARAN = () => `<svg class="wheel" data-wheel="sloop" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="rgba(8,18,22,.32)"/>
+<g fill="none">${spoke(0.2, 17, 59, '#5d646a', 11)}${spoke(Math.PI - 0.2, 17, 59, '#5d646a', 11)}
+${spoke(0.2, 22, 52, '#8a9196', 2.4)}${spoke(Math.PI - 0.2, 22, 52, '#8a9196', 2.4)}
+${rim(62, 8, '#34393e', '#9aa1a6')}
+${spokes(36, (_i, a) => { const [x0, y0] = at(a, 57.4), [x1, y1] = at(a, 59.2); return `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke="#0d1214" stroke-width="2.2"/>`; })}
+<circle cx="75" cy="75" r="62" stroke="#9aa3a0" stroke-width="10" pathLength="360" stroke-dasharray="0 128 16 216" opacity=".95"/>
+<circle cx="75" cy="75" r="62" stroke="#0d1214" stroke-width="10.5" pathLength="360" stroke-dasharray="0 131 1 4 1 4 1 218" opacity=".35"/>
+<circle cx="75" cy="75" r="62" stroke="#ece0c2" stroke-width="11" pathLength="360" stroke-dasharray="0 263 14 83"/>
+<circle cx="75" cy="75" r="62" stroke="#168d9c" stroke-width="11.5" pathLength="360" stroke-dasharray="0 268 4 88"/></g>
+<circle cx="${f(at(0.78, 62)[0])}" cy="${f(at(0.78, 62)[1])}" r="7" fill="#c2443a" stroke="#0d1214" stroke-width="2"/>
+<circle cx="${f(at(0.78, 62)[0] - 1.8)}" cy="${f(at(0.78, 62)[1] - 1.8)}" r="2" fill="#f0b8a8" opacity=".7"/>
+<circle cx="75" cy="75" r="22" fill="none" stroke="#e2a12c" stroke-width="3"/>
+${hub('#22272b')}</svg>`;
 
 const BRIG = () => `<svg class="wheel" data-wheel="brig" viewBox="0 0 150 150"><circle cx="75" cy="75" r="57" fill="rgba(8,18,22,.34)"/>
 ${spokes(10, (i, a) => grip(a, 55, 72, '#2a2f31', i === 0 ? '#ece0c2' : '#1a1d1e', i === 0 ? '#168d9c' : '#8a9497'))}

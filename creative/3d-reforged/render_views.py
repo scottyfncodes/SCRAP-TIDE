@@ -9,6 +9,11 @@ import math, os
 import bpy
 from mathutils import Vector
 
+# MeshCraft saves the scene after run_script, so this rig (camera, sun, a sea plane, every material swapped) would be
+# written into whatever .blend it opened. Render only a scratch copy: `.render_<name>.blend` beside the source (the
+# runners make one), never a shipped source. scripts/source-integrity.mjs guards the rest.
+if not os.path.basename(bpy.data.filepath).startswith(".render_"):
+    raise SystemExit(f"render_views: refusing to render {bpy.data.filepath}: copy it to .render_<name>.blend first (MeshCraft would save over it)")
 out = args["out_dir"]; os.makedirs(out, exist_ok=True)
 size = int(args.get("size", 900))
 s = bpy.context.scene

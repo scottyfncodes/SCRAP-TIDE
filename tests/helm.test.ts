@@ -83,6 +83,26 @@ describe('helm stations', () => {
     expect(b.handL.y).toBeLessThan(a.handL.y);
     expect(b.handR.y).toBeGreaterThan(a.handR.y);
   });
+  it('a tilted wheel (the Trimaran’s bus wheel): hands ride on the rim, in its plane, a little proud of it', () => {
+    const tilt = (56 * Math.PI) / 180;
+    const st: HelmStation = { ...wheelSt, stance: 'sit', wheel: { hub: V(0, 1.5, -3.75), radius: 0.31, left: 1.05, right: -1.05, turn: 0.7, tilt } };
+    const axle = V(0, Math.sin(tilt), -Math.cos(tilt)); // up the column, toward the driver
+    for (const s of [-1, 0, 1]) {
+      const t = helmTargets(st, s, 1, newTargets());
+      for (const h of [t.handL, t.handR]) {
+        const d = h.clone().add(st.seat).sub(st.wheel!.hub);
+        expect(d.dot(axle)).toBeCloseTo(0.03, 5); // 3 cm proud of the rim, toward the driver
+        expect(d.clone().addScaledVector(axle, -0.03).length()).toBeCloseTo(0.31, 5); // and on the rim
+      }
+    }
+    // the rim's top is forward of the hub (a bus wheel lies nearly flat): hands at ten to two sit forward of the hub
+    const t = helmTargets(st, 0, 1, newTargets());
+    expect(t.handL.z + st.seat.z).toBeGreaterThan(-3.75 - 0.03);
+    // untilted, the formula is the old one exactly
+    const flat = helmTargets({ ...wheelSt, wheel: { ...wheelSt.wheel!, tilt: 0 } }, 0.5, 1, newTargets());
+    const old = helmTargets(wheelSt, 0.5, 1, newTargets());
+    expect(flat.handL.distanceTo(old.handL)).toBeLessThan(1e-12);
+  });
   it('the head leads the turn, and someone standing shifts their weight against the roll', () => {
     expect(helmTargets(wheelSt, 1, 1, newTargets()).look).toBeGreaterThan(0.3);
     expect(helmTargets(wheelSt, -1, 1, newTargets()).look).toBeLessThan(-0.3);
