@@ -1,7 +1,7 @@
 # Phase 3: People, Places and Words Reforged — proposal
 
-*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 to 4 are built
-(`README.md` in this folder); Batch 5 has not started.*
+*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. All five batches are built and
+Phase 3 is closed out (`README.md` in this folder: the build log and the closeout).*
 
 ## Approval record
 
@@ -202,6 +202,9 @@ paths and colliders stay unchanged. Each structure has to read from the sea at t
 sees it.
 
 ### Batch 5 · The Ironwake's default palette (D1, approved)
+
+**Built**, with the Navigator's Sextant trophy (approved as Batch 5's D2) and the default paint renamed **As Found**.
+What shipped is in `README.md`.
 
 Colour only, with no geometry changes, and on the Ironwake only. Her default palette becomes weathered industrial
 steel, oxidation and salvaged metal; paint bought from Odessa still goes over it. The Trimaran and the Brig keep their

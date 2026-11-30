@@ -3,6 +3,27 @@
 Problems seen and understood but not yet fixed, each kept out of the work it turned up in. Resolved entries stay
 below, marked, with what was found.
 
+## Phase 3 closeout: open items (not fixed, by decision)
+
+Recorded at the Phase 3 closeout (`docs/reforged/phase3/README.md`). None is a defect in the shipped game; each is
+left as it is on purpose, and none widens Phase 3's scope.
+
+- **Physical device checks for Batches 2 to 5: unverified.** The proposal made an iPhone check
+  (`docs/jury-rigged/IPHONE-CHECKLIST.md`) part of acceptance for Batches 2 and 3, and the cost of Batches 4 and 5 was
+  only measured in software GL. No device result for any of the four batches is recorded in the repository, so all
+  four stay **unverified** until one is. Software-GL measurements (draw calls, triangles, shader programs, heap) are
+  in each batch's section of the build log; they are not frame rates.
+- **The Salt Brig's steering hand sits about 8 cm off the wheel rim** (both the old and the new captain). Fixing it
+  means moving the Brig's helm numbers, which the vessel freeze rules out. Left untouched by decision.
+- **At first sighting (320 m) no settlement signature is 40 px tall** (24 to 31 px, the Signal Stack included); each
+  clears 40 px from about 180 to 220 m on the approach. Accepted as the long-distance expectation; the signatures are
+  not to be enlarged for it.
+- **The Rustfang Toll adds 2 to 7 draw calls and 6 to 7 % triangles within about 280 m of it** (Batch 2), and stowed
+  vehicles drawn as live scenes add about 30 draw calls for saves that own both (Phase 2). Both measured and accepted;
+  not optimised without a measured problem on a device.
+- **Rooftop Hollow and Rig Helios have no townsfolk figures**, and no portrait character has a figure of their own.
+  Named NPCs and settlement population are a separate future worldbuilding initiative.
+
 ## World chart: a pinch can zoom less than the fingers moved
 
 **Status: fixed (Phase 2 closeout). The one CI shortfall that raised it is not explained; see below.**

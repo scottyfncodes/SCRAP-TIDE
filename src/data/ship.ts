@@ -180,7 +180,8 @@ export const UPGRADES: UpgradeDef[] = [
 ];
 
 export const COSMETICS: CosmeticDef[] = [
-  { id: 'paint_driftwood', slot: 'paint', name: 'Bare Driftwood', colors: ['#a77b4f', '#7a5534'], rarity: 'common' },
+  // the default paint: no paint at all. It keeps the id of its old name, so every save keeps it equipped and owned
+  { id: 'paint_driftwood', slot: 'paint', name: 'As Found', colors: ['#a77b4f', '#7a5534'], rarity: 'common' },
   { id: 'paint_seafoam', slot: 'paint', name: 'Seafoam Green', colors: ['#4fb39a', '#f2ead8'], cost: 25, rarity: 'common' },
   { id: 'paint_crimson', slot: 'paint', name: 'Harbor Crimson', colors: ['#c0392b', '#f4c542'], cost: 35, rarity: 'uncommon' },
   { id: 'paint_midnight', slot: 'paint', name: 'Midnight Navy', colors: ['#22325a', '#e8c46a'], cost: 45, rarity: 'uncommon' },
@@ -206,6 +207,35 @@ export const COSMETICS: CosmeticDef[] = [
 
 export const UPGRADE_MAP: Record<string, UpgradeDef> = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 export const COSMETIC_MAP: Record<string, CosmeticDef> = Object.fromEntries(COSMETICS.map((c) => [c.id, c]));
+
+/**
+ * The Ironwake as found (Phase 3, Batch 5, D1): bare industrial steel, never painted since she was salvaged. Pale
+ * weathered galvanising on the hull panels, red-lead primer on the trim, and rust where the water sits at her
+ * waterline (an irregular band, src/ship/shipModel.ts). Her machinery (gunmetal, steel) and lower hull keep their own
+ * colours, so the three stay apart.
+ */
+export const IRONWAKE_AS_FOUND = { hull: '#a2a59c', trim: '#8c4b3b', rust: '#6b3f27' } as const;
+
+/**
+ * A paint cosmetic's two colours on a given vessel. Bought paints are the same on every vessel. The default (As Found)
+ * is what each vessel was found in: driftwood timber on the Trimaran and the Brig (the cosmetic's own colours), bare
+ * steel on the Ironwake. (The reforged skiff skips the tint altogether and keeps her authored colours.)
+ */
+export function paintColors(paintId: string, vessel: VesselId): readonly [string, string] {
+  const c = COSMETIC_MAP[paintId] ?? COSMETIC_MAP.paint_driftwood;
+  if (c.id === 'paint_driftwood' && vessel === 'ironwake') return [IRONWAKE_AS_FOUND.hull, IRONWAKE_AS_FOUND.trim];
+  return [c.colors[0], c.colors[1]];
+}
+
+/**
+ * The Customize swatch for a paint on a vessel: what she will actually look like. As paintColors(), except that the
+ * reforged skiff, unpainted, shows her own found colours (the pickup's cream panels and grey rail caps: the two
+ * `paint` roles of REFORGED_SKIFF in src/ship/shipModel.ts), since the tint is skipped for her.
+ */
+export function paintSwatch(paintId: string, vessel: VesselId): readonly [string, string] {
+  if ((COSMETIC_MAP[paintId] ?? COSMETIC_MAP.paint_driftwood).id === 'paint_driftwood' && vessel === 'dinghy') return ['#eae0c6', '#8e9a97'];
+  return paintColors(paintId, vessel);
+}
 
 export const SLOT_LABEL: Record<UpgradeSlot, string> = {
   sail: 'Sails',

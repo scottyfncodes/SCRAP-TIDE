@@ -18,6 +18,7 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `waverunner/`, `balloon/` | Phase 2, Batch 2: the Wave Runner and the Hot Air Balloon (live scenes: `SCENE=1`) |
 | `landmarks/` | Phase 2, Batch 3: the six landmarks, patched into `tb_landmark_kit` (`JOIN=1`: one primitive per landmark) |
 | `gear/` (Batch 4 additions) | Phase 2, Batch 4: the three tiers of machine seats, the fleet fittings and the davits, in the same kit |
+| `sextant/` | Phase 3, Batch 5: the Navigator's Sextant trophy, a node `tb_fittings_kit` never had (`NEW=trophy_sextant@trophy_spyglass`: `patch_kit.mjs --new`), added without rebuilding the shipped trophies |
 
 ```bash
 npm i --no-save @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0
@@ -27,6 +28,7 @@ PATCH=tb_finds_kit creative/3d-reforged/run.sh finds tb_finds_patch     # a worl
 SCENE=1 creative/3d-reforged/run.sh waverunner tb_waverunner              # a model the game draws as a live scene (keeps normals)
 JOIN=1 PATCH=tb_landmark_kit creative/3d-reforged/run.sh landmarks tb_landmark_patch   # a kit the game only flattens
 DRY=1 creative/3d-reforged/run.sh landmarks tb_landmark_patch            # build, export and check; deliver nothing
+NEW=trophy_sextant@trophy_spyglass PATCH=tb_fittings_kit creative/3d-reforged/run.sh sextant tb_sextant_patch   # add a new node
 ```
 
 ## The Patchwork Skiff (`skiff/`)

@@ -1,6 +1,6 @@
 // Swap named nodes of a shipped kit for the ones in a patch file (Phase 2 world patches, docs/reforged/phase2).
 //
-//   node creative/3d-reforged/patch_kit.mjs <shipped kit.glb> <patch export.glb> <out.glb> [--join]
+//   node creative/3d-reforged/patch_kit.mjs <shipped kit.glb> <patch export.glb> <out.glb> [--join] [--new=<node>@<sibling>]
 //
 // --join: for a kit the game only ever flattens into one vertex-coloured mesh per node (kitGeo: the landmarks), each
 // patch node's parts are joined into one primitive (glowing parts kept apart, as the game splits on emission).
@@ -14,6 +14,10 @@
 // normalised 8- or 16-bit integers, matching the kit (core glTF, no extension), which part() reads back as floats, and their normals are left out
 // (part() rebuilds flat ones). A patch node with no
 // counterpart in the kit is an error: a typo would otherwise ship a model the game never asks for.
+//
+// --new=<node>@<sibling>: the one deliberate exception, for a node the kit never had (Phase 3, Batch 5: trophy_sextant
+// beside trophy_spyglass). It and its `<node>__a` / `__b` tint parts are added under the sibling's parent, one metre
+// along x from it (kits line their nodes up along x for previews). Every other unknown name is still an error.
 import { NodeIO, PropertyType } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, weld, meshopt, prune, mergeDocuments, unpartition, join } from '@gltf-transform/functions';
@@ -22,7 +26,9 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-const [kitPath, patchPath, outPath, flag] = process.argv.slice(2);
+const [kitPath, patchPath, outPath, ...flags] = process.argv.slice(2);
+const flag = flags.includes('--join') ? '--join' : undefined;
+const added = new Map(flags.filter((f) => f.startsWith('--new=')).map((f) => f.slice(6).split('@')));
 const kit = await io.read(kitPath);
 const patch = await io.read(patchPath);
 // the patch's meshes, lighter: shared corners welded, vertex colours normalised to the precision the kit already
@@ -65,13 +71,26 @@ const incoming = patchRoot.listChildren().map((n) => n.getName());
 const byName = new Map(kit.getRoot().listNodes().map((n) => [n.getName(), n]));
 // a new tint part (`name__b` for a piece that had only `__a`) joins its base node's parent; anything else unknown is a typo
 const baseOf = (n) => (n.includes('__') ? n.slice(0, n.indexOf('__')) : null);
-const missing = incoming.filter((n) => !byName.has(n) && !(baseOf(n) && byName.has(baseOf(n))));
+const isNew = (n) => added.has(n) || (baseOf(n) && added.has(baseOf(n)));
+for (const [n, sib] of added) {
+  if (byName.has(n)) throw new Error(`--new=${n}: ${kitPath} already has it`);
+  if (!byName.has(sib)) throw new Error(`--new=${n}@${sib}: no ${sib} in ${kitPath}`);
+  if (!incoming.includes(n)) throw new Error(`--new=${n}: not in the patch`);
+}
+const missing = incoming.filter((n) => !isNew(n) && !byName.has(n) && !(baseOf(n) && byName.has(baseOf(n))));
 if (missing.length) throw new Error(`not in ${kitPath}: ${missing.join(', ')}`);
 
 const parentOf = (node) => kit.getRoot().listNodes().find((p) => p.listChildren().includes(node)) ?? null;
 const sceneHas = (node) => kit.getRoot().listScenes().find((s) => s.listChildren().includes(node)) ?? null;
 const slots = new Map();
 for (const name of incoming) {
+  if (isNew(name)) {
+    // a new node (and its tint parts) stands one metre along x from its sibling, under the same parent
+    const sib = byName.get(added.get(added.has(name) ? name : baseOf(name)));
+    const t = sib.getTranslation();
+    slots.set(name, { parent: parentOf(sib), scene: sceneHas(sib), translation: [t[0] + 1, t[1], t[2]] });
+    continue;
+  }
   const at = byName.get(name) ?? byName.get(baseOf(name)); // a new tint part stands where its base does
   slots.set(name, { parent: parentOf(at), scene: sceneHas(at), translation: at.getTranslation() });
 }
