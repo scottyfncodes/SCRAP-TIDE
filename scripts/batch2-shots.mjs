@@ -43,6 +43,8 @@ const SHOTS = [
   { id: 'raiders', ship: 'sloop', x: 236, z: 560, h: 0.75, yaw: 0.0, pitch: 0.26, zoom: 1, raiders: [[248, 580, -2.3], [258, 572, -2.0]] },
   { id: 'toll', ship: 'skiff', x: 47, z: 133, h: 2.5, yaw: 0.0, pitch: 0.22, zoom: 1, raiders: [[57, 118, -0.6], [73, 113, -2.0]] },
   { id: 'toll_close', ship: 'skiff', x: 56, z: 126, h: 2.6, yaw: 0.15, pitch: 0.2, zoom: 0.7, raiders: [[60, 114, -0.4], [70, 112, -2.2]] },
+  { id: 'toll_view', ship: 'skiff', x: 36, z: 74, h: 0.6, yaw: 0, pitch: 0.34, zoom: 0.9, raiders: [[58, 104, 2.1], [70, 99, 2.1]] },
+  { id: 'rider_side', ship: 'sloop', x: 236, z: 560, h: 0.75, yaw: 0, pitch: 0.34, zoom: 0.7, raiders: [[238.3, 573.2, 2.3]] },
   { id: 'foot', ship: 'skiff', foot: { x: 3, dz: 9, heading: 2.55 }, yaw: 0, pitch: 0.3, zoom: 0.7 },
 ];
 const CONDS = [
