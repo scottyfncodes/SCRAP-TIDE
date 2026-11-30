@@ -49,10 +49,17 @@ function puddle(k: Kit, r: number, d: number, pos: V3) {
   k.add(new THREE.CircleGeometry(rr, 12).rotateX(-Math.PI / 2), WATER, [pos[0], pos[1] - depth, pos[2]], [0, 0, 0], 0.02);
 }
 
-/** A caged work lamp: the lit lens (glow) and the wire guard around it. Hung at `pos`, facing down. */
-function workLamp(k: Kit, pos: V3, size = 0.32) {
+/** Lamplit timber: a work surface under a lamp. Unlit glow, so by day it reads as pale wood in the shade, at night as lit. */
+const LAMPLIT = '#b08a5a';
+
+/**
+ * A caged work lamp: the lit lens (glow, a little larger than life so it carries at night) and the wire guard around
+ * it. Hung at `pos`, facing down. `under`: the surface it lights, [w, d, y below the lamp, yaw], drawn lamplit.
+ */
+function workLamp(k: Kit, pos: V3, size = 0.32, under?: [number, number, number, number]) {
   k.cyl(size * 0.75, size * 0.55, size * 0.7, [pos[0], pos[1] + size * 0.45, pos[2]], '#2b2f36', [0, 0, 0], 8);
-  k.glow(new THREE.SphereGeometry(size * 0.5, 8, 5), SALVAGE.lamp, pos);
+  k.glow(new THREE.SphereGeometry(size * 0.85, 8, 5), SALVAGE.lamp, pos);
+  if (under) k.glow(new THREE.BoxGeometry(under[0], 0.03, under[1]), LAMPLIT, [pos[0], pos[1] - under[2], pos[2]], [0, under[3], 0]);
   k.torus(size * 0.62, 0.025, [pos[0], pos[1] - size * 0.1, pos[2]], STEEL, [Math.PI / 2, 0, 0], Math.PI * 2, 8);
 }
 
@@ -143,10 +150,10 @@ export function dishFarm(k: Kit) {
   k.box(2.2, 0.12, 0.9, [px, 0.95, pz], SALVAGE.wood[1]); // the bench, on two crates
   for (const sx of [-0.8, 0.8]) k.box(0.55, 0.9, 0.8, [px + sx, 0.45, pz], sx < 0 ? ACC.poolBlue : SALVAGE.wood[3]);
   k.box(1.1, 0.4, 0.6, [px + 0.4, 1.2, pz], '#e0d9c8'); // a cool box
-  workLamp(k, [px, 2.6, pz]);
+  workLamp(k, [px, 2.6, pz], 0.32, [2.1, 0.85, 1.57, 0]); // the bench top under it
   // where the ladder from the pontoon lands at the parapet: a hand lamp on a hook
   k.beam([8.6, 0, 5.4], [8.6, 2.2, 5.4], 0.08, STEEL, 5);
-  workLamp(k, [8.6, 1.9, 5.8], 0.22);
+  workLamp(k, [8.6, 1.9, 5.8], 0.26);
   return { start, startGlow };
 }
 
@@ -235,7 +242,7 @@ export function flareMarket(k: Kit) {
     k.box(0.9, 0.6, 0.6, off(c, -1.0, -1.0, 0.3), SALVAGE.wood[0], [0, yaw, 0]);
     k.cyl(0.3, 0.3, 0.85, off(c, -1.0, 0.2, 0.43), ACC.poolBlue, [0, 0, 0], 8); // a water drum for sale
     k.cyl(0.3, 0.3, 0.85, off(c, -1.0, 0.85, 0.43), SALVAGE.drum[0], [0, 0, 0], 8);
-    workLamp(k, off(c, -1.5, 0, 2.3));
+    workLamp(k, off(c, -1.5, 0, 2.3), 0.32, [3.0, 1.6, 2.19, yaw]); // the landing in front of the stall
   }
   // ── stall 2 (west): a tarp lean-to on its landing, tyres and jerrycans hung along the truss for sale
   {
@@ -246,7 +253,7 @@ export function flareMarket(k: Kit) {
     k.box(2.8, 0.9, 0.7, off(c, 0.6, 0, 0.45), SALVAGE.wood[3], [0, yaw, 0]); // the counter
     for (let i = 0; i < 2; i++) k.torus(0.38, 0.13, off(c, 1.25, -0.9 + i * 1.0, 1.3), RUSTFANG.rubber, [0, yaw, 0], Math.PI * 2, 8);
     for (let i = 0; i < 3; i++) k.box(0.22, 0.34, 0.14, off(c, -0.2, -0.9 + i * 0.4, 1.12), i === 1 ? ACC.buoyRed : '#55603f', [0, yaw, 0]);
-    workLamp(k, off(c, 0.2, 0, 1.95));
+    workLamp(k, off(c, 0.2, 0, 1.95), 0.32, [2.7, 0.65, 1.0, yaw]); // the counter top
   }
   // a unit hung level under the truss on four chain slings, square to the boom's heading (bottom of its box at y)
   const hang = (t: number, len: number, w: number, h: number, drop: number) => {
@@ -266,12 +273,12 @@ export function flareMarket(k: Kit) {
     const mid: V3 = [c[0], c[1] + 1.3, c[2]];
     k.box(2.44, 2.6, 6.06, mid, '#2f5b6c', [0, yaw, 0]);
     for (let i = -2; i <= 2; i++) for (const sd of [-1, 1]) k.box(0.05, 2.4, 0.1, off(mid, sd * 1.24, i * 1.1, 0), '#264b59', [0, yaw, 0]);
-    k.box(2.3, 2.4, 0.04, off(mid, 0, 3.05, 0), '#1c2328', [0, yaw, 0]); // the open end, dark inside
+    k.glow(new THREE.BoxGeometry(2.3, 2.4, 0.04), '#7a5634', off(mid, 0, 3.05, 0), [0, yaw, 0]); // the open end: the lamplit inside
     for (const sd of [-1, 1]) k.box(0.06, 2.5, 1.2, off(mid, sd * 1.85, 3.0, 0), '#2f5b6c', [0, yaw + sd * 0.25, 0]); // doors swung wide
     k.box(3.0, 0.07, 1.6, off(mid, 0, 3.6, 1.45), SALVAGE.canvas[0], [0.25, yaw, 0]); // a canvas awning on the doors
     k.box(1.0, 0.7, 0.8, off(mid, 0.5, -1.5, 1.65), SALVAGE.wood[0], [0, yaw + 0.2, 0]);
     k.box(0.8, 0.5, 0.7, off(mid, -0.6, -0.4, 1.55), ACC.poolBlue, [0, yaw - 0.1, 0]);
-    workLamp(k, off(mid, 0, 3.4, 0.9));
+    workLamp(k, off(mid, 0, 3.4, 0.9), 0.34);
   }
   // ── the site cabin: a white portacabin slung under the last bays before the flare, a lit window, a stovepipe
   {
@@ -297,7 +304,7 @@ export function flareMarket(k: Kit) {
     k.cyl(0.35, 0.35, 0.7, off(c, -0.2, 0.4, 0.42), RUSTFANG.soot, [0, 0, 0], 8); // a drum stove
     k.beam(off(c, -0.2, 0.4, 0.75), off(c, -0.4, 0.4, 2.6), 0.14, '#3a4148', 6);
     k.box(1.2, 0.05, 1.3, off(c, -0.3, -0.5, 1.75), SALVAGE.canvas[0], [0, yaw, 0]);
-    workLamp(k, off(c, 0, -0.5, 1.5), 0.26);
+    workLamp(k, off(c, 0, -0.5, 1.5), 0.3);
   }
   // ── stall 4 (west): a scaffold landing out over the water, nets and floats strung out over the water
   {
@@ -305,7 +312,7 @@ export function flareMarket(k: Kit) {
     k.box(2.4, 1.4, 1.6, off(c, 0.2, 0, 0.7), SALVAGE.tin[0], [0, yaw, 0]);
     k.box(2.6, 0.08, 1.9, off(c, 0.2, 0, 1.45), SALVAGE.rust[1], [0, yaw, 0]);
     for (let i = 0; i < 4; i++) k.cyl(0.18, 0.18, 0.24, off(c, -0.9, -1.1 + i * 0.7, 1.6 - (i % 2) * 0.3), i % 2 ? ACC.coneOrange : ACC.bleachWhite, [Math.PI / 2, yaw, 0], 8);
-    workLamp(k, off(c, -0.6, 0, 1.3), 0.24);
+    workLamp(k, off(c, -0.6, 0, 1.3), 0.3);
   }
   // ── where boats tie up: a floodlight clamped under the truss's first bay, on the water below the street
   {
@@ -317,16 +324,14 @@ export function flareMarket(k: Kit) {
     k.beam(at(0.3, W, Hh), [b[0], 1.6, b[2]], 0.03, SALVAGE.rope, 3);
     k.cyl(0.28, 0.22, 0.45, [b[0], 1.4, b[2]], ACC.buoyRed, [0, 0, 0], 8);
   }
-  // ── the beacon: the flare still burns at the tip; a windshield of cut drum halves keeps it alight, a tall flame
-  // over them carries it to the horizon at night
+  // ── the beacon: the flare still burns at the tip (the rig's own flame); a windshield of cut drum halves round its
+  // foot keeps it alight in a blow
   {
-    const tp: V3 = [B.x, B.y + 0.4, B.z];
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.4;
-      k.box(0.9, 1.6, 0.06, [tp[0] + Math.cos(a) * 1.0, tp[1] + 0.6, tp[2] + Math.sin(a) * 1.0], SALVAGE.rust[i % 3], [0, -a + Math.PI / 2, 0.08]);
+    const tp: V3 = [B.x, B.y + 0.3, B.z];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.4;
+      k.box(0.95, 1.4, 0.06, [tp[0] + Math.cos(a) * 1.2, tp[1] + 0.5, tp[2] + Math.sin(a) * 1.2], SALVAGE.rust[i % 3], [0, -a + Math.PI / 2, 0.1]);
     }
-    k.glow(new THREE.ConeGeometry(0.5, 2.6, 7), '#f0a24a', [tp[0], tp[1] + 2.4, tp[2]]);
-    k.glow(new THREE.ConeGeometry(0.26, 1.6, 6), '#f7d28a', [tp[0], tp[1] + 2.0, tp[2]]);
   }
   return { start, startGlow, length: L };
 }

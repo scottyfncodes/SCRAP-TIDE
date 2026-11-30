@@ -39,11 +39,11 @@ const url = `http://127.0.0.1:${server.address().port}`;
 
 // Each settlement: its centre (c), how far its buildings reach (r, for the silhouette), and the bearing it is
 // approached from on the usual route (dir, a unit vector from the centre out to the boat): Driftholm from the harbour
-// mouth, Rooftop Hollow from the south, where its pontoon is, Rig Helios from Rooftop Hollow. The boat sits d metres out on that bearing,
+// mouth, Rooftop Hollow from Driftholm's side (60°: the direct line crosses an island), Rig Helios from Rooftop Hollow. The boat sits d metres out on that bearing,
 // heading in, with the camera behind it as the player sails (yaw 0, the default pitch and zoom).
 const PLACES = {
   driftholm: { c: [6, 186], r: 85, dir: [0.1, -1] },
-  hollow: { c: [-232, -62], r: 55, dir: [0.3, 1] },
+  hollow: { c: [-232, -62], r: 55, dir: [0.87, 0.5] },
   helios: { c: [-540, 166], r: 70, dir: [0.82, -0.57] },
 };
 const DIST = { sighting: 320, approach: 160, dock: 70 };
@@ -74,7 +74,11 @@ const report = existsSync(`${out}/report.json`) ? JSON.parse(readFileSync(`${out
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error(`page error ${e.message}`));
 const t0 = Date.now();
-await page.goto(`${url}/?ship=skiff`);
+// MEASURE=1: a `?dev=measure` visit (src/state/dev.ts) that only measures each signature's own size on screen, from
+// the hooks (the Hollow's and Helios's sampled points, the Signal Stack's base and top); no captures, and its draw
+// calls are not comparable (the measurement visit compiles extra shader code)
+const MEASURE = !!process.env.MEASURE;
+await page.goto(`${url}/?ship=skiff${MEASURE ? '&dev=measure' : ''}`);
 await page.waitForFunction(() => window.__game?.ship, null, { timeout: 240000 });
 report.bootSeconds = +((Date.now() - t0) / 1000).toFixed(1);
 await page.getByText('SET SAIL').click({ timeout: 60000 }).catch(() => {});
@@ -134,6 +138,28 @@ for (const s of pick('SHOTS', SHOTS)) {
     await clear();
     await settle(1.4);
     await clear();
+    if (MEASURE) {
+      const sig = await page.evaluate((place) => {
+        const g = window.__game, W = innerWidth, H = innerHeight;
+        // the structure's mass only: the Hollow's roof plant above the roof (not the hose down the face), the market
+        // above 10 m (not the bucket's rope to the water)
+        const floor = { hollow: g.drowned.hollowTop, helios: 10 }[place] ?? -Infinity;
+        const pts = place === 'driftholm' ? (g.env.probe ? [g.env.probe.stackBase, g.env.probe.stackTop] : []) : (g.drowned.probe?.[place] ?? []).filter((v) => v.y >= floor);
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, seen = 0;
+        g.camera.updateMatrixWorld();
+        for (const v of pts) {
+          const q = v.clone().project(g.camera);
+          if (q.z > 1) continue;
+          const x = ((q.x + 1) / 2) * W, y = ((1 - q.y) / 2) * H;
+          seen++;
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+        return seen ? { heightPx: +(y1 - y0).toFixed(1), widthPx: place === 'driftholm' ? null : +(x1 - x0).toFixed(1), topY: +y0.toFixed(1), points: pts.length } : null;
+      }, s.place);
+      report[`${s.id}-signature`] = sig;
+      console.log(`${s.id}-signature`, JSON.stringify(sig));
+      break;
+    }
     const row = await page.evaluate(() => {
       const G = window.__game, r = G.renderer;
       return { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs?.length ?? null, geometries: r.info.memory.geometries };

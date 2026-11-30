@@ -274,3 +274,150 @@ files are 2,552 KB, was 2,536 KB (+0.6 %).
 | `batch3_cheer_detail.jpg` | the cheer close: Mara's hard hat, Ines's vest and harpoon, arms up |
 | `batch3_trader_detail.jpg` | a Driftholm trader close, before and after |
 | `batch3_dusk_before-after.jpg` | the same at dusk |
+
+## Batch 4: settlements, one signature each
+
+Every port can now be named from the sea by one structure built from what was already there. Driftholm's **Signal
+Stack** and the pier's bathtub lifeboat and trolley pots leave `?look=jury` unchanged and where they were approved.
+**Rooftop Hollow** wears a canopy of salvaged satellite dishes doing every job but receiving. **Rig Helios** has moved
+into its own flare boom. `?look=jury` is retired. Nothing about the vessels, docks, dock radii, colliders, upgrades,
+stats, prices, saves or the Batch 2 and 3 assets changed.
+
+### What changed
+
+| Port | Signature | What it does there | Night |
+|---|---|---|---|
+| Driftholm | **the Signal Stack** (unchanged: containers, a white tank, a scaffold lattice leaning 3° on its guys, a dish crow's nest, the re-glazed traffic light, the windsock), the **bathtub lifeboat** on its pipe davit and the **trolley lobster pots** | built for the Jury-Rigged look (`docs/jury-rigged/`), now in the normal world at the same coordinates | the traffic light and the Stack's festoon bulbs, as approved |
+| Rooftop Hollow | **the dish farm** on the apartment block's roof (`dishFarm`, `src/world/settlements.ts`): four big dishes turned **face-up on masts as rain catchers**, standing water in their bowls, a drainpipe dropping from each one's centre into **two roof tanks on a scaffold stand** (a white plastic one and a patched galvanised one); three smaller dishes **stacked on a pole as drying trays**, split fish laid out in them and strung from the pole to the parapet; one dish **hung upside down as a parasol** over the gutting bench; a hose from the tanks over the parapet and down the face to the pontoon | the biggest catcher (12 m across, off a drowned teleport station) is the highest on purpose: the higher the dish, the more head the water has into the tanks. None points at the sky at a dish's old angle, and every one shows its new job from the water (a bowl on a stalk, a stack of trays, an umbrella) | a caged work lamp under the parasol over the lamplit bench, a hand lamp where the ladder from the pontoon reaches the parapet |
+| Rig Helios | **the flare-boom market** (`flareMarket`): the boom's bare strut becomes the bottom chord of a scaffold-tube box truss, **scaffold boards laid up its back as a stair street** from the lower deck to the flare, a rope handrail each side. Stalls hang wherever they fit: **a 20 ft container slung on four chains** under the outer bays, its doors swung open as the shop front; **a white site cabin** slung under the last bays; **half a container on a chain-hung landing**; **a tarp lean-to** selling tyres and jerrycans; **a crane's man-basket** as a cook's stall with a drum stove; a landing out over the water hung with floats; a **bucket on a rope** to the boats below | it is the platform's own boom, still carrying its flare: the stalls are slung from the structure (chains, slings, plank landings), not built as a market. The rig's flame at the tip is the port's beacon, with a windshield of cut drum halves round its foot | a work lamp over each counter, the container's lit interior, the cabin's window, a floodlight under the first bay on the water where boats tie up, and the flare |
+
+- **`?look=jury` is retired.** `src/state/look.ts` is gone; nothing reads the parameter, so an old link opens the normal
+  game on the real save. The measurement hooks moved behind a developer flag, **`?dev=measure`** (`src/state/dev.ts`):
+  `window.__probe`, the Signal Stack's `env.probe` and the signatures' `drowned.probe`, plus the accent-mask shader in
+  every material. A measurement visit is a sandbox (never saved) and is linked from nowhere. It is a URL flag rather
+  than a development-build-only switch because the measurement has to run on the production build. The `jury-*`
+  scripts now open `?dev=measure`.
+- **The Signal Stack is unchanged**: same code, same coordinates (beach at x = 12, the lifeboat at the pier end + 14 m,
+  the pots at + 23 m), the same 2,552 + 960 glowing triangles and 2,384 for the pier props, now pinned by a test.
+- **Built from the code that built the Signal Stack**, in its kit (`Kit`, `src/world/jury.ts`), and merged into each
+  port's existing static batch. Above the waterline only (a roof, a boom), so it adds no colliders and no hazards.
+
+### Deviation from the proposal
+
+- **Procedural kit geometry, not a Blender patch.** The proposal said the signatures would go through the Phase 2
+  pipeline (`patch_kit.mjs`, `JOIN=1`) as static kit nodes. They are built in code instead, exactly as the Signal
+  Stack was: each lives in the port's existing batch, so there is no file, no download (+3 KB gzipped of code), and
+  the budget the proposal set for those nodes is held by a test (≤ 3,000 lit and ≤ 1,100 glowing triangles each).
+- **One existing piece was merged, to keep "no new draw calls".** The Hollow had no lit windows (its shanty's windows
+  are lit at random and none came up), so its work lamps made the Hollow's first glow mesh: one more draw. The roof's
+  water module (`mod_water`), static and drawn as its own model (one draw per material), is now merged into the same
+  batch, like every other static piece of a settlement. Same node, same place, no collider either way (it is on the
+  roof). Net: no change in draw calls (measured below).
+- **A pre-existing bug fixed at Helios.** The rig's flare "flicker" scaled its glow mesh, which is the flame and the lit
+  windows merged and placed about the rig's origin 35 m away: the flame swung up to ~2 m off its tip and the windows
+  swam. Invisible against a bare strut, obvious once a windshield sits round the tip. The flicker is now a brightness
+  flicker on its own copy of the glow material: nothing moves, same shader.
+
+### The approach bearings
+
+There is no separate docking camera: the player approaches every port on the sailing camera. The captures use that
+camera on the bearing players actually arrive on, at 320 m (first sighting), 160 m (the approach) and 70 m (dock
+range). Driftholm from its harbour mouth; Rooftop Hollow from Driftholm's side (60°: the direct line from Driftholm
+crosses an island, and a southern line crosses a sandbar); Rig Helios from Rooftop Hollow.
+
+Two things the captures showed and the build changed in response:
+
+- **Face-up dishes vanish edge-on from sea level.** The first build's dishes read as thin lines from a boat. They are
+  now deeper, bigger and tilted 0.1 to 0.3 rad, so each bowl shows its depth from every side.
+- **Helios's boom points west, away from the usual approach.** From Driftholm and the Hollow, the platform hides the
+  boom's lower half. The weight of the market (the container, the cabin, the man-basket) was moved to the outer half,
+  which clears the platform from every bearing but due east.
+
+### The silhouette test
+
+`screens/batch4_silhouettes_blind.jpg` is the blind test: each port in solid black from the approach camera (no colour,
+light, fog or signage; sea, sky and boat hidden), in a shuffled order, with the key under the sheet.
+
+- **Every port could already be told apart by its host structure**: a wide low town, a tower block, an oil platform.
+  What the signatures change is the read. Rooftop Hollow becomes **a block wearing a broad canopy of discs** (before: a
+  block with a turbine), and Rig Helios gains **a thick arm of boxes climbing to the flare** (before: a bare strut).
+  Driftholm's Stack is the one vertical over a flat town.
+- **Silhouette area** from the approach (160 m): Rooftop Hollow +8.8 %, Rig Helios +5.3 %, Driftholm +2.2 %; at first
+  sighting (320 m) +9.6 %, +8.5 % and +2.1 %.
+
+**Each signature's own size on screen** (iPhone 13 portrait, 390 × 664 CSS px, projected from the structure's own
+points on a `?dev=measure` visit; the Hollow's roof plant above the roof line, the Helios market above 10 m):
+
+| Signature | First sighting, 320 m | Approach, 160 m | Clears 40 px tall from |
+|---|---|---|---|
+| Signal Stack (Driftholm) | 31 px tall | 55 px tall | about 220 m |
+| Dish farm (Rooftop Hollow) | 24 px tall × 36 px wide | 45 px tall × 69 px wide | about 180 m |
+| Flare-boom market (Rig Helios) | 26 px tall × 18 px wide | 46 px tall × 33 px wide | about 180 m |
+
+The 40 px threshold is treated as a floor, not the target. All three clear it on the approach, where the boards show
+each one reading as its port; none of them does at 320 m. At that range the whole port is what reads (Driftholm
+38 px tall and 235 wide, the Hollow 73 px, Helios 89 px). Making a signature 40 px tall at 320 m would mean building it
+about 1.7 times its present size, past anything its host could plausibly carry. The approved Signal Stack is in the same
+place: 31 px at 320 m, 55 px at 160 m, 157 px at the harbour frame it was approved at.
+
+### Validation
+
+- `npm test`: 590 pass. New: `tests/batch4.test.ts` (the look module gone and nothing reading the parameter;
+  `parseDev`; the hooks only on a measurement visit, which is a sandbox; the Signal Stack and pier props built with no
+  flag at their approved coordinates, their triangle counts pinned; both signatures within ≤ 3,000 lit and ≤ 1,100
+  glowing triangles, vertex-coloured and lit at night; merged into the existing batches, with no new meshes,
+  colliders or hazards; plastic only from the five approved accents; the dish farm on its roof, the market clear of
+  the sea; the settlements, docks, dock radii, the rig and the tower where they were). `tests/jury.test.ts` lost its
+  `?look=jury` test (the batch 4 test replaces it).
+- **Triangles**: the dish farm 2,947 lit + 140 glowing, the flare-boom market 2,988 + 392.
+- **CI on the PR**: unit tests, build, the end-to-end gameplay script (docking at Driftholm's pier and at Rig Helios
+  included), the wake and turn checks.
+
+### Cost (measured, iPhone 13 viewport, software GL)
+
+Same frames on the build before and after: the sailing camera on each port's approach, noon.
+
+| Frame | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| Driftholm, 160 m | 68 → 68 | 440.9k → 446.8k |
+| Driftholm, 70 m | 60 → 60 | 384.6k → 390.5k |
+| Rooftop Hollow, 160 m | 75 → 75 | 460.1k → 463.2k |
+| Rooftop Hollow, 70 m | 65 → 66 | 457.8k → 461.1k |
+| Rig Helios, 160 m | 55 → 54 | 217.3k → 220.4k |
+| Rig Helios, 70 m | 50 → 51 | 216.5k → 219.9k |
+
+(`scripts/batch4-perf.mjs`: medians of two rounds per build, the builds alternated.)
+
+- **No new draw calls.** Every mesh the world builds, counted at boot: **471 → 471**. A per-frame count moves by ±1 in
+  either direction from run to run, because the gulls fly in and out of frame; a draw-by-draw diff of the Hollow's
+  approach frame (both builds, same pinned frame) shows the only structural change is the Hollow's batch: the roof
+  water module's draws gone, the batch's new glow mesh's in, the same number (the frame draws each of them twice).
+- **Triangles: +5.9k near Driftholm** (the Signal Stack and the pier props), **+3.1k at the Hollow, +3.4k at Helios**:
+  1 to 2 % of those frames.
+- **Shader programs: 47 → 47** over the full capture run. No new material: the signatures use the accent material the
+  harbour already compiles, and the rig's flicker is a copy of the glow material (same program).
+- **Frame time** (software rasteriser at DPR 1: a relative check on one machine, never a device frame rate): within one
+  16.7 ms frame step at every port in both directions (for example the Hollow at 160 m, median 333.3 → 333.3 ms; Helios
+  at 70 m, 216.6 → 233.3 ms; Driftholm at 160 m, 366.6 → 366.7 ms).
+- **JS heap 117.3 → 117.3 MB. Boot** 1.6 → 1.6 s in the capture run (1.1 to 1.6 s from run to run here).
+- **Download:** no model files; the game code is +9 KB (+3 KB gzipped).
+- **Real-device frame time** is not measurable in software GL. The proposal asked for a device check on Batches 2 and 3,
+  not this batch; with no new draw calls, no new shaders and +1 to 2 % triangles, nothing here suggests one is needed.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch4_*`: the build before and after, same frames (`scripts/batch4-shots.mjs`, `scripts/batch4-compose.mjs`).
+
+| | |
+|---|---|
+| `batch4_silhouettes_blind.jpg` | the blind test: the three ports in solid black from 320 m and 160 m, before and after, shuffled, key underneath |
+| `batch4_details.jpg` | the Hollow's roof and Helios's boom close, in the game's light, at noon and night |
+| `batch4_hollow_before-after.jpg`, `batch4_helios_before-after.jpg`, `batch4_driftholm_before-after.jpg` | each port from first sighting (320 m), the approach (160 m) and dock range (70 m), noon and night |
+| `batch4_dusk_before-after.jpg` | the three ports on the approach at dusk |
+
+### Not in this batch
+
+- **Named NPCs and settlement population** stay a separate future worldbuilding initiative: the Hollow and Helios still
+  have no townsfolk figures.
+- **Batch 5** (the Ironwake's default palette, the "Bare Driftwood" rename, the Sextant trophy model) has not started.
+

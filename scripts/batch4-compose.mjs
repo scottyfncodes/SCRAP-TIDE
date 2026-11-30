@@ -9,7 +9,7 @@
 //   batch4_silhouettes_blind.jpg      the blind test: each port as a solid silhouette from the approach camera, in a
 //                                     shuffled order, with the answer key under the sheet
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [before, after, docs] = [resolve(process.argv[2]), resolve(process.argv[3]), resolve(process.argv[4] ?? 'docs/reforged/phase3/screens')];
@@ -26,7 +26,7 @@ const tile = (src, text, w, crop = '390x380+0+130') => {
     im('-size', `${w}x${Math.round((w * 380) / 390)}`, `xc:${BG}`, out);
     return out;
   }
-  im(src, '-crop', crop, '+repage', '-resize', `${w}x`, '-gravity', 'North', '-background', BG, '-fill', FG, '-font', FONT, '-pointsize', String(Math.round(w / 17)), '-splice', `0x${Math.round(w / 9)}`, '-annotate', '+0+6', text, out);
+  im(src, '-resize', '390x', '-crop', crop, '+repage', '-resize', `${w}x`, '-gravity', 'North', '-background', BG, '-fill', FG, '-font', FONT, '-pointsize', String(Math.round(w / 17)), '-splice', `0x${Math.round(w / 9)}`, '-annotate', '+0+6', text, out);
   return out;
 };
 const row = (tiles) => {
@@ -36,7 +36,7 @@ const row = (tiles) => {
 };
 const sheet = (rows, title, file) => {
   const out = join(docs, file);
-  im(...rows, '-background', BG, '-splice', '0x6', '-append', '-gravity', 'North', '-fill', FG, '-font', FONT, '-pointsize', '24', '-splice', '0x44', '-annotate', '+0+10', title, '-quality', '82', out);
+  im(...rows, '-background', BG, '-splice', '0x6', '-append', '-gravity', 'NorthWest', '-fill', FG, '-font', FONT, '-pointsize', '19', '-splice', '0x40', '-annotate', '+12+10', title, '-quality', '82', out);
   console.log('wrote', out);
 };
 
@@ -47,7 +47,7 @@ for (const [place, name] of Object.entries(NAMES)) {
   for (const [cond, side, dir] of [['noon', 'BEFORE', before], ['noon', 'AFTER', after], ['night', 'BEFORE', before], ['night', 'AFTER', after]]) {
     rows.push(row(RANGES.map(([r, d]) => tile(join(dir, `${place}_${r}-${cond}.png`), `${side} · ${cond} · ${d}`, 300))));
   }
-  sheet(rows, `${name}: from first sighting to the dock (iPhone 13, the sailing camera)`, `batch4_${place}_before-after.jpg`);
+  sheet(rows, `${name}: first sighting to the dock`, `batch4_${place}_before-after.jpg`);
 }
 sheet(
   [before, after].map((dir, i) => row(Object.keys(NAMES).map((p) => tile(join(dir, `${p}_approach-dusk.png`), `${i ? 'AFTER' : 'BEFORE'} · ${NAMES[p]}`, 300)))),
@@ -66,18 +66,15 @@ sheet(
 );
 
 // the blind test: a fixed shuffle, so the sheet does not list the ports in the order a reader expects
-const report = JSON.parse(readFileSync(join(after, 'report.json'), 'utf8'));
 const ORDER = ['helios', 'driftholm', 'hollow'];
 const rows = [];
 for (const [range, d] of RANGES.slice(0, 2)) {
   for (const [side, dir] of [['BEFORE', before], ['AFTER', after]]) {
     rows.push(row(ORDER.map((p, i) => {
-      const r = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8'))[`${p}_${range}-silhouette`];
-      return tile(join(dir, `${p}_${range}-silhouette.png`), `${side} · ${d} · ${'ABC'[i]} · ${r?.heightPx ?? '?'} px tall`, 300, '390x300+0+80');
+      return tile(join(dir, `${p}_${range}-silhouette.png`), `${side} · ${d} · ${"ABC"[i]}`, 300, "390x300+0+80");
     })));
   }
 }
-void report;
 const key = join(tmp, 'key.png');
 im('-size', '918x40', `xc:${BG}`, '-gravity', 'Center', '-fill', FG, '-font', FONT, '-pointsize', '18', '-annotate', '+0+0', `Key: A = ${NAMES[ORDER[0]]}, B = ${NAMES[ORDER[1]]}, C = ${NAMES[ORDER[2]]}`, key);
-sheet([...rows, key], 'Blind test: each port in solid black from the approach camera (no colour, light, fog or signage)', 'batch4_silhouettes_blind.jpg');
+sheet([...rows, key], 'Blind test: each port in solid black, from the approach camera', 'batch4_silhouettes_blind.jpg');

@@ -46,7 +46,7 @@ is a recognisable thing from the drowned world that someone made float.
 | 6 | **Default cosmetics** | rename "Bare Driftwood" and stop it painting steel brown: unpainted means *as found* on every reforged hull (done for the skiff). Default sails carry a ghost of the billboard they were cut from (done for the skiff) | started |
 | 7 | **Vocabulary and finds** | "Brass Compass" → dash compass, "Ash-Wood Rudder" → road-sign rudder; doubloons, spyglass and parrot reinterpreted as modern relics (transit tokens, a camera lens, a dashboard toy). Names and icons only: ids, prices and effects stay | proposed |
 | 8 | **Characters** | graduate the Jury-Rigged cast from `?look=jury` to the default look, then extend the proportion pass to crew and townsfolk (same rigs and clips) | proposed |
-| 9 | **Settlements** | one signature structure each, on the Signal Stack model: Rooftop Hollow's rooftop water tanks and satellite farm, Rig Helios's flare stack market. Rebuild Lantern Rock's lighthouse as a lit water tower or radio mast | proposed |
+| 9 | **Settlements** | one signature structure each, on the Signal Stack model: Rooftop Hollow's rooftop water tanks and satellite farm, Rig Helios's flare stack market. Rebuild Lantern Rock's lighthouse as a lit water tower or radio mast | done: Phase 3, Batch 4 (`phase3/README.md`); the lighthouse was Phase 2, Batch 3 |
 
 The broader rollout waits for review of the slice below.
 

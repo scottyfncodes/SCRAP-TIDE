@@ -12,6 +12,7 @@ import { heightAt } from './terrain';
 import { HazardField, footprints, circleHazard } from './hazards';
 import { Kit } from './jury';
 import { dishFarm, flareMarket } from './settlements';
+import { measuring } from '../state/dev';
 
 export interface Circle { x: number; z: number; r: number }
 
@@ -52,6 +53,8 @@ export class DrownedWorld {
   flotsam: { x: number; z: number; kind: string; picked: boolean; obj: THREE.Object3D }[] = [];
   /** every kit node placed in the world (static pieces are merged into per-settlement batches, so they have no scene name) */
   placedNodes = new Set<string>();
+  /** Measurement hook (scripts/batch4-shots.mjs), on `?dev=measure` visits only: sampled points of each signature. */
+  probe: Record<string, THREE.Vector3[]> | null = null;
   /** static kit pieces, merged per settlement into one toon mesh + one glow mesh (a whole town = 2 draw calls) */
   private batch = 'misc';
   private batches = new Map<string, { geos: THREE.BufferGeometry[]; glows: THREE.BufferGeometry[]; x: number; z: number; n: number }>();
@@ -113,9 +116,15 @@ export class DrownedWorld {
       this.solidObject(obj);
     }
     if (s.kind === 'oil_rig') {
-      // the flare still burns: flicker its glow
-      const flare = obj.children.find((c) => c.userData.glow);
-      if (flare) this.animators.push((t) => flare.scale.setScalar(1 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.03));
+      // the flare still burns: flicker its glow's brightness. (It used to scale the glow mesh, which is the flame and
+      // the lit windows merged and placed about the rig's origin: the flame swung up to ~2 m off its tip and the
+      // windows swam. A brightness flicker moves nothing; the material is the same shader, so no new program.)
+      const flare = obj.children.find((c) => c.userData.glow) as THREE.Mesh | undefined;
+      if (flare) {
+        const m = (flare.material as THREE.MeshBasicMaterial).clone();
+        flare.material = m;
+        this.animators.push((t) => m.color.setScalar(0.93 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.03));
+      }
     }
   }
 
@@ -261,6 +270,13 @@ export class DrownedWorld {
     return obj;
   }
 
+  /** The current settlement's static batch (created on first use). */
+  private batchOf() {
+    let b = this.batches.get(this.batch);
+    if (!b) this.batches.set(this.batch, (b = { geos: [], glows: [], x: 0, z: 0, n: 0 }));
+    return b;
+  }
+
   /** Merge what the Shanty builder made into the current settlement's static batch, placed and turned. */
   private takeShanty(x: number, y: number, z: number, rot = 0, scale = 1, r = 0) {
     const t = this.shanty.take(x, y, z, rot, scale);
@@ -389,9 +405,19 @@ export class DrownedWorld {
       this.shanty.dwelling({ base: 'ground', storeys: 2, roof: 'gable', accent: 'mast', awning: true, w: 6, d: 5 });
       this.takeShanty(p.x, top - 0.2, p.z, rot + Math.PI);
     }
-    for (const [k, lx, lz, r] of [['mod_water', -4, 2.5, 0], ['mod_turbine', 6, 3, 0]] as const) {
-      const p = local(lx, lz);
-      this.module(k, p.x, top - 0.8, p.z, rot + r, false);
+    {
+      // the roof's water module is static up here, so it is merged into the Hollow's batch like the rest of the roof
+      // (Phase 3, Batch 4: this keeps the dish farm's work lamps, the Hollow's first glow mesh, from adding a draw call)
+      const p = local(-4, 2.5);
+      const g = kitGeo('tb_settlement_kit', 'mod_water', p.x, top - 0.8, p.z, rot);
+      if (g) {
+        const b = this.batchOf();
+        b.geos.push(g.geo);
+        if (g.glow) b.glows.push(g.glow);
+        this.placedNodes.add('mod_water');
+      } else this.module('mod_water', p.x, top - 0.8, p.z, rot, false);
+      const t = local(6, 3);
+      this.module('mod_turbine', t.x, top - 0.8, t.z, rot, false);
     }
     // pontoon dock at water level by the south face, with fishing rafts
     this.shanty.dwelling({ base: 'drums', roof: 'lean', accent: 'chimney', awning: true });
@@ -431,10 +457,16 @@ export class DrownedWorld {
    */
   private takeKit(k: Kit, x: number, y: number, z: number, rot: number) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rot, 0)), new THREE.Vector3(1, 1, 1));
-    let b = this.batches.get(this.batch);
-    if (!b) this.batches.set(this.batch, (b = { geos: [], glows: [], x: 0, z: 0, n: 0 }));
+    const b = this.batchOf();
     for (const g of k.geos) b.geos.push(g.applyMatrix4(m));
     for (const g of k.glows) b.glows.push(g.applyMatrix4(m));
+    if (measuring()) {
+      const pts = ((this.probe ??= {})[this.batch] ??= []);
+      for (const g of [...k.geos, ...k.glows]) {
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i += 3) pts.push(new THREE.Vector3().fromBufferAttribute(p, i));
+      }
+    }
   }
 
   /** Floating wreckage around the drowned places: planks, drums, foam and tyres. */
