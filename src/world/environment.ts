@@ -8,7 +8,7 @@ import { kitGeo, glowMat, model, characterModel, CAST_SCALE, type Character } fr
 import { RNG, fbm } from '../core/noise';
 import { Shanty } from './shanty';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
-import { jury } from '../state/look';
+import { measuring } from '../state/dev';
 import { inkWorld } from './hero';
 
 export interface Collider { x: number; z: number; r: number }
@@ -562,10 +562,11 @@ export class Environment {
       });
     });
 
-    // The Rustfang Toll outside the harbour (normal world since Phase 3, Batch 2) and, on a ?look=jury visit only, the
-    // Signal Stack and the pier's lifeboat and lobster pots (Batch 4), merged into this same batch (src/world/jury.ts).
+    // The Rustfang Toll outside the harbour (normal world since Phase 3, Batch 2), and Driftholm's Signal Stack and the
+    // pier's lifeboat and lobster pots (normal world since Phase 3, Batch 4; built for the Jury-Rigged look and placed
+    // where it was approved), merged into this same batch (src/world/jury.ts).
     this.buildToll(geos, glows);
-    if (jury()) this.buildJury(geos, glows, shoreZ, pierEnd, deckY);
+    this.buildSignalStack(geos, glows, shoreZ, pierEnd, deckY);
     const merged = merge(geos);
     const m = new THREE.Mesh(merged, vcMat({ accent: !!merged.attributes.accent }));
     m.castShadow = true;
@@ -591,11 +592,12 @@ export class Environment {
     glows.push(...k.glows);
   }
 
-  /** Measurement hooks for docs/jury-rigged (scripts/jury-shots.mjs): the Signal Stack and the rest of the town. */
-  juryProbe: { stackBase: THREE.Vector3; stackTop: THREE.Vector3; town: THREE.Box3[] } | null = null;
+  /** Measurement hook (scripts/jury-shots.mjs), on `?dev=measure` visits only: the Signal Stack and the rest of the town. */
+  probe: { stackBase: THREE.Vector3; stackTop: THREE.Vector3; town: THREE.Box3[] } | null = null;
 
-  private buildJury(geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[], shoreZ: number, pierEnd: number, deckY: number) {
-    const town = geos.map((g) => (g.computeBoundingBox(), g.boundingBox!.clone()));
+  /** Driftholm's Signal Stack on the beach, and the pier's bathtub lifeboat and trolley lobster pots (src/world/jury.ts). */
+  private buildSignalStack(geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[], shoreZ: number, pierEnd: number, deckY: number) {
+    const town = measuring() ? geos.map((g) => (g.computeBoundingBox(), g.boundingBox!.clone())) : [];
     const k = new Kit();
     // the Signal Stack on the beach east of the pier root, centre stage from the harbour mouth
     const sx = 12, sz = shoreZ - 1;
@@ -612,7 +614,7 @@ export class Environment {
     k.place(tp, -1.55, deckY + 0.11, pierEnd + 23, 0);
     geos.push(...k.geos);
     glows.push(...k.glows);
-    this.juryProbe = { stackBase: new THREE.Vector3(sx, sy, sz), stackTop: new THREE.Vector3(sx, sy + st.height, sz), town };
+    if (measuring()) this.probe = { stackBase: new THREE.Vector3(sx, sy, sz), stackTop: new THREE.Vector3(sx, sy + st.height, sz), town };
   }
 
   /** A hand-painted board nailed to the front: stencil letters on scrap, paint runs, a coloured stripe. */

@@ -10,6 +10,8 @@
 //       Idle pose, boats from the side), aligned on the feet/keel and centred, and reports their overlap (IoU) for
 //       the new pairs and for the same pairs today.
 // Writes report.json, the silhouette sheet (silhouettes.png) and a colour line-up (lineup.png).
+// Since Phase 3, Batch 4 `?look=jury` is retired: everything it showed is the normal game, and its hooks (window.__probe,
+// env.probe) are on `?dev=measure` visits only (src/state/dev.ts). The "jury" variant below is that measurement visit.
 import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -38,13 +40,13 @@ const url = `http://127.0.0.1:${server.address().port}`;
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await browser.newContext({ viewport: { width: 800, height: 600 } })).newPage();
 page.on('pageerror', (e) => console.error('page error', e.message));
-await page.goto(`${url}/?ship=skiff&look=jury`);
-await page.waitForFunction(() => window.__jury && window.__game?.ship, null, { timeout: 180000 });
+await page.goto(`${url}/?ship=skiff&dev=measure`);
+await page.waitForFunction(() => window.__probe && window.__game?.ship, null, { timeout: 180000 });
 await page.getByText('SET SAIL').click({ timeout: 30000 }).catch(() => {});
-await page.waitForFunction(() => window.__jury.assets.gltfOf('tb_jury_captain') && window.__jury.assets.gltfOf('tb_raider'), null, { timeout: 180000 });
+await page.waitForFunction(() => window.__probe.assets.gltfOf('tb_jury_captain') && window.__probe.assets.gltfOf('tb_raider'), null, { timeout: 180000 });
 
 const result = await page.evaluate(() => {
-  const { THREE: T, assets, jury } = window.__jury;
+  const { THREE: T, assets, jury } = window.__probe;
   const g = window.__game;
   const r = g.renderer;
 

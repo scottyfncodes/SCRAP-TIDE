@@ -9,6 +9,8 @@
 // frame the profiler wraps it and records, per draw: the pass (game camera = main, anything else = shadow), the
 // category of the object (Jawboat, raider crew, the default raider skiff, captain, player boat, harbour batch,
 // ocean, sky, FX…), its material type and object type. Frames are pinned exactly like scripts/jury-shots.mjs.
+// Since Phase 3, Batch 4 `?look=jury` is retired: everything it showed is the normal game, and its hooks (window.__probe,
+// env.probe) are on `?dev=measure` visits only (src/state/dev.ts). The "jury" variant below is that measurement visit.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -66,7 +68,7 @@ async function open(look, base = url) {
   const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(`${look}: page error ${e.message}`));
-  await page.goto(`${base}/?ship=skiff${look === 'jury' ? '&look=jury' : ''}`);
+  await page.goto(`${base}/?ship=skiff${look === 'jury' ? '&dev=measure' : ''}`);
   await page.waitForFunction(() => window.__game?.ship, null, { timeout: 180000 });
   await page.getByText('SET SAIL').click({ timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1200);

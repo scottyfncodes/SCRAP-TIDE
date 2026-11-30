@@ -24,7 +24,7 @@ how much of a normal session each one is on screen.
 | 6 | **Generic upgrade kit on the small hulls** | skiff and brig with upgrades | parts scaled to 62 % and placed by formula: half a shipping container standing in a rowing boat, a lattice radar mast beside the captain's ear. They read as a pile, not as a machine |
 | 7 | **Ironwake** | endgame | the most industrial vessel already (steel hulls, wheelhouse). Its remaining tells are the brown default paint and a gaff sail |
 | 8 | **Words and finds** | shop lists, the catalog, dig sites | "Brass Compass", "Ash-Wood Rudder", "Canvas Mainsail", doubloons, a brass spyglass, a parrot, buried chests and treasure maps |
-| 9 | **Characters** | captain, crew, townsfolk | the default cast was already moved off tricorns and cutlasses (#66); the 5.5-head Jury-Rigged cast exists only behind `?look=jury` |
+| 9 | **Characters** | captain, crew, townsfolk | the default cast was already moved off tricorns and cutlasses (#66); the 5.5-head Jury-Rigged cast existed only behind `?look=jury` (graduated in Phase 3, Batches 2 to 4; the flag is retired) |
 | 10 | **Settlements and world** | Driftholm, Rooftop Hollow, Rig Helios | already improvised industrial architecture. The outlier is the striped stone lighthouse on Lantern Rock, which is simply an old lighthouse |
 
 What is already right, and stays: the ocean, the sky and day cycle, the weathering shader, the settlements' shanty
@@ -46,7 +46,7 @@ is a recognisable thing from the drowned world that someone made float.
 | 6 | **Default cosmetics** | rename "Bare Driftwood" and stop it painting steel brown: unpainted means *as found* on every reforged hull (done for the skiff). Default sails carry a ghost of the billboard they were cut from (done for the skiff) | started |
 | 7 | **Vocabulary and finds** | "Brass Compass" → dash compass, "Ash-Wood Rudder" → road-sign rudder; doubloons, spyglass and parrot reinterpreted as modern relics (transit tokens, a camera lens, a dashboard toy). Names and icons only: ids, prices and effects stay | proposed |
 | 8 | **Characters** | graduate the Jury-Rigged cast from `?look=jury` to the default look, then extend the proportion pass to crew and townsfolk (same rigs and clips) | proposed |
-| 9 | **Settlements** | one signature structure each, on the Signal Stack model: Rooftop Hollow's rooftop water tanks and satellite farm, Rig Helios's flare stack market. Rebuild Lantern Rock's lighthouse as a lit water tower or radio mast | proposed |
+| 9 | **Settlements** | one signature structure each, on the Signal Stack model: Rooftop Hollow's rooftop water tanks and satellite farm, Rig Helios's flare stack market. Rebuild Lantern Rock's lighthouse as a lit water tower or radio mast | done: Phase 3, Batch 4 (`phase3/README.md`); the lighthouse was Phase 2, Batch 3 |
 
 The broader rollout waits for review of the slice below.
 

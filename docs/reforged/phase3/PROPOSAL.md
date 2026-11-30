@@ -1,7 +1,7 @@
 # Phase 3: People, Places and Words Reforged — proposal
 
-*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 to 3 are built
-(`README.md` in this folder); Batch 4 waits for review.*
+*Approved (direction, batch sequence and D1–D4), with the creative guardrails below. Batches 1 to 4 are built
+(`README.md` in this folder); Batch 5 has not started.*
 
 ## Approval record
 
@@ -183,6 +183,13 @@ not say a renamed word. A grep of narration, characters and the audio pack found
 - Deck positions on all four vessels stay where they are. Crew must fit the existing spots.
 
 ### Batch 4 · Settlements: one signature structure each
+
+**Built.** Approved with these art-direction requirements: a silhouette each port can be named by without texture,
+colour or signage; Rooftop Hollow's dishes visibly doing their new jobs, not reading as a communications site; Rig
+Helios an industrial structure people moved into, not a purpose-built market; night light improvised and functional;
+40 px a floor, not the target. `?look=jury` retired, the measurement hooks behind a developer flag. What shipped, and
+one deviation in how it was built (procedural kit geometry like the Signal Stack's, not a Blender patch), is in
+`README.md`.
 
 | Settlement | Signature | What it was |
 |---|---|---|

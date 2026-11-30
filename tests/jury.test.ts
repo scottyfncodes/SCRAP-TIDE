@@ -6,7 +6,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { parseLook } from '../src/state/look';
 import { PLASTIC_ACCENTS, ACCENT_BUDGET, WORLD_PALETTE } from '../src/world/style';
 import { merge, paint, weather } from '../src/world/materials';
 import { WALK, RUN, captureRest, buildGaitClip, legPhase, retune, BASE_LEG, GaitSolver, type GaitParams } from '../src/player/gait';
@@ -18,17 +17,6 @@ const hueChroma = (hex: string) => {
   const [r, g, b] = c.getStyle(THREE.SRGBColorSpace).match(/\d+/g)!.map((v) => +v / 255);
   return { deg: h * 360, chroma: Math.max(r, g, b) - Math.min(r, g, b) };
 };
-
-describe('?look=jury flag', () => {
-  it('turns on only for look=jury; anything else is the default look', () => {
-    expect(parseLook('?look=jury')).toBe('jury');
-    expect(parseLook('?ship=skiff&look=JURY')).toBe('jury');
-    expect(parseLook('')).toBeNull();
-    expect(parseLook('?look=')).toBeNull();
-    expect(parseLook('?look=pirate')).toBeNull();
-    expect(parseLook('?exp=tides')).toBeNull();
-  });
-});
 
 describe('sun-faded plastic accents (C4)', () => {
   it('there are exactly five, and the budget is 10 % of a frame', () => {

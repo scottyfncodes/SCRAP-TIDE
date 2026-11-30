@@ -5,6 +5,8 @@
 //
 // Software GL in headless Chromium: these are renderer object counts (deterministic), not device memory. A count that
 // climbs every cycle is a leak; total memory on an iPhone is still a Web Inspector measurement.
+// Since Phase 3, Batch 4 `?look=jury` is retired: everything it showed is the normal game, and its hooks (window.__probe,
+// env.probe) are on `?dev=measure` visits only (src/state/dev.ts). The "jury" variant below is that measurement visit.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -19,7 +21,7 @@ const url = `http://127.0.0.1:${srv.address().port}`;
 const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const look of ['default', 'jury']) {
   const page = await (await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1 })).newPage();
-  await page.goto(`${url}/?ship=skiff${look === 'jury' ? '&look=jury' : ''}`);
+  await page.goto(`${url}/?ship=skiff${look === 'jury' ? '&dev=measure' : ''}`);
   await page.waitForFunction(() => window.__game?.ship, null, { timeout: 180000 });
   await page.getByText('SET SAIL').click({ timeout: 30000 }).catch(() => {});
   await page.waitForFunction(() => !!window.__game.captain.char, null, { timeout: 120000 }).catch(() => {});

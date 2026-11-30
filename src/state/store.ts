@@ -249,18 +249,18 @@ export class Store {
    */
   readonly sandbox: boolean;
 
-  /** An art-direction preview (`?look=jury`, src/state/look.ts): a sandbox visit too. Null in normal play. */
-  readonly look: string | null;
+  /** A developer measurement visit (`?dev=measure`, src/state/dev.ts): a sandbox visit too. Null in normal play. */
+  readonly dev: string | null;
 
   /** performance.now() at the last sea-clock sync in this session (null before the first). */
   private perfAt: number | null = null;
 
-  constructor(opts: { preview?: VesselId | null; upgrades?: string[] | null; experiments?: ExperimentId[]; fresh?: boolean; look?: string | null } = {}) {
+  constructor(opts: { preview?: VesselId | null; upgrades?: string[] | null; experiments?: ExperimentId[]; fresh?: boolean; dev?: string | null } = {}) {
     this.experiments = opts.experiments ?? [];
-    this.look = opts.look ?? null;
+    this.dev = opts.dev ?? null;
     this.data = this.load();
-    // `&fresh=1` on an experiment or look link: a brand-new game, held in memory only
-    if ((this.experiments.length || this.look) && opts.fresh) {
+    // `&fresh=1` on an experiment or measurement link: a brand-new game, held in memory only
+    if ((this.experiments.length || this.dev) && opts.fresh) {
       this.data = freshSave();
       this.isNew = true;
     }
@@ -269,7 +269,7 @@ export class Store {
     // an upgrades-only link previews the save's own boat
     this.preview = opts.preview ?? (this.previewUpgrades ? this.data.vessel : null);
     if (this.preview) this.applyPreview(this.data);
-    this.sandbox = !!this.preview || this.experiments.length > 0 || !!this.look;
+    this.sandbox = !!this.preview || this.experiments.length > 0 || !!this.dev;
   }
 
   /** Is this Phase 3 experiment on for this visit? (Always false in normal play.) */
