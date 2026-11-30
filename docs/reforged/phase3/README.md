@@ -421,3 +421,129 @@ Same frames on the build before and after: the sailing camera on each port's app
   have no townsfolk figures.
 - **Batch 5** (the Ironwake's default palette, the "Bare Driftwood" rename, the Sextant trophy model) has not started.
 
+
+## Batch 5: the Ironwake as found, and the Navigator's Sextant
+
+Unpainted, the Ironwake now looks like what she is: an industrial steel boat nobody has painted since she was
+salvaged. The default paint is renamed **As Found** so its name says what it shows, and the Navigator's Sextant stands
+on deck as a sextant instead of the camera lens it borrowed. Nothing about the vessels' geometry, upgrades, stats,
+prices, the save format or the other three vessels' colours changed.
+
+### What changed
+
+| | Was | Now |
+|---|---|---|
+| The Ironwake, unpainted (D1) | "Bare Driftwood" tinted her steel panels driftwood brown and her trim a darker brown (her own authored colours under the paint were a dusty khaki and sand, not steel either) | **pale weathered galvanised steel** on the hull panels, **red-lead oxide primer** on the trim (rubbing strakes, gunwale, wheelhouse rim), and **a restrained, irregular line of rust at the waterline**: a band up to about 0.3 m above the water whose top edge wavers by up to 0.1 m along her length. Her gunmetal machinery, steel fittings and dark boot-top keep their own colours, so hull, machinery and lower hull stay three values apart |
+| The default paint's name | Bare Driftwood | **As Found**. The id (`paint_driftwood`) is unchanged, so every save keeps it owned and equipped. It is true on all four vessels: the skiff keeps her found colours, the Trimaran and the Brig are timber hulls in driftwood, the Ironwake is bare steel |
+| The Customize swatch | always the two driftwood browns | what the boat will wear: the skiff's cream and grey, driftwood on the Trimaran and Brig, galvanised and primer on the Ironwake. Bought paints are unchanged |
+| The loading stand-in | the Ironwake's code-built hull, shown for a moment while her file loads, in driftwood | the same steel colours as the model (one vessel-aware lookup, `paintColors` in `src/data/ship.ts`, feeds both) |
+| The Navigator's Sextant on deck (D2) | the telephoto lens trophy (`trophy_spyglass`), shared with the Telephoto Lens item | **its own trophy, `trophy_sextant`**: a navigator's brass sextant upright in a galvanised cradle on the same brake-disc plinth. The 60° frame with its two lattice rings, the graduated limb, the index arm with its clamp and micrometer drum, the index and horizon mirrors, coloured shades, the telescope and a wooden handle. The brass takes the item's first colour and the shades its second, as every trophy's tint parts do |
+
+- **Bought paints are untouched.** Every paint other than As Found is the same pair of colours on every vessel,
+  the Ironwake included, and goes on exactly where it did (a test holds this for every paint and vessel).
+- **The skiff, the Trimaran and the Brig** render as they did: their colour path is unchanged.
+- **The rust line** is a new option of the existing tint (`tintModel`, `src/world/assets.ts`): a band in the model's
+  own metres with a ragged top edge. The Ironwake ships quantized (her vertices are normalised under scaled nodes),
+  so the band reads face heights in model space; sail stripes, the existing proportional bands, behave as before
+  (tested).
+
+### The sextant, built
+
+`creative/3d-reforged/sextant/build_sextant.py` → MeshCraft (Blender 5.2.3, installed for this batch) → `run.sh` →
+`patch_kit.mjs` into `public/models/tb_fittings_kit.glb`.
+
+- **Added, not rebuilt.** The fittings patch would rebuild every trophy, so the sextant is its own patch, delivered
+  with a new opt-in option, `patch_kit.mjs --new=trophy_sextant@trophy_spyglass`: a node the kit never had. Any
+  other unknown name is still an error. The kit's 23 existing nodes are identical before and after (geometry,
+  colours and indices hashed per node).
+- **Footprint and attachment.** Origin at the plinth's foot like every trophy, standing on `trophy_base` (top at
+  0.14 m), inside the plinth's 0.24 m radius (x −0.21 to 0.22, z −0.08 to 0.07), 0.70 m tall (the bell is 0.70 m).
+  It goes on the same trophy spots at the same scale and is merged into the deck's batch like every trophy.
+- **Budget.** 804 triangles (the lens was 280, the bell 432, the mask 504; the kit's per-node limit is 3,000).
+  MeshCraft validation 14 pass, 0 warn, 0 fail; the three.js engine check passes with vertex colour on every mesh.
+  The kit file is 181.8 → 217.6 KB (budget 400 KB).
+
+### Validation
+
+- `npm test`: 603 pass. New: `tests/batch5.test.ts` (As Found keeps the id and stays the new-game default; no
+  player-facing "Bare Driftwood"; the Ironwake's default is steel and the other three keep theirs; every bought paint
+  identical on every vessel; the swatch matches the boat on each vessel; the boat and its stand-in share one lookup;
+  the galvanised hull at least 1.8 times the luminance of her steel fittings and 5 times her gunmetal, all three
+  colours muted; a metre band reads model space on a quantized-style mesh, its ragged edge wavers but stays under
+  0.55 m, and a proportional sail band behaves as before; the sextant's three nodes in the kit, every shipped trophy
+  still there, under 1,000 triangles, the kit under 400 KB).
+- **The other vessels and the bought paints, exactly** (`scripts/batch5-boatdiff.mjs`): screenshots cannot prove a
+  boat unchanged (the water moves), so every mesh of the built boat is hashed (positions and vertex colours) on the
+  build before and after. A few fittings re-randomise their parts on every rebuild; those are found by rebuilding
+  once more on the same build and left out.
+
+| Boat | Meshes compared | Differ |
+|---|---|---|
+| Patchwork Skiff, default | 7 | 0 |
+| Scrap Trimaran, default | 34 | 0 |
+| Salt Brig, default | 7 | 0 |
+| Ironwake, Harbor Crimson | 5 | 0 |
+| Ironwake, Honest Rust | 5 | 0 |
+| Ironwake, default | 5 | **1** (her hull batch: the intended change) |
+
+- **CI on the PR**: unit tests, build, the end-to-end gameplay script, the wake and turn checks (which sail every
+  vessel).
+
+### Cost (measured, iPhone 13 viewport, software GL)
+
+The same frames on the build before and after (`scripts/batch5-shots.mjs`): each vessel at the gameplay camera, noon.
+
+| Frame | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| Patchwork Skiff | 101 → 101 | 553.6k → 553.6k |
+| Scrap Trimaran | 127 → 127 | 555.4k → 555.4k |
+| Salt Brig | 106 → 109 | 552.3k → 552.6k |
+| Ironwake, unpainted | 98 → 100 | 551.6k → 551.9k |
+| Ironwake, Harbor Crimson | 100 → 99 | 551.9k → 551.9k |
+| The sextant on the Ironwake's deck | 50 → 51 | 444.7k → 445.3k |
+
+- **No new draw calls.** The tint recolours the Ironwake's own meshes and the sextant is merged into the deck like
+  every trophy. Frame-to-frame counts move by 1 to 3 either way from gulls and drifting finds: the Salt Brig, which
+  this batch does not touch, moves the most.
+- **Shader programs 43 → 43** in every frame.
+- **Triangles:** +524 for each sextant on deck (804, was the lens's 280); nothing else.
+- **Memory:** the waterline band keeps one more cached copy of the Ironwake's paint meshes (about 1,800 triangles),
+  built when she is rebuilt, as any paint change already does.
+- **Download:** the fittings kit 181.8 → 217.6 KB; the game code +0.4 KB gzipped.
+
+### Acceptance (in the game, iPhone 13 portrait)
+
+`screens/batch5_*`: the build before and after, same frames (`scripts/batch5-shots.mjs`, `scripts/batch5-compose.mjs`).
+
+| | |
+|---|---|
+| `batch5_fleet_lineup.jpg` | the four vessels in the default paint at the gameplay camera: before at noon, after at noon, dusk and night |
+| `batch5_ironwake_before-after.jpg` | the Ironwake in the default paint at noon, dusk and night, and in Harbor Crimson and Honest Rust (unchanged) |
+| `batch5_sextant_before-after.jpg` | the Navigator's Sextant on each vessel's first trophy spot: the lens it was, the sextant by day and night |
+
+## Phase 3 closeout
+
+Phase 3 (People, Places and Words Reforged) is complete: five batches, each built, measured, merged on green CI and
+deployed.
+
+| Batch | What it did | PR |
+|---|---|---|
+| 1 | words and icons: the names describe the reforged objects | #94 |
+| 2 | the Jury-Rigged captain and Rustfang by default; the Rustfang Toll in the world | #95 |
+| 3 | the crew and Driftholm's townsfolk in the 5.5-head cast | #96 |
+| 4 | one signature per settlement; `?look=jury` retired | #97 |
+| 5 | the Ironwake as found; As Found; the Navigator's Sextant | this PR |
+
+- **Roadmap reconciled.** `docs/reforged/README.md`: vocabulary, characters, settlements and the default cosmetics are
+  done; the Trimaran, Brig and Ironwake hull rebuilds are retired (Phase 3 kept the four vessels as built, with the
+  Ironwake's default colours the one approved exception). The proposal's header records all five batches built.
+- **Physical device checks for Batches 2 to 5: unverified.** No device result for any of them is recorded in the
+  repository, so none is claimed. Batches 2 and 3 named a device check (`docs/jury-rigged/IPHONE-CHECKLIST.md`) as
+  part of acceptance; Batches 4 and 5 were measured in software GL only. The last recorded device pass is the Phase 2
+  playtest. Each batch's software-GL numbers are in its section above; they are not frame rates.
+- **Known issues, recorded without widening scope** (`docs/known-issues.md`, "Phase 3 closeout"): the Brig's hand
+  about 8 cm off its wheel (vessel freeze: untouched), the signatures under 40 px at 320 m (accepted), the Toll's and
+  the stowed vehicles' measured cost (accepted), and no townsfolk at the Hollow or Helios (named NPCs and settlement
+  population are a separate initiative).
+- **Not in Phase 3, and untouched:** the Brig helm, named NPCs, settlement population, the Wild Card experiments
+  (`docs/phase3/PLAN.md`) and the Last Summit endgame (D3, the Phase 4 headline).
