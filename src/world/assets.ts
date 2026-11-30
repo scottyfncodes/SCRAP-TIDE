@@ -579,6 +579,12 @@ export function tagAccents(geo: THREE.BufferGeometry) {
 }
 /** The raw GLB of a loaded file (measurement scripts only, docs/jury-rigged). */
 export const gltfOf = (file: string) => gltfs.get(file) ?? null;
+/**
+ * The scale the 5.5-head cast (Jury-Rigged proportions: the crew and townsfolk since Phase 3, Batch 3) is drawn at. Their
+ * models stand about 15 % shorter than the 7.3-head ones they replaced; at 1.08 they keep the height relative to the
+ * captain they always had (the captain is drawn at 1.16), so everyone is about 8 % shorter than before, together.
+ */
+export const CAST_SCALE = 1.08;
 /** A rigged crew member (MeshCraft survivor, Mixamo-named bones) with its own mixer and actions. */
 export function crewModel(role: string) {
   return characterModel(`tb_crew_${role}`);
@@ -593,7 +599,9 @@ export function characterModel(file: string): Character | null {
   const root = SkeletonUtils.clone(g.scene);
   mergeSkinned(root);
   const shapeByLight = FORM_SHADED_CHARACTERS.includes(file) || file.startsWith('tb_jury_');
-  const plastic = file.startsWith('tb_jury_');
+  // the accent colours on the 5.5-head cast (Jury-Rigged captain and raiders; the crew and townsfolk since Phase 3, Batch 3)
+  // are sun-faded plastic: they fade, never rust
+  const plastic = /^tb_(jury_|crew_|npc_)/.test(file);
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;

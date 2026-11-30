@@ -4,7 +4,7 @@ import { ISLANDS, WORLD, TREASURE_MAPS, type IslandDef } from '../data/world';
 import { heightAt } from './terrain';
 import { vcMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
-import { kitGeo, glowMat, model, characterModel, type Character } from './assets';
+import { kitGeo, glowMat, model, characterModel, CAST_SCALE, type Character } from './assets';
 import { RNG, fbm } from '../core/noise';
 import { Shanty } from './shanty';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
@@ -654,7 +654,7 @@ export class Environment {
       if (!c) return old;
       c.root.position.copy(old.position);
       c.root.rotation.y = old.rotation.y;
-      c.root.scale.setScalar(0.95 + ((i * 37) % 10) / 100);
+      c.root.scale.setScalar((0.95 + ((i * 37) % 10) / 100) * CAST_SCALE);
       c.root.traverse((o) => (o.castShadow = true));
       this.scene.add(c.root);
       this.scene.remove(old);
