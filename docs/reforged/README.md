@@ -40,9 +40,9 @@ is a recognisable thing from the drowned world that someone made float.
 | 1 | **Patchwork Skiff** | a cut-down pickup truck on a road tanker's saddle tank and three plastic drums, under a billboard in its frame | **built in this pass** (section 3) |
 | 2 | **Skiff upgrades** | every upgrade modelled in place on the truck, with its own mounting | **built in this pass** |
 | 2a | **The four machines that move** (crane, harpoon, turbine, radar) | rebuilt from recognisable salvage as a fleet-wide gear kit; each vessel supplies the seats | **built in this pass** (section 3) |
-| 3 | **Scrap Trimaran** | the front two thirds of a school bus as the main hull (windows, the folding door as the boarding gate, the stop arm still on its side), on a welded pontoon keel, with two aircraft drop tanks for floats. The existing MeshCraft upgrade set keeps its sockets | retired: Phase 3 kept the four vessels as built (vessel freeze, `phase3/PROPOSAL.md` §1) |
-| 4 | **Salt Brig** | a harbour fuel barge with a tug's wheelhouse aft. Her two "masts" are a pair of motorway sign gantries, and the square sails are the signs' own billboard skins. Rustfang prize plate becomes her bulwarks. The square-rig silhouette survives as a gantry silhouette | retired: Phase 3 kept the four vessels as built (vessel freeze) |
-| 5 | **Ironwake** | keep the twin steel hulls; replace the gaff rig with a wind-turbine blade as a rigid wing sail, and give her her own default colours | default colours done (Phase 3, Batch 5: bare steel when unpainted); the wing sail retired with the vessel freeze |
+| 3 | **Scrap Trimaran** | the front two thirds of a school bus as the main hull (windows, the folding door as the boarding gate, the stop arm still on its side), on a welded pontoon keel, with two aircraft drop tanks for floats. The existing MeshCraft upgrade set keeps its sockets | **reinstated** (Reforged, reopened: `reopened/README.md` §4.1, concept blockout built; awaiting approval) |
+| 4 | **Salt Brig** | a harbour fuel barge with a tug's wheelhouse aft. Her two "masts" are a pair of motorway sign gantries, and the square sails are the signs' own billboard skins. Rustfang prize plate becomes her bulwarks. The square-rig silhouette survives as a gantry silhouette | **reinstated** (`reopened/README.md` §4.2, a fuel barge under motorway butterfly sign masts; awaiting approval) |
+| 5 | **Ironwake** | keep the twin steel hulls; replace the gaff rig with a wind-turbine blade as a rigid wing sail, and give her her own default colours | default colours done (Phase 3, Batch 5: bare steel when unpainted); the wing sail **reinstated** (`reopened/README.md` §4.3; awaiting approval) |
 | 6 | **Default cosmetics** | rename "Bare Driftwood" and stop it painting steel brown: unpainted means *as found* on every reforged hull (done for the skiff). Default sails carry a ghost of the billboard they were cut from (done for the skiff) | done: Phase 3, Batch 5 ("As Found": the skiff and the Ironwake as found; the Trimaran and the Brig, timber hulls, keep driftwood). Default sails unchanged beyond the skiff |
 | 7 | **Vocabulary and finds** | "Brass Compass" → dash compass, "Ash-Wood Rudder" → road-sign rudder; doubloons, spyglass and parrot reinterpreted as modern relics (transit tokens, a camera lens, a dashboard toy). Names and icons only: ids, prices and effects stay | done: Phase 3, Batch 1 |
 | 8 | **Characters** | graduate the Jury-Rigged cast from `?look=jury` to the default look, then extend the proportion pass to crew and townsfolk (same rigs and clips) | done: Phase 3, Batches 2 and 3 |
@@ -56,6 +56,10 @@ rebuilt in four batches (PRs #89 to #92), accepted, and closed out with a regres
 (row 8), settlements (row 9) and the default cosmetics (row 6) in five batches (PRs #94 to #98). The hull rebuilds
 (rows 3 to 5) were retired: Phase 3 kept the four vessels as built, with the Ironwake's default colours the one
 approved exception.
+
+**Reforged, reopened** (`reopened/`): the retirement of rows 3 to 5 is reversed. The test is no longer the roadmap
+but whether the whole game looks like it belongs with the Patchwork Skiff. The audit of the running game, concept
+blockouts for the three vessels and a prioritised plan are there, awaiting approval.
 
 ## 3. The vertical slice: the Patchwork Skiff
 
