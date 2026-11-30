@@ -12,6 +12,10 @@
 | D3 | **The Last Summit** endgame is the headline feature of Phase 4 |
 | D4 | **The Rustfang Toll** joins the normal world in Batch 2, without unnecessarily disrupting progression or economic balance |
 
+**Batch 3 technical review (approved):** the revised proportions, costumes, height relationship (`CAST_SCALE`) and
+plastic weathering stay; the dockhand keeps his existing outfit; no new NPC models and no portrait changes in this
+phase; Bare Driftwood and the sextant trophy stay in Batch 5.
+
 **Creative guardrails (approved with the plan):**
 
 - Waterworld and Mad Max stay the primary aesthetic references.
@@ -282,3 +286,11 @@ These are measured per batch against the Phase 2 closeout numbers. Nothing is op
 - Sky, ocean, lighting, the HUD, and any finished Phase 2 asset.
 - The Wild Card experiments and the Last Summit endgame (D3, next phase).
 - Performance optimisation without a measured problem, including the stowed-vehicle draw calls.
+
+## Future initiatives (outside Phase 3)
+
+- **Named NPCs and settlement population** (recorded at the Batch 3 review). Give the eight harbour characters (Pip,
+  Marlo, Wren, Odessa at Driftholm; Old Sal and Nori at Rooftop Hollow; Foreman Dace and Vik at Rig Helios) figures of
+  their own that match their portraits, and give Rooftop Hollow and Rig Helios townsfolk of their own. A separate
+  worldbuilding initiative with its own proposal: new character models, download budget and placement, none of it
+  started in Phase 3.

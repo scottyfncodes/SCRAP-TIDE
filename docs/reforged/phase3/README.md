@@ -225,6 +225,9 @@ Batch 2 assets changed.
 
 ### Deviations from the proposal
 
+*Approved at the Batch 3 technical review, with named NPCs and settlement population recorded as a future initiative
+(`PROPOSAL.md`, Future initiatives).*
+
 - **No 3D figure is a portrait character, so no portrait changed.** The proposal assumed the dialogue portraits had
   figures on the pier. They do not: Driftholm's four shopkeepers and four dockside folk rotate through three generic
   townsfolk (trader, elder, dockhand), and Rooftop Hollow and Rig Helios have no figures at all. None of those three
