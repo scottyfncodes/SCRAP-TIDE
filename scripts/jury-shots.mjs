@@ -8,6 +8,8 @@
 // boat (or the captain on foot), the camera and the raiders, then for every frame records draw calls and triangles,
 // and on ?look=jury also the share of the frame covered by plastic accents (an accent-mask render) and, on the
 // Driftholm frame, the Signal Stack's projected height against every other Driftholm structure.
+// Since Phase 3, Batch 4 `?look=jury` is retired: everything it showed is the normal game, and its hooks (window.__probe,
+// env.probe) are on `?dev=measure` visits only (src/state/dev.ts). The "jury" variant below is that measurement visit.
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -67,7 +69,7 @@ for (const look of LOOKS) {
     const ctx = await browser.newContext({ viewport: vp.viewport, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: vp.scale });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.error(`${look}/${vp.id}: page error ${e.message}`));
-    await page.goto(`${url}/?ship=skiff${look === 'jury' ? '&look=jury' : ''}`);
+    await page.goto(`${url}/?ship=skiff${look === 'jury' ? '&dev=measure' : ''}`);
     await page.waitForFunction(() => window.__game?.ship, null, { timeout: 180000 });
     await page.getByText('SET SAIL').click({ timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(1200);
@@ -169,7 +171,7 @@ for (const look of LOOKS) {
         if (look === 'jury') {
           // C4: accent-mask render (plastic magenta, everything else black, no fog) into a target, count pixels
           row.accentShare = await page.evaluate(() => {
-            const g = window.__game, J = window.__jury, T = J.THREE;
+            const g = window.__game, J = window.__probe, T = J.THREE;
             const r = g.renderer, size = r.getDrawingBufferSize(new T.Vector2());
             const w = Math.round(size.x / 2), h = Math.round(size.y / 2);
             const rt = new T.WebGLRenderTarget(w, h);
@@ -191,7 +193,7 @@ for (const look of LOOKS) {
           if (s.id === 'driftholm') {
             // C3: the Signal Stack's projected height, and whether anything else in Driftholm reaches higher on screen
             row.skyline = await page.evaluate(() => {
-              const g = window.__game, T = window.__jury.THREE, p = g.env.juryProbe;
+              const g = window.__game, T = window.__probe.THREE, p = g.env.probe;
               const W = innerWidth, H = innerHeight;
               const sy = (v) => ((1 - v.clone().project(g.camera).y) / 2) * H;
               const inView = (v) => {

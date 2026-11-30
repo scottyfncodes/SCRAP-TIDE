@@ -48,7 +48,7 @@ The app icon (patchwork sail, `public/icons/`) is unchanged; it already fits the
 
 Design language: **Jury-Rigged** (STYLE-GUIDE §10) under the Beautiful Ruin direction: exaggerated, functional
 silhouettes, ~5.5-head people, factions that read by construction, and humour from how survivors repurposed things.
-In preview behind `?look=jury` (`docs/jury-rigged/`).
+The normal game since Phase 3 (`docs/reforged/phase3/`); proof of concept in `docs/jury-rigged/`.
 
 World art (characters, buildings, props, vessels) follows **stylized, not cartoon-outlined**: no universal
 outline; form from geometry, material, colour and light. See `docs/art-direction/STYLE-GUIDE.md` and

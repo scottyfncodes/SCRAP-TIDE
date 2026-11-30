@@ -24,7 +24,7 @@ how much of a normal session each one is on screen.
 | 6 | **Generic upgrade kit on the small hulls** | skiff and brig with upgrades | parts scaled to 62 % and placed by formula: half a shipping container standing in a rowing boat, a lattice radar mast beside the captain's ear. They read as a pile, not as a machine |
 | 7 | **Ironwake** | endgame | the most industrial vessel already (steel hulls, wheelhouse). Its remaining tells are the brown default paint and a gaff sail |
 | 8 | **Words and finds** | shop lists, the catalog, dig sites | "Brass Compass", "Ash-Wood Rudder", "Canvas Mainsail", doubloons, a brass spyglass, a parrot, buried chests and treasure maps |
-| 9 | **Characters** | captain, crew, townsfolk | the default cast was already moved off tricorns and cutlasses (#66); the 5.5-head Jury-Rigged cast exists only behind `?look=jury` |
+| 9 | **Characters** | captain, crew, townsfolk | the default cast was already moved off tricorns and cutlasses (#66); the 5.5-head Jury-Rigged cast existed only behind `?look=jury` (graduated in Phase 3, Batches 2 to 4; the flag is retired) |
 | 10 | **Settlements and world** | Driftholm, Rooftop Hollow, Rig Helios | already improvised industrial architecture. The outlier is the striped stone lighthouse on Lantern Rock, which is simply an old lighthouse |
 
 What is already right, and stays: the ocean, the sky and day cycle, the weathering shader, the settlements' shanty

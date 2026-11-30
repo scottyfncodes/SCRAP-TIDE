@@ -1,5 +1,8 @@
 # The Rustfang Toll: real-iPhone validation checklist
 
+> **Retired flag.** Since Phase 3, Batch 4 everything `?look=jury` showed is the normal game and the parameter is
+> ignored. Read "`?look=jury`" below as the default game; the measurement hooks are on `?dev=measure` (`src/state/dev.ts`).
+
 Everything measured so far ran in headless Chromium with SwiftShader (software GL): draw calls, triangles and
 memory counts are real, but frame times are CPU-rendered and say nothing about an iPhone GPU. This checklist is the
 part only a phone can answer. About 30 minutes per device.

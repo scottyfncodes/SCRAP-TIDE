@@ -1,5 +1,5 @@
 // Jury-Rigged (docs/jury-rigged, docs/art-direction/STYLE-GUIDE.md §10): the proof-of-concept pieces of The Rustfang
-// Toll, shown only with `?look=jury` (src/state/look.ts).
+// Toll and the Signal Stack (all in the normal world since Phase 3, Batches 2 and 4).
 //
 // Two factions, two construction logics, so they read apart without colour:
 //   DRIFTHOLM  "lashed together, and proud of it": things STACKED and TIED. Guy lines, pontoon drums, bunting,

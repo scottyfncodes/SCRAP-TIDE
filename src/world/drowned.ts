@@ -10,6 +10,8 @@ import { Shanty } from './shanty';
 import { inkWorld } from './hero';
 import { heightAt } from './terrain';
 import { HazardField, footprints, circleHazard } from './hazards';
+import { Kit } from './jury';
+import { dishFarm, flareMarket } from './settlements';
 
 export interface Circle { x: number; z: number; r: number }
 
@@ -300,7 +302,9 @@ export class DrownedWorld {
   private flushBatches() {
     for (const [, b] of this.batches) {
       const grp = new THREE.Group();
-      const solid = new THREE.Mesh(merge(b.geos), vcMat());
+      const geo = merge(b.geos);
+      // plastic-tagged parts (the signatures' accents) take the accent material, as the harbour's batch does
+      const solid = new THREE.Mesh(geo, vcMat({ accent: !!geo.attributes.accent }));
       solid.castShadow = solid.receiveShadow = true;
       grp.add(solid);
       inkWorld(solid);
@@ -394,6 +398,10 @@ export class DrownedWorld {
     this.takeShanty(-226, 0, -45, rot + 0.2, 1, 4.6);
     this.module3('mod_walkway', -234, -52, rot + Math.PI / 2);
     this.module3('mod_water', -214, -52, rot);
+    // the signature (Phase 3, Batch 4): the dish farm and water tanks on the roof (src/world/settlements.ts)
+    const k = new Kit();
+    dishFarm(k);
+    this.takeKit(k, bx, top, bz, rot);
   }
 
   private buildHeliosDock() {
@@ -410,6 +418,23 @@ export class DrownedWorld {
     this.kitPiece('tb_atoll_kit', 'watchtower', -500, 168, 0.6);
     this.kitPiece('tb_outpost_kit', 'salvage_barge', -585, 190, 2.0);
     for (const [x, z, r] of [[-520, 122, 0.8], [-538, 118, 1.9], [-498, 150, 2.6], [-572, 160, -0.3]] as const) this.kitPiece('tb_outpost_kit', 'scrap_boat', x, z, r);
+    // the signature (Phase 3, Batch 4): the market street up the rig's flare boom (src/world/settlements.ts), in the
+    // rig's own frame (STRUCTURES: the oil rig at (-540, 170), turned 0.6)
+    const k = new Kit();
+    flareMarket(k);
+    this.takeKit(k, -540, 0, 170, 0.6);
+  }
+
+  /**
+   * Merge a Kit (src/world/jury.ts) built in a local frame into the current settlement's static batch, placed and
+   * turned. Everything here is above the waterline (a roof, a boom), so it adds no colliders and no hazards.
+   */
+  private takeKit(k: Kit, x: number, y: number, z: number, rot: number) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rot, 0)), new THREE.Vector3(1, 1, 1));
+    let b = this.batches.get(this.batch);
+    if (!b) this.batches.set(this.batch, (b = { geos: [], glows: [], x: 0, z: 0, n: 0 }));
+    for (const g of k.geos) b.geos.push(g.applyMatrix4(m));
+    for (const g of k.glows) b.glows.push(g.applyMatrix4(m));
   }
 
   /** Floating wreckage around the drowned places: planks, drums, foam and tyres. */

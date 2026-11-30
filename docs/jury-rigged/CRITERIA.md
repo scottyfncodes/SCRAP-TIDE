@@ -1,5 +1,8 @@
 # The Rustfang Toll: pass/fail criteria
 
+> **Retired flag.** Since Phase 3, Batch 4 everything `?look=jury` showed is the normal game and the parameter is
+> ignored. Read "`?look=jury`" below as the default game; the measurement hooks are on `?dev=measure` (`src/state/dev.ts`).
+
 Written **before** implementation (Jury-Rigged proof of concept, approved Nov 2026). Each criterion is measured by a
 script in this repository, not by eye, so the result can be re-run on any later commit. The visual judgement
 (dangerous, weather-beaten, inventive, occasionally absurd; not pirate, not childish, not grim) stays with the

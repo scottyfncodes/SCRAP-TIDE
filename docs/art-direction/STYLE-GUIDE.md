@@ -176,7 +176,7 @@ should still be the clearest shapes.
 
 Beautiful Ruin stays the art direction. **Jury-Rigged** is its design language for characters, factions,
 settlements, vessels and environmental storytelling. Everything in §1–9 still applies (no outlines, matte toon,
-weathering, the palette). Proof of concept: The Rustfang Toll (`?look=jury`, `docs/jury-rigged/`).
+weathering, the palette). Proof of concept: The Rustfang Toll (`docs/jury-rigged/`; the normal game since Phase 3).
 
 1. **Danger is real; adaptation is funny.** Threats keep cold values and serious shapes. The humour lives in what
    people built, wore and repurposed, never at the threat's expense.
@@ -260,3 +260,26 @@ The vessel rules (§11) apply to everything that floats, stands or is found. Fro
    muted plastics (a grey bin, an olive case) are plain object colours.
 6. **Footprints and origins stay put.** A rebuilt node keeps its name, origin, rough size, waterline outline and any
    `__a` / `__b` tint parts, so gameplay, collisions and item colours are unchanged.
+
+## 13. Settlements: one signature each (Phase 3, Batch 4, Nov 2026)
+
+From the settlement signatures (`docs/reforged/phase3/README.md`, `src/world/settlements.ts`):
+
+1. **One signature per port, named by its silhouette.** Fill the port with black from the usual approach: you should
+   still know which it is. Driftholm is a tall thin mast over a low town, Rooftop Hollow a block wearing a canopy of
+   discs, Rig Helios a platform with a thick arm of boxes climbing to a flame.
+2. **40 px is the floor, not the goal.** A signature that only just clears 40 px at first sighting is visible, not
+   recognisable. Size it for the approach, and check it there (`scripts/batch4-shots.mjs`).
+3. **Put the mass where the approach looks.** A signature hidden behind its host structure from the usual bearing
+   does not count. Check the bearing players actually arrive on, and move the weight to the part that clears.
+4. **Show the second job, not the first.** A repurposed object must not still look like its old use. Dishes are
+   face-up basins with a downpipe from the centre, trays stacked on a pole, a parasol hung upside down: never a dish on
+   a mount pointed at the sky.
+5. **Inhabited, not purpose-built.** People move into infrastructure and work around its structure: stairs laid on a
+   truss, stalls slung on chains where they fit, a crane basket as a shop. No market furniture the old world never
+   made, and the host's load path stays readable.
+6. **Light the job.** At night each light is somewhere work happens: a counter, a bench, a ladder head, the water where
+   boats tie up. Caged work lamps and a floodlight, not strings of bulbs for show (the Signal Stack's bunting is the
+   one festive exception, and it is Driftholm's).
+7. **Free to draw.** A signature merges into its settlement's existing batch (no new draw calls) within the kit budget
+   (≤ 3,000 lit and ≤ 1,100 glowing triangles), above the waterline so docks and colliders are untouched.

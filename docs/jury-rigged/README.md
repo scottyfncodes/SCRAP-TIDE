@@ -2,7 +2,9 @@
 
 > **Graduated (Phase 3, Batch 2, `docs/reforged/phase3/`).** The captain, the raiders, the Jawboats and the Toll are
 > the normal game, with guardrail trims (no spiked bolts, shoulder blade, back exhausts, jaw teeth or barrier teeth).
-> `?look=jury` now adds only the Signal Stack and the pier props (Batch 4). This file is the proof of concept's record.
+> The Signal Stack and the pier props followed in Batch 4, unchanged and where they were approved, and **`?look=jury` is
+> retired**: the parameter is ignored. The measurement hooks the scripts below read are on **`?dev=measure`** visits
+> (`src/state/dev.ts`), still a sandbox. This file is the proof of concept's record.
 
 *The apocalypse is real. The absurdity is how humanity adapted.*
 

@@ -59,7 +59,7 @@ export const SEA_PITCH = 0.15;
 /** How far from a beach she can lie and still land a shore party: GO ASHORE is offered inside this (it was 30). */
 export const SHORE_REACH = 60;
 import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, SQUALL_WARN, type TripPhase } from './trip';
-import { LOOK, jury } from '../state/look';
+import { DEV, measuring } from '../state/dev';
 import { TOLL, jawboat } from '../world/jury';
 import { guardFrame } from '../core/crashGuard';
 
@@ -92,7 +92,7 @@ const _shade = new THREE.Color();
 const APPLE_TOUCH = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 export class Game implements GameAPI {
-  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), look: LOOK });
+  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV });
   ui: UI;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -250,8 +250,8 @@ export class Game implements GameAPI {
     await this.progress(0.62, 'Drowning the cities…');
     this.drowned = new DrownedWorld(this.scene);
     this.ocean.hazardLines(this.drowned.hazards.list, this.scene);
-    // measurement hooks for docs/jury-rigged (scripts/jury-shots.mjs, scripts/jury-measure.mjs): look visits only
-    if (jury()) (window as unknown as { __jury: unknown }).__jury = { THREE, assets: { characterModel, model, gltfOf }, grade: gradeUniforms, jury: { jawboat } };
+    // measurement hooks (scripts/jury-shots.mjs, jury-measure.mjs, jury-profile.mjs): `?dev=measure` visits only
+    if (measuring()) (window as unknown as { __probe: unknown }).__probe = { THREE, assets: { characterModel, model, gltfOf }, grade: gradeUniforms, jury: { jawboat } };
     // the Rustfang Toll's two drum rafts are solid (src/world/jury.ts tollGate, rafts at local x = ±6)
     for (const sx of [-1, 1]) this.drowned.addSolidCircle(TOLL.x + sx * 6 * Math.cos(TOLL.ry), TOLL.z - sx * 6 * Math.sin(TOLL.ry), 2.4);
     await this.progress(0.74, 'Brewing storms…');

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LIGHT_RAMP, LIGHT_RAMP_FILTER, WEAR, PLASTIC } from './style';
-import { jury } from '../state/look';
+import { measuring } from '../state/dev';
 
 let gradient: THREE.DataTexture | null = null;
 export function toonGradient() {
@@ -129,9 +129,9 @@ const weatherFrag = (ext: boolean) => /* glsl */ `
  */
 export function weather<M extends THREE.Material>(m: M, amount = 1, sway = false, accent = false): M {
   const u = { value: amount };
-  // the Jury-Rigged extension compiles only into accent materials, and into everything on a look visit (the
-  // measurement mask has to black out untagged surfaces): the default look's shaders are exactly the default's
-  const ext = accent || jury();
+  // the Jury-Rigged extension compiles only into accent materials, and into everything on a `?dev=measure` visit (the
+  // measurement mask has to black out untagged surfaces): normal play's shaders are exactly the default's
+  const ext = accent || measuring();
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWeather = u;
     shader.uniforms.uLightTint = gradeUniforms.uLightTint;
