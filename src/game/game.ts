@@ -30,6 +30,7 @@ import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, c
 import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
 import { item, RARITY_ORDER, LIVING_GREEN, isLiving } from '../data/items';
 import { UPGRADE_MAP, VESSELS, COSMETIC_MAP, type VesselId } from '../data/ship';
+import { steerStep, STEER_SPIN_UP } from './steering';
 import { RECIPE_MAP } from '../data/crafting';
 import { CREW_MAP, ROLE_INFO, type CrewRole } from '../data/crew';
 import { pickLine, type LineTrigger } from '../data/characters';
@@ -143,7 +144,7 @@ export class Game implements GameAPI {
 
   ship!: ShipParts;
   shipRoot = new THREE.Group();
-  boat = { x: 0, z: 0, heading: 0, speed: 0, anchored: false, docked: true, dockedAt: 'driftholm', anchorDepth: 0, busy: false };
+  boat = { x: 0, z: 0, heading: 0, speed: 0, yawRate: 0, anchored: false, docked: true, dockedAt: 'driftholm', anchorDepth: 0, busy: false };
   captain = new Captain();
   mode: Mode = 'sail';
   foot = { x: 0, z: 0, heading: 0, landX: 0, landZ: 0, island: ISLANDS[0] as IslandDef, speed: 0, vel: 0 };
@@ -354,7 +355,7 @@ export class Game implements GameAPI {
     const pv = pagePreviewVehicle();
     if (pv && this.store.sandbox) {
       setTimeout(() => {
-        Object.assign(this.boat, { x: 40, z: 112, heading: 0.6, speed: 0, docked: false, anchored: false });
+        Object.assign(this.boat, { x: 40, z: 112, heading: 0.6, speed: 0, yawRate: 0, docked: false, anchored: false });
         if (this.store.data.quest !== 'free') this.store.data.quest = 'free';
         this.tripStart();
         setTimeout(() => (pv === 'runner' ? this.vehicles.launchRunner() : this.vehicles.goUp()), 600);
@@ -512,6 +513,7 @@ export class Game implements GameAPI {
     this.boat.x = s.x;
     this.boat.z = s.z;
     this.boat.heading = s.heading;
+    this.boat.yawRate = 0;
     this.boat.anchored = s.anchored;
     this.boat.docked = s.docked;
     this.boat.dockedAt = s.dockedAt || 'driftholm';
@@ -534,6 +536,7 @@ export class Game implements GameAPI {
     this.boat.z = WORLD.spawn.z;
     this.boat.heading = WORLD.spawn.heading;
     this.boat.speed = 0;
+    this.boat.yawRate = 0;
     this.boat.anchored = false;
     this.boat.docked = true;
     this.boat.dockedAt = 'driftholm';
@@ -2913,8 +2916,11 @@ export class Game implements GameAPI {
     if (b.docked && b.dockedAt === 'driftholm') this.dockPose();
     if (b.docked || b.busy) throttle = 0;
     const diff = angleDiff(b.heading, target);
+    // her turn rate: slower at low speed, as before; the helm then pulls toward the wheel's heading and the turn builds
+    // up and eases off with her weight (src/game/steering.ts)
     const turnRate = st.turn * (0.45 + 0.55 * Math.min(1, b.speed / (Math.max(st.speed, st.engine) * 0.5)));
-    b.heading += clamp(diff, -turnRate * dt, turnRate * dt);
+    b.yawRate = steerStep(b.yawRate, diff, turnRate, STEER_SPIN_UP[this.store.data.vessel] ?? 0.2, dt);
+    b.heading += b.yawRate * dt;
     const eff = this.windEff(b.heading);
     const gust = 1 + this.atmo.storm * 0.25;
     let targetSpeed = throttle * st.speed * eff * gust * (Math.abs(diff) > 1.4 ? 0.55 : 1);
