@@ -79,9 +79,8 @@ board("b2_barge_helm.jpg", "At the helm: a ship's wheel before, the tug's aft co
 
 board("b2_fleet.jpg", "One fleet: the Patchwork Skiff, the Scrap Trimaran and the Salt Barge (iPhone 13, noon, same cameras)",
       "A pickup on a tank under a billboard; a school bus on a pontoon under a pylon sign; a bunker barge under a tug's house and motorway signs.",
-      [(f"{n} · {w}", [(c, shot(folder, ship, f, c, b)) for c, b in cams[:2]], ship == "brig")
-       for f, w in (("bare", "as found"), ("full", "fully fitted"))
-       for n, folder, ship in (("SKIFF", SKIFF, "skiff"), ("TRIMARAN", TRI, "trimaran"), ("BARGE", AFTER, "brig"))])
+      [(f"{w}, {c}", [(n, shot(folder, ship, f, c, b)) for n, folder, ship in (("skiff", SKIFF, "skiff"), ("Trimaran", TRI, "trimaran"), ("Salt Barge", AFTER, "brig"))], False)
+       for f, w in (("bare", "As found"), ("full", "Fully fitted")) for c, b in cams[:2]])
 
 
 def iso(folder, ship, fit, view):

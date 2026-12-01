@@ -59,7 +59,7 @@ node scripts/source-integrity.mjs update creative/3d-reforged/barge/source/tb_sa
 
 | | |
 |---|---|
-| Triangles | 15,506 with every node; see `docs/reforged/reopened/batch2/README.md` for her cost in game against the code-built Brig |
+| Triangles | 10,366 as found with her wheel and rudder; 15,506 with every node. See `docs/reforged/reopened/batch2/README.md` for her cost in game against the code-built Brig |
 | Validation | MeshCraft 13 pass, 1 warn, 0 fail. The warning is its generic triangle budget (8,000), which fits a single prop, not a vessel carrying nineteen fittings. The engine check (three.js) passes on all 101 meshes, with vertex colours everywhere |
 | Delivered | 315 KB (budget 400 KB) |
 

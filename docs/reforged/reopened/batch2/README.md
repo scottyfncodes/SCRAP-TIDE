@@ -88,13 +88,41 @@ See `creative/3d-reforged/barge/README.md` for the node list. The ones that chan
 | Handling, stats, prices, progression, ids, save format | `VESSELS` and `UPGRADES` untouched apart from her name and description; the id stays `brig`; no save change | `tests/barge.test.ts`, `tests/brig.test.ts`, `tests/compat.test.ts` |
 | Collisions | her waterline footprint is the Brig's (half-beam 2.15 × 0.82); her slab sides stay within 8 cm of it | `tests/barge.test.ts` |
 | Vehicles | the runner and the balloon hang at exactly the old spots, now from her own davits | `tests/barge.test.ts` |
-| The other three vessels | the reforged spec now takes either a skin or gantries; the skiff's and the Trimaran's numbers are unchanged | DIFFS |
+| The other three vessels | the reforged spec now takes either a skin or gantries; the skiff's and the Trimaran's numbers are unchanged | **mesh-for-mesh identical to `main`** (`scripts/batch5-boatdiff.mjs`): skiff as found (7 meshes), with every upgrade (94), the same in Harbor Crimson (94); Trimaran as found (7) and with every upgrade (94); Ironwake with every upgrade (92): 0 differences |
 | Fallback | if her file fails to load, the code-built Brig stands in, as it always did | `if (brig && !rf)` in `src/ship/shipModel.ts` |
 | Downloads | her file loads lazily, only for a save that sails her | `VESSEL_MODEL_FILES` |
 
 ## 6. Cost
 
-COST
+Headless Chromium on SwiftShader (software GL), iPhone 13 portrait, matched frames: same spot, heading, camera and
+time in both builds (`scripts/reforged-shots.mjs`, `AT=-40,120,1.2`). Software GL's frame times are relative only.
+
+| Frame | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| As found, chase | 68 → **64** | 434,738 → 439,918 |
+| As found, quarter | 106 → **101** | 555,209 → 560,115 |
+| As found, side | 103 → **99** | 515,782 → 520,962 |
+| As found, widest camera | 97 → **94** | 511,832 → 517,286 |
+| As found, helm | 66 → **62** | 506,316 → 511,496 |
+| Six upgrades, chase | 70 → **70** | 438,294 → 442,354 |
+| Six upgrades, quarter | 109 → **109** | 558,667 → 562,727 |
+| Six upgrades, side | 105 → **105** | 519,338 → 523,398 |
+| Six upgrades, widest camera | 103 → **103** | 516,112 → 520,172 |
+| Six upgrades, helm | 69 → **68** | 510,146 → 513,932 |
+| Fully fitted, chase | 73 → **75** | 447,836 → 449,360 |
+| Fully fitted, quarter | 112 → **114** | 568,209 → 569,733 |
+| Fully fitted, side | 108 → **109** | 528,880 → 530,130 |
+| Fully fitted, widest camera | 107 → **109** | 525,928 → 527,452 |
+| Fully fitted, helm | 72 → **74** | 519,688 → 521,212 |
+
+- **Draw calls: 4 fewer to 2 more.** As found she is cheaper: her hull, house and fittings are one batched mesh. Fully
+  fitted she has up to two more, because each gantry's sign face, its lamps' glow and its skin are objects of their own
+  (they turn with the trim).
+- **Triangles: 1,200 to 5,500 more per frame, at most 1.1% of the frame.** The code-built Brig was very cheap: 5,826
+  triangles of her own as found, 18,924 fully fitted (in the running game, `scripts/vessel-probe.mjs`). The barge's
+  file is 15,506 triangles with every node, 10,366 as found with her wheel and rudder (her tests hold her under 11,000 and 17,000).
+- **Download:** 315 KB, fetched only by a save that sails her (budget 400 KB per model).
+- **Not measured:** frame rate, GPU time and memory on a real iPhone.
 
 ## 7. Words
 
@@ -104,7 +132,15 @@ progression sim matches the new goal text.
 
 ## 8. For your review: what I still consider weakest
 
-WEAKEST
+- **From dead astern the fore gantry hides behind the main one.** The chase camera sees the green sign and the main
+  skin; the blue sign shows as soon as she trims off the wind, and from every other camera.
+- **From the bow, the signs show their backs:** bare aluminium with its stiffeners, which is what a motorway sign's
+  back is. The faces were turned aft on purpose, to the camera players use most.
+- **Her cost per boat is higher than the code-built Brig's** (above), though each frame stays within 1.1% and her draw
+  calls go down as found.
+- **The turning wheel was checked in code and by the hand's measured distance from the rim, not on camera:** the
+  matched captures pin the boat, so she isn't turning in them.
+- **No real-device check yet** for this batch.
 
 ## 9. Captures
 
