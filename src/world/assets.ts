@@ -71,6 +71,9 @@ export const MODEL_FILES = [
   // the reforged Scrap Trimaran (creative/3d-reforged/trimaran, docs/reforged/reopened): a school bus on a pontoon keel
   // with every upgrade in one file; lazy, only when the save sails her. (The older sloop model above stays the stand-in.)
   'tb_scrap_trimaran',
+  // the reforged Salt Barge (creative/3d-reforged/barge): a bunker barge under a tug's house and two motorway sign
+  // gantries, every upgrade in one file; lazy, only when the save sails her (the code-built Brig stands in meanwhile)
+  'tb_salt_barge',
   // the vehicles (loop pass Phase 4, MeshCraft, creative/3d-vehicles): lazy, fetched only when owned or previewed
   'tb_waverunner',
   'tb_balloon',
@@ -85,7 +88,7 @@ export type ModelFile = (typeof MODEL_FILES)[number];
  */
 export const UPGRADE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => f.startsWith('tb_upg_'));
 /** Vessel models that load lazily too: only a save that sails the vessel fetches it. */
-export const VESSEL_MODEL_FILES: readonly string[] = ['tb_ironwake', 'tb_scrap_trimaran'];
+export const VESSEL_MODEL_FILES: readonly string[] = ['tb_ironwake', 'tb_scrap_trimaran', 'tb_salt_barge'];
 /** Vehicle models (the Wave Runner, the balloon): lazy too, only for a save that owns them (or a ?vehicle= preview). */
 export const VEHICLE_MODEL_FILES: readonly string[] = ['tb_waverunner', 'tb_balloon'];
 /** The reforged gear kit: lazy like the upgrade models (ship/shipModel.ts gearFiles says who needs it). */

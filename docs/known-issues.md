@@ -13,8 +13,10 @@ left as it is on purpose, and none widens Phase 3's scope.
   only measured in software GL. No device result for any of the four batches is recorded in the repository, so all
   four stay **unverified** until one is. Software-GL measurements (draw calls, triangles, shader programs, heap) are
   in each batch's section of the build log; they are not frame rates.
-- **The Salt Brig's steering hand sits about 8 cm off the wheel rim** (both the old and the new captain). Fixing it
-  means moving the Brig's helm numbers, which the vessel freeze rules out. Left untouched by decision.
+- ~~**The Salt Brig's steering hand sits about 8 cm off the wheel rim**~~ **Fixed** in Reforged, reopened, Batch 2: the
+  Salt Barge's captain stands to the tug's wheel at the Ironwake's reach, and the hand measures 0.000 m off the rim in
+  the running game (it was 0.076 m; `scripts/vessel-probe.mjs`). The code-built Brig, now only a stand-in while her file
+  loads, keeps its old numbers.
 - **At first sighting (320 m) no settlement signature is 40 px tall** (24 to 31 px, the Signal Stack included); each
   clears 40 px from about 180 to 220 m on the approach. Accepted as the long-distance expectation; the signatures are
   not to be enlarged for it.

@@ -1,4 +1,5 @@
-// The Salt Brig: the missing rung of the hull ladder (design bible PR 2.5).
+// The Salt Barge (id 'brig'; the Salt Brig until Reforged, reopened, Batch 2): the missing rung of the hull ladder
+// (design bible PR 2.5).
 import { beforeEach, describe, expect, it } from 'vitest';
 import { VESSELS } from '../src/data/ship';
 import { GOALS } from '../src/data/progress';
@@ -11,7 +12,7 @@ const mem = new Map<string, string>();
 (globalThis as any).window = globalThis;
 const { Store } = await import('../src/state/store');
 
-describe('the Salt Brig', () => {
+describe('the Salt Barge', () => {
   beforeEach(() => mem.clear());
   it('sits between the Trimaran and the Ironwake, and smooths the price steps to 2× or less', () => {
     const [t, b, i] = [VESSELS.sloop, VESSELS.brig, VESSELS.ironwake];

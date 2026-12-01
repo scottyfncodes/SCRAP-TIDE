@@ -20,7 +20,7 @@ const call = async (fn, arg) => {
   return r;
 };
 
-const STEPS = { sloop: /Trimaran/, brig: /Salt Brig/, ironwake: /Ironwake/ };
+const STEPS = { sloop: /Trimaran/, brig: /Salt Barge/, ironwake: /Ironwake/ };
 const campaign = [];
 for (const seed of SEEDS) {
   const r = await call('campaign', { seed, hits: 2 });

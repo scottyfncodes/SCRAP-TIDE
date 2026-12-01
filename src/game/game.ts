@@ -19,7 +19,7 @@ import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../worl
 import { swayUniforms } from '../world/materials';
 import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
-import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE } from '../ship/shipModel';
+import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE } from '../ship/shipModel';
 import { Captain } from '../player/captain';
 import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
@@ -557,12 +557,12 @@ export class Game implements GameAPI {
 
   /**
    * Lazily loaded model files the current boat shows: the reforged Trimaran's file (her upgrades are nodes of it; the
-   * older sloop's upgrade models only if her file failed and the sloop stands in), the Ironwake's own model, and the
-   * gear kit.
+   * older sloop's upgrade models only if her file failed and the sloop stands in), the reforged barge's, the Ironwake's
+   * own model, and the gear kit.
    */
   private upgradeModelsNeeded() {
     const v = this.store.data.vessel, owned = this.store.data.upgrades;
-    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'ironwake' ? ['tb_ironwake'] : [];
+    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'brig' ? [BARGE_FILE] : v === 'ironwake' ? ['tb_ironwake'] : [];
     return [...own, ...gearFiles(v, owned)];
   }
 
@@ -3030,7 +3030,8 @@ export class Game implements GameAPI {
     const sailEase = 1 - Math.exp(-dt * 3.08); // the old 5 %/frame at 60 fps, in time
     // a luffing sail flogs: it swings from side to side round the mast, visible from the stern camera (from #47)
     const flog = this.luff * Math.sin(this.t * 3.4) * 0.32;
-    for (const sail of this.ship.sails) sail.rotation.y = lerp(sail.rotation.y, Math.PI / 2 + swing + flog, sailEase);
+    // (`rest`: a sail that sets athwartships at rest, as the barge's sign gantries do, like a yard)
+    for (const sail of this.ship.sails) sail.rotation.y = lerp(sail.rotation.y, Math.PI / 2 + (sail.userData.rest ?? 0) + swing + flog, sailEase);
     animateShip(this.ship, this.t, b.anchored || b.docked ? 0.15 : clamp(b.speed / st.speed, 0, 1) * eff, this.luff, rel);
 
     // anchor visuals
