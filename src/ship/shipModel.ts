@@ -25,7 +25,7 @@ interface HullSpec {
 const HULLS: Record<VesselId, HullSpec> = {
   dinghy: { L: 4.4, W: 0.92, D: 0.75, sheer: 0.55, bowRise: 0.3, transom: 0.72 },
   sloop: { L: 10, W: 1.9, D: 1.5, sheer: 1.2, bowRise: 0.7, transom: 0.65 },
-  brig: { L: 12, W: 2.15, D: 1.65, sheer: 1.35, bowRise: 0.85, transom: 0.68 }, // the Salt Brig (PR 2.5): code-built
+  brig: { L: 12, W: 2.15, D: 1.65, sheer: 1.35, bowRise: 0.85, transom: 0.68 }, // the Salt Barge's frame (code-built stand-in)
   ironwake: { L: 13, W: 1.15, D: 1.5, sheer: 1.3, bowRise: 0.6, transom: 0.7 }, // per hull; two hulls
 };
 const CAT_OFFSET = 2.7; // Ironwake hull centre offset (x)
@@ -105,7 +105,7 @@ const SKIFF_FILE = 'tb_patchwork_skiff';
  * upgrade, seat and refit stage, baked into her batched mesh as she earns them. The numbers mirror the layout block
  * at the top of the vessel's build script (creative/3d-reforged/<vessel>/build_<vessel>.py); change them together.
  */
-export interface ReforgedSpec {
+interface ReforgedBase {
   file: string;
   body: string;
   /** the rudder node (baked, scaled about `rudderPivot` by the Wide-Blade Rudder) */
@@ -121,6 +121,45 @@ export interface ReforgedSpec {
   mastH: readonly [number, number, number];
   /** the mast is part of her own file (else the scaffold-pole fitting is stretched to height) */
   ownMast: boolean;
+  nodes: Record<string, string>;
+  /** the paint cosmetic's two roles (material names): colour 1, colour 2 */
+  paint: readonly [string, string];
+  /** crew stations: [x, z] on `floor`, or [x, z, y] */
+  crew: readonly (readonly number[])[];
+  /** wire from these points to the masthead (none when her file carries its own stays) */
+  shrouds: readonly (readonly [number, number, number])[];
+  trophies: readonly (readonly [number, number, number])[];
+  anchor: readonly [number, number, number];
+  /** her name, stencilled at [x, y, z] */
+  nameplate: readonly [number, number, number];
+  /** where the bunting from the masthead comes down, port side (mirrored to starboard) */
+  bunting: readonly [number, number, number];
+  /** where it is dressed from, when not the masthead (the barge's: her tug's mast, clear of the sign gantries) */
+  buntingTop?: readonly [number, number, number];
+  /** half-beam of her waterline footprint (collisions, the sea's cut-out) */
+  halfBeam: number;
+  /** the skiff's windscreen header and roll bar */
+  head?: number;
+  /**
+   * a steering wheel of her own, in her file: its node, hub, the lean of its column back from vertical (toward the
+   * driver) and the radius the hands hold; the game turns it about the column. The captain sits at `seat`, or (`stand`)
+   * stands there.
+   */
+  wheel?: { node: string; hub: THREE.Vector3; tilt: number; radius: number; stand?: boolean };
+  seat?: THREE.Vector3;
+  /** guns of the broadside (the Brig's harpoon mounts on both rails): each [x, y, z] on a seat of her own, aimed abeam */
+  broadside?: readonly (readonly [number, number, number])[];
+  /**
+   * a blunt hull's wake points (else the defaults, made for a pointed bow and a narrow transom): `stern`, her aft-most
+   * point at the water (rudder included), behind which the stern foam starts; `bowSpray`, [half-width, z] where spray
+   * leaves her bow, ahead of it rather than beside a slab side
+   */
+  stern?: number;
+  bowSpray?: readonly [number, number];
+}
+
+/** One sign skin pivoting on the mast above the hull: the skiff's billboard, the Trimaran's pylon sign. */
+interface SkinRig {
   /**
    * the sign skin she sails under: its lower edge, and by sail tier its fore edge, aft edge, height and (optionally)
    * its own lower edge
@@ -138,30 +177,34 @@ export interface ReforgedSpec {
   jibTack: readonly [number, number];
   /** the sign the skin was cut from: a wide billboard, or a tall roadside pylon sign */
   skin: 'billboard' | 'pylon';
-  nodes: Record<string, string>;
-  /** the paint cosmetic's two roles (material names): colour 1, colour 2 */
-  paint: readonly [string, string];
-  /** crew stations: [x, z] on `floor`, or [x, z, y] */
-  crew: readonly (readonly number[])[];
-  /** wire from these points to the masthead (none when her file carries its own stays) */
-  shrouds: readonly (readonly [number, number, number])[];
-  trophies: readonly (readonly [number, number, number])[];
-  anchor: readonly [number, number, number];
-  /** her name, stencilled at [x, y, z] */
-  nameplate: readonly [number, number, number];
-  /** where the bunting from the masthead comes down, port side (mirrored to starboard) */
-  bunting: readonly [number, number, number];
-  /** half-beam of her waterline footprint (collisions, the sea's cut-out) */
-  halfBeam: number;
-  /** the skiff's windscreen header and roll bar */
-  head?: number;
-  /**
-   * a steering wheel of her own, in her file: its node, hub, the lean of its column back from vertical (toward the
-   * driver) and the radius the hands hold; the game turns it about the column. The captain sits at `seat`.
-   */
-  wheel?: { node: string; hub: THREE.Vector3; tilt: number; radius: number };
-  seat?: THREE.Vector3;
 }
+
+/**
+ * A motorway "butterfly" sign structure used as a mast (the Salt Barge's): a column on a slew ring (in her file) and,
+ * built here, a truss arm across its head with the motorway sign hung under it and, by sail tier, a billboard skin on a
+ * second arm below. The whole structure turns with the trim; it sits athwartships at rest, faces aft, like a square
+ * sail on its yard.
+ */
+export interface Gantry {
+  /** the column's station, and its head: the top chord of the truss arm */
+  z: number;
+  top: number;
+  /** the arm's half-length and depth */
+  arm: number;
+  depth: number;
+  /** the motorway sign: half-width, height; its face colour and lettering (faded to what survived) */
+  sign: readonly [number, number];
+  face: string;
+  legend: readonly string[];
+  /** by sail tier, the billboard skin under the sign: [half-width, height], or null (none at that tier) */
+  skins: readonly (readonly [number, number] | null)[];
+}
+interface GantryRig {
+  gantries: readonly Gantry[];
+  /** the Cutter Rig's jib: from the head of gantry `from` (its column) down to a tack at [z, y] on the stem */
+  jib: { from: number; tack: readonly [number, number]; foot: number };
+}
+export type ReforgedSpec = ReforgedBase & (SkinRig | GantryRig);
 
 export const REFORGED_SKIFF = {
   file: 'tb_patchwork_skiff',
@@ -251,8 +294,64 @@ export const REFORGED_TRIMARAN = {
   halfBeam: HULLS.sloop.W * 0.82, // the footprint she always had: collisions are unchanged
 } as const satisfies ReforgedSpec;
 export const TRIMARAN_FILE = REFORGED_TRIMARAN.file;
-/** The reforged vessels: their spec (the dinghy's and the sloop's so far). */
-const REFORGED: Partial<Record<VesselId, ReforgedSpec>> = { dinghy: REFORGED_SKIFF, sloop: REFORGED_TRIMARAN };
+
+/**
+ * The reforged Salt Barge (creative/3d-reforged/barge, docs/reforged/reopened): a harbour bunker barge with a scrapped
+ * tug's house landed on her stern deck, under two motorway sign gantries that turn on crane slew rings. In the Brig's
+ * frame at scale 1. The captain stands at the tug's aft control station and steers with its wheel (`barge_wheel`).
+ */
+export const REFORGED_BARGE = {
+  file: 'tb_salt_barge',
+  body: 'tb_salt_barge_mesh',
+  rudder: 'barge_rudder',
+  rudderPivot: new THREE.Vector3(0, 0.4, -6.2),
+  rudderGrow: 1.3,
+  floor: 1.33, // the deck: the Brig's old deck height
+  rail: 2.25, // the stern rail
+  mastZ: 0.8, // the main gantry's column (the Brig's mainmast station)
+  mastBase: 1.33,
+  mastH: [9.42, 9.42, 9.42], // to the flag pole above the main gantry's arm: a sign column does not grow, its signs do
+  ownMast: true,
+  // the gantries (their columns are in her file): the arm's top chord, half-length and depth; the motorway sign under it;
+  // by sail tier the billboard skin under that (the stock rig: a small skin on the main gantry only)
+  gantries: [
+    { z: 0.8, top: 9.92, arm: 2.5, depth: 0.5, sign: [2.2, 2.05], face: '#2f6b4f', legend: ['11', 'DOCKS', 'Port Wharf  ↑'], skins: [[1.5, 1.6], [2.0, 2.3], [2.2, 2.75]] },
+    { z: 3.36, top: 8.38, arm: 2.1, depth: 0.45, sign: [1.8, 1.75], face: '#2f5e8e', legend: ['', 'SOUTH', '← Coast Rd'], skins: [null, [1.6, 2.0], [1.8, 2.3]] },
+  ],
+  jib: { from: 1, tack: [6.0, 2.6], foot: 3.45 }, // from the fore column's head to the stem, clear of the bow gun
+  /** the tug's wheel: hub on its shaft out of the console, upright; the captain stands to it (the Ironwake's reach) */
+  wheel: { node: 'barge_wheel', hub: new THREE.Vector3(0, 2.73, -4.51), tilt: 0, radius: 0.4, stand: true },
+  seat: new THREE.Vector3(0, 1.28, -4.95),
+  nodes: {
+    engine_outboard: 'up_engine_outboard', engine_twin: 'up_engine_twin', hull_copper: 'up_hull_copper', hull_armor: 'up_hull_armor',
+    cargo_crate: 'up_cargo_crate', cargo_net: 'up_cargo_net', tank_drums: 'up_tank_drums', compass_brass: 'up_compass',
+    cabin_container: 'up_cabin', solar_array: 'up_solar', deck_lights: 'up_lights', fishing_rig: 'up_fishing',
+    radar_mast: 'mount_radar', deck_turbine: 'mount_turbine', salvage_crane: 'mount_crane', harpoon_turret: 'mount_harpoon',
+    // the vehicles hang where they always did (src/game/vehicles.ts), from davits of her own
+    wr_runner: 'mount_runner', bl_balloon: 'mount_balloon',
+  } as Record<string, string>,
+  /** paint cosmetic: colour 1 repaints her black sides, colour 2 the tug's orange band and trim */
+  paint: ['GC_Steel_30353a_m3', 'GC_Steel_d9733a_m3'],
+  // three berths: beside the helm, amidships between the domes, on the foredeck; the cabin refit's two more on the
+  // side decks by the tug's house
+  crew: [[1.0, -4.9], [-0.35, 2.0], [0.3, 4.25], [1.6, -1.65], [-1.6, -3.3]],
+  shrouds: [], // sign columns stand on their own
+  // the wheelhouse roof, the windlass on the foredeck (under the jib's sweep), the port stern bitts
+  trophies: [[-0.6, 4.23, -2.2], [0, 1.86, 4.85], [1.35, 1.735, -5.5]],
+  anchor: [1.96, 0.85, 5.1], // hung at the port bow's hawse
+  nameplate: [0, 1.85, -5.92], // a name board lashed to the stern rail
+  bunting: [1.75, 1.33, -5.9],
+  buntingTop: [0, 6.2, -2.45], // the tug's mast: a dressing line clear of the gantries
+  halfBeam: HULLS.brig.W * 0.82, // the footprint she always had: collisions are unchanged
+  broadside: [[1.62, 1.92, 0.6], [-1.62, 1.92, 0.6]],
+  // a barge's wake: the stern foam starts behind her sign-blade rudder (to z -7.44 with the Wide-Blade Rudder), and the
+  // bow spray leaves her blunt bow ahead of the headlog, not beside her slab sides
+  stern: -7.45,
+  bowSpray: [1.1, 6.9],
+} as const satisfies ReforgedSpec;
+export const BARGE_FILE = REFORGED_BARGE.file;
+/** The reforged vessels: their spec (the dinghy's, the sloop's and the brig's so far). */
+const REFORGED: Partial<Record<VesselId, ReforgedSpec>> = { dinghy: REFORGED_SKIFF, sloop: REFORGED_TRIMARAN, brig: REFORGED_BARGE };
 
 // The Ironwake Expedition Cat (public/models/tb_ironwake.glb, MeshCraft, creative/3d-ironwake): both hulls lofted from
 // HULLS.ironwake and offset by CAT_OFFSET, so it shares this file's frame at scale 1 and the waterline the buoyancy and
@@ -305,6 +404,14 @@ const GEAR_SEATS: Partial<Record<VesselId, Record<string, GearSeat>>> = {
     harpoon_turret: { at: [0, 2.05, 3.55], s: 1.35 },
     deck_turbine: { at: [0.78, 3.24, -1.95], s: 1.35 },
     radar_mast: { at: [1.12, 1.4, -4.65], s: 1.35 },
+  },
+  // the reforged barge: the crane on her own hose crane's pedestal, jib out over the starboard side; the harpoon on a
+  // pedestal behind the bow plate; the turbine on a pole at the starboard quarter; the radar on the tug house's roof
+  brig: {
+    salvage_crane: { at: [-1.45, 1.875, -1.4], ry: -Math.PI / 2, s: 1.5 },
+    harpoon_turret: { at: [0, 1.92, 5.5], s: 1.4 },
+    deck_turbine: { at: [-1.55, 2.75, -4.85], s: 1.5 },
+    radar_mast: { at: [0.95, 3.09, -3.65], s: 1.4 },
   },
 };
 /**
@@ -613,6 +720,163 @@ function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin
   });
 }
 
+/**
+ * A motorway sign's face (the barge's gantries): its colour, a white border, the lettering it carried (an exit number
+ * tab, a destination in capitals, another in mixed case with its arrow), sun-bleached, peeled in places and streaked by
+ * the rain off its hangers. Drawn at 512 x 256; the sign is a little over twice as wide as it is tall.
+ */
+function motorwaySignTexture(face: string, legend: readonly string[], seed: number) {
+  return canvasTex(512, 256, (ctx) => {
+    ctx.fillStyle = face;
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = 'rgba(236,231,218,0.92)';
+    ctx.lineWidth = 9;
+    ctx.strokeRect(14, 14, 484, 228);
+    const [tab, big, small] = legend;
+    ctx.fillStyle = 'rgba(236,231,218,0.88)';
+    if (tab) {
+      ctx.fillRect(30, 30, 64, 46);
+      ctx.fillStyle = face;
+      ctx.font = '900 38px "Saira Stencil One", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tab, 62, 68);
+      ctx.fillStyle = 'rgba(236,231,218,0.88)';
+    }
+    ctx.textAlign = 'left';
+    ctx.font = '900 76px "Saira Stencil One", Impact, sans-serif';
+    ctx.fillText(big, tab ? 118 : 44, 118, 430);
+    ctx.font = '700 52px "Barlow", "Saira", sans-serif';
+    ctx.fillText(small, 44, 200, 440);
+    // peeled reflective sheeting: the face colour gone to bare aluminium in patches
+    let r = seed * 9301 + 49297;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = `rgba(168,174,171,${0.55 + rnd() * 0.3})`;
+      const x = 40 + rnd() * 420, y = 30 + rnd() * 190;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 10 + rnd() * 26, 6 + rnd() * 14, rnd() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    grimeCloth(ctx, 512, 256, seed);
+  });
+}
+
+/**
+ * The reforged barge's rig: on each motorway sign gantry a truss arm across the column's head, the motorway sign hung
+ * under it and (by sail tier) a billboard skin under that, in a second arm. Each gantry is one rigid assembly that the
+ * game turns about its column with the trim (`userData.rest`: athwartships at rest, facing aft, like a yard), plus its
+ * skin as a sail of its own (the same turn about the same column, and a little billow). The Cutter Rig adds a jib from
+ * the fore column's head to the stem. Returned in the order the game trims them; all are rooted on their column's axis.
+ */
+function gantryRig(rf: ReforgedBase & GantryRig, sailId: string, sailTier: number, lit: boolean): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  const tier = Math.min(2, sailTier);
+  const AFT = -0.4; // the panels hang this far aft of the column, clear of it as the skins fill
+  const skinMat = weather(new THREE.MeshToonMaterial({ map: sailTexture(sailId, tier === 0, tier, 'billboard'), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }), 0.7);
+  const pipe = (a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, n = 6) => {
+    const d = b.clone().sub(a);
+    const g = new THREE.CylinderGeometry(r, r, d.length(), n);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    const m = a.clone().add(b).multiplyScalar(0.5);
+    return paint(g.translate(m.x, m.y, m.z), color);
+  };
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const GALV = '#a3aaa6', GALV_DK = '#7e8682', ALU = '#a8aeab', IRON = '#4a4f57', ROPE = '#c9a46b';
+  rf.gantries.forEach((g, gi) => {
+    const solid: THREE.BufferGeometry[] = [];
+    const glow: THREE.BufferGeometry[] = [];
+    const yHi = g.top, yLo = g.top - g.depth, zA = AFT * 0.5;
+    // the truss arm: two chords, a zig-zag web, end posts, and the head clamp round the column
+    for (const y of [yHi, yLo]) solid.push(pipe(V(-g.arm, y, zA), V(g.arm, y, zA), 0.045, GALV));
+    const bays = 10;
+    for (let k = 0; k < bays; k++) {
+      const x0 = -g.arm + (2 * g.arm * k) / bays, x1 = -g.arm + (2 * g.arm * (k + 1)) / bays;
+      solid.push(pipe(V(x0, k % 2 ? yHi : yLo, zA), V(x1, k % 2 ? yLo : yHi, zA), 0.026, GALV, 5));
+    }
+    for (const x of [-g.arm, g.arm]) solid.push(pipe(V(x, yLo, zA), V(x, yHi, zA), 0.035, GALV, 5));
+    solid.push(paint(xf(new THREE.CylinderGeometry(0.23, 0.23, g.depth + 0.12, 10), 0, (yHi + yLo) / 2, 0), GALV_DK));
+    solid.push(paint(xf(new THREE.BoxGeometry(0.5, g.depth, 0.06), 0, (yHi + yLo) / 2, zA * 0.6), IRON));
+    // the sign, hung from the lower chord on four flat-bar hangers
+    const [sw, sh] = g.sign;
+    const sTop = yLo - 0.08, sBot = sTop - sh;
+    for (const f of [-0.75, -0.25, 0.25, 0.75]) solid.push(paint(xf(new THREE.BoxGeometry(0.06, 0.16, 0.025), f * sw, yLo - 0.04, (zA + AFT) / 2, -0.6, 0, 0), IRON));
+    // its back: bare aluminium in a channel frame, three Z-bar stiffeners
+    solid.push(paint(xf(new THREE.BoxGeometry(2 * sw, sh, 0.035), 0, (sTop + sBot) / 2, AFT), ALU));
+    for (const t of [0.2, 0.5, 0.8]) solid.push(paint(xf(new THREE.BoxGeometry(2 * sw - 0.1, 0.06, 0.05), 0, sBot + sh * t, AFT + 0.04), GALV_DK));
+    for (const x of [-sw + 0.02, sw - 0.02]) solid.push(paint(xf(new THREE.BoxGeometry(0.04, sh, 0.06), x, (sTop + sBot) / 2, AFT + 0.01), GALV_DK));
+    // the lamps that lit it at night, on brackets off its lower edge (lit again with Deck Lights)
+    for (const f of [-0.55, 0, 0.55]) {
+      solid.push(pipe(V(f * sw, sBot + 0.02, AFT - 0.03), V(f * sw, sBot - 0.1, AFT - 0.42), 0.02, IRON, 4));
+      solid.push(paint(xf(new THREE.BoxGeometry(0.26, 0.08, 0.16), f * sw, sBot - 0.13, AFT - 0.47, 0.5, 0, 0), '#3a3f45'));
+      if (lit) glow.push(paint(xf(new THREE.BoxGeometry(0.22, 0.02, 0.12), f * sw, sBot - 0.1, AFT - 0.49, 0.5, 0, 0), '#ffc46b'));
+    }
+    // the billboard skin under it, by tier: lashed to a conduit boom at the stock tier, framed in tube from the Canvas Mainsail
+    const skin = g.skins[tier];
+    if (skin) {
+      const [kw, kh] = skin;
+      const kTop = sBot - 0.23, kBot = kTop - kh;
+      solid.push(pipe(V(-kw - 0.14, kTop, AFT), V(kw + 0.14, kTop, AFT), 0.04, GALV)); // the second arm
+      for (const x of [-0.6 * kw, 0.6 * kw]) solid.push(pipe(V(x, sBot, AFT), V(x, kTop, AFT), 0.025, IRON, 5));
+      if (tier === 0) {
+        solid.push(pipe(V(-kw - 0.06, kBot, AFT), V(kw + 0.12, kBot, AFT), 0.026, '#9aa3a0')); // a conduit boom at the foot
+        for (let k = 0; k <= 6; k++) for (const y of [kTop - 0.05, kBot + 0.04]) solid.push(paint(xf(new THREE.TorusGeometry(0.035, 0.008, 3, 6), -kw + (2 * kw * k) / 6, y, AFT), ROPE));
+      } else {
+        solid.push(pipe(V(-kw - 0.06, kBot, AFT), V(kw + 0.06, kBot, AFT), 0.032, '#9aa3a0'));
+        for (const x of [-kw, kw]) solid.push(pipe(V(x, kBot, AFT), V(x, kTop, AFT), 0.026, x < 0 ? '#a24b21' : GALV));
+      }
+      // braces from the skin's foot corners in to the column, where they are made off: the whole structure turns as one
+      for (const x of [-kw, kw]) solid.push(pipe(V(x, kBot + 0.02, AFT), V(Math.sign(x) * 0.2, kBot - 1.0, -0.05), 0.011, ROPE, 4));
+      const shape = new THREE.Shape();
+      shape.moveTo(-kw, kBot);
+      shape.lineTo(kw, kBot);
+      shape.lineTo(kw, kTop);
+      shape.lineTo(-kw, kTop);
+      shape.closePath();
+      const sg = new THREE.ShapeGeometry(shape, 1);
+      planeUVs(sg);
+      subdivideForBillow(sg);
+      const base = sg.userData.base as Float32Array;
+      for (let i = 2; i < base.length; i += 3) base[i] = AFT + 0.02;
+      (sg.attributes.position as THREE.BufferAttribute).copyArray(base);
+      sg.userData.billow = -0.22; // vinyl stretched in a frame: it fills (aft, away from the column), but not like cloth
+      const sk = new THREE.Mesh(sg, skinMat);
+      sk.position.set(0, 0, g.z);
+      sk.userData.rest = -Math.PI / 2;
+      sk.castShadow = true;
+      out.push(sk);
+    }
+    const asm = new THREE.Mesh(merge(solid), vcMat({ side: THREE.DoubleSide }));
+    asm.position.set(0, 0, g.z);
+    asm.userData.rest = -Math.PI / 2;
+    asm.castShadow = true;
+    // the face, toward the helm: a textured plate just aft of the back
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2 * sw, sh), toonMat('#ffffff', { map: motorwaySignTexture(g.face, g.legend, 7 + gi * 13) }, 0.55));
+    face.rotation.y = Math.PI;
+    face.position.set(0, (sTop + sBot) / 2, AFT - 0.02);
+    asm.add(face);
+    if (glow.length) asm.add(new THREE.Mesh(merge(glow), glowMat()));
+    out.push(asm);
+  });
+  if (tier >= 2) {
+    // the Cutter Rig's jib: a tarp from the fore column's head down to the stem, its foot made off on the column
+    const g = rf.gantries[rf.jib.from];
+    const head = g.top - g.depth - 0.12, ahead = rf.jib.tack[0] - g.z;
+    const js = new THREE.Shape();
+    js.moveTo(-0.2, rf.jib.foot);
+    js.lineTo(-ahead, rf.jib.tack[1]);
+    js.lineTo(-0.2, head);
+    js.closePath();
+    const jg = new THREE.ShapeGeometry(js, 1);
+    planeUVs(jg);
+    subdivideForBillow(jg);
+    const jib = new THREE.Mesh(jg, skinMat);
+    jib.position.set(0, 0, g.z);
+    jib.castShadow = true;
+    out.push(jib);
+  }
+  return out;
+}
+
 /** Years of salt, sun and diesel smoke on canvas: mildew blotches, water stains, rust drips from the grommets and grimy edges. */
 export function grimeCloth(ctx: CanvasRenderingContext2D, w: number, h: number, seed = 1) {
   let r = seed * 9301 + 49297;
@@ -806,6 +1070,8 @@ export interface ShipParts {
    */
   wheel: THREE.Object3D | null;
   wake: THREE.Vector3; // stern point
+  /** where bow spray leaves a blunt bow: [half-width, z] (null: the default, for a pointed bow) */
+  bowSpray: readonly [number, number] | null;
   length: number;
   beam: number;
   /** the hull's footprint at the waterline (half-length, half-beam of one hull, twin-hull centre offset) */
@@ -846,6 +1112,8 @@ export function buildShip(store: Store): ShipParts {
   // sloop model stands in, as it always did
   const trimaran = vessel === 'sloop' ? sceneModel(TRIMARAN_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
   const glb = vessel === 'sloop' && !trimaran?.getObjectByName('stage_worked') ? sloopModel() : null;
+  // the reforged Salt Barge once her file has loaded; until then (or if it fails) the code-built Brig stands in
+  const barge = vessel === 'brig' ? sceneModel(BARGE_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
   // how far the model's deck sits from the procedural one, so deck-mounted parts and the captain stand on it
   const lift = glb ? glb.deckY - (h.sheer - 0.05) : 0;
   if (glb) group.add(glb.root);
@@ -853,7 +1121,7 @@ export function buildShip(store: Store): ShipParts {
   // the reforged skiff is baked into the batched hull further down (only what she has earned); an older file is a live scene
   // a reforged vessel: her model (the boat as found plus a node per upgrade, baked below) and her spec; null on a
   // vessel not reforged yet, or while her file is still on its way (an older skiff file is a live scene)
-  const rfModel = [skiff, trimaran].find((m) => m?.getObjectByName('stage_worked')) ?? null;
+  const rfModel = [skiff, trimaran, barge].find((m) => m?.getObjectByName('stage_worked')) ?? null;
   const rf = rfModel ? REFORGED[vessel] ?? null : null;
   if (skiff && !rf) group.add(skiff);
   // outrigger floats: the MeshCraft model when it loaded, else the kit floats placed further down
@@ -1059,7 +1327,7 @@ export function buildShip(store: Store): ShipParts {
     mastH = rf ? rf.mastH[Math.min(2, sailTier)] : (sailTier >= 2 ? 10.5 : sailTier >= 1 ? 9.5 : 8.5) * (cat ? 1.2 : 1);
     mastZ = rf ? rf.mastZ : glb ? SLOOP_MAST_Z : 0.8;
     seat.set(0, deckY + 0.05 + lift, cat ? -4.6 : -3.6);
-    if (rf === REFORGED_TRIMARAN) seat.copy(REFORGED_TRIMARAN.seat); // the bus's driver's seat, aft of the wheel
+    if (rf?.seat) seat.copy(rf.seat); // the bus's driver's seat, aft of its wheel; the tug's aft control station
     // on the model the old seat is inside the cabin; sit at the helm in the cockpit instead
     if (glb) {
       const helm = fitted.rudder_ash ? SLOOP_WHEEL_HELM : SLOOP_HELM;
@@ -1164,9 +1432,10 @@ export function buildShip(store: Store): ShipParts {
       tiller: { hand: 'R', pivot, grip, swing: 0.14 }, restL: at(0.16, 0.52 + low, 0.16), restR: at(-0.2, 0.5 + low, 0.2),
     };
   } else if (rf?.wheel && rf.seat && rfModel) {
-    // The reforged Trimaran: the bus's driver's seat and its big flat wheel, moved aft onto the pontoon deck. Seated,
-    // feet either side of the column, both hands on the rim at ten to two; the wheel turns under them.
-    const w = rf.wheel;
+    // A reforged vessel's own wheel, turned about its column: the Trimaran's bus wheel, moved aft onto the pontoon deck
+    // with the driver's seat (seated, feet either side of the column, hands at ten to two); the barge's tug wheel at
+    // its aft control station (standing to it, hands on the rim at ten to two, the Ironwake's reach).
+    const w: NonNullable<ReforgedSpec['wheel']> = rf.wheel;
     const solid: THREE.BufferGeometry[] = [];
     const lit: THREE.BufferGeometry[] = [];
     bakeModel(rfModel, solid, lit, { only: [w.node] });
@@ -1184,11 +1453,16 @@ export function buildShip(store: Store): ShipParts {
       group.add(holder);
       wheel = mesh;
     }
-    helm = {
-      stance: 'sit', seat, hips: at(0, 0.52, 0.02), yaw: 0, footL: at(0.14, 0, 0.5), footR: at(-0.14, 0, 0.44),
-      wheel: { hub: w.hub, radius: w.radius, left: 1.05, right: -1.05, turn: 0.7, tilt: w.tilt },
-      restL: at(0.2, 0.6, 0.25), restR: at(-0.2, 0.6, 0.25),
-    };
+    helm = w.stand
+      ? {
+          stance: 'stand', seat, hips: at(0, 0.86, 0), yaw: 0, footL: at(0.15, 0.05, 0.05), footR: at(-0.15, 0.05, -0.06),
+          wheel: { hub: w.hub, radius: w.radius, left: 2.25, right: -2.25, turn: 0.45, tilt: w.tilt }, restL: at(0.22, 0.9, 0.05), restR: at(-0.22, 0.9, 0.05),
+        }
+      : {
+          stance: 'sit', seat, hips: at(0, 0.52, 0.02), yaw: 0, footL: at(0.14, 0, 0.5), footR: at(-0.14, 0, 0.44),
+          wheel: { hub: w.hub, radius: w.radius, left: 1.05, right: -1.05, turn: 0.7, tilt: w.tilt },
+          restL: at(0.2, 0.6, 0.25), restR: at(-0.2, 0.6, 0.25),
+        };
   } else if (glb && !fitted.rudder_ash) {
     // Trimaran, tiller: seated on an upturned crate to starboard of it, left hand on the tiller. The model's tiller
     // is lifted out as its own part so it swings; the crate is welded scrap like the rest of her.
@@ -1239,7 +1513,7 @@ export function buildShip(store: Store): ShipParts {
       wheel: { hub: V(1.3, seat.y + 1.45, -5.32), radius: 0.4, left: 2.25, right: -2.25, turn: 0.45 }, restL: at(0.22, 0.9, 0.05), restR: at(-0.22, 0.9, 0.05),
     };
   } else {
-    // code-built decked hulls (the Salt Brig; the stand-ins): standing behind the stern wheel, both hands on it
+    // code-built decked hulls (the stand-ins while a vessel's file loads): standing behind the stern wheel, both hands on it
     const wz = -4.2;
     seat.set(0, seat.y, wz - 0.42);
     helm = {
@@ -1330,7 +1604,7 @@ export function buildShip(store: Store): ShipParts {
   // code-built sails: always without the model; on the model only as the canvas mainsail's fallback
   const brig = vessel === 'brig';
   const codeSail = !brig && !rf && (!glb || (sailTier >= 1 && !fitted.sail_canvas));
-  if (rf) {
+  if (rf && 'sail' in rf) {
     // A reforged rig: not a sail on spars but a sign's skin still in its frame, pivoting on the mast above the hull (a
     // billboard over the skiff's cab, a tall roadside pylon sign over the Trimaran's roof). Tier 0 is a torn corner of
     // it hung from one pole; the Canvas Mainsail is the whole panel in a welded tube frame; the Cutter Rig is a bigger
@@ -1408,8 +1682,10 @@ export function buildShip(store: Store): ShipParts {
       sails.push(jib);
     }
   }
-  if (brig) {
-    // the Salt Brig: two masts of square sails cut from billboards, a course and a topsail on each, with yards.
+  if (rf && 'gantries' in rf) sails.push(...gantryRig(rf, s.equipped.sail, sailTier, store.has('deck_lights')));
+  if (brig && !rf) {
+    // the code-built Brig (the reforged barge's stand-in while her file loads): two masts of square sails cut from
+    // billboards, a course and a topsail on each, with yards.
     // The equipped sail cosmetic paints them; a better sail upgrade means bigger sails.
     const sailMat = weather(new THREE.MeshToonMaterial({ map: sailTexture(s.equipped.sail, false), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }), 0.7);
     const spar = toonMat('#4a3a2a');
@@ -1648,7 +1924,18 @@ export function buildShip(store: Store): ShipParts {
   const crane = store.has('salvage_crane') ? gear('salvage_crane') ?? (rf ? (vessel === 'dinghy' ? kit('salvage_crane', -0.42, SK.floor + 0.15, -0.74, -Math.PI / 2, 0.55) : seatKit('salvage_crane', 'salvage_crane')) : fit('salvage_crane') ?? kit('salvage_crane', -beam * 0.55, dy, h.L * 0.06, -Math.PI / 2)) : null;
   const harpoon = store.has('harpoon_turret') ? gear('harpoon_turret') ?? (rf ? (vessel === 'dinghy' ? kit('harpoon_turret', 0, 1.15, 1.42, 0, 0.56) : seatKit('harpoon_turret', 'harpoon_turret')) : fit('harpoon_turret') ?? kit('harpoon_turret', 0, dy + (vessel === 'sloop' ? 0.25 : 0), h.L * 0.36)) : null;
   // the brig's broadside: a harpoon on each rail as well as the bow
-  if (vessel === 'brig' && store.has('harpoon_turret')) {
+  if (vessel === 'brig' && store.has('harpoon_turret') && rf?.broadside) {
+    // the reforged barge: a gun on each broadside bitt's flange (mount_harpoon), aimed abeam (only the bow gun aims)
+    const hp = part(GEAR_FILE, 'gear_harpoon');
+    const pivot = nodeOrigin(GEAR_FILE, 'gear_harpoon');
+    if (hp && pivot) {
+      for (const [x, y, z] of rf.broadside) {
+        const m4 = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.sign(x) * Math.PI / 2), new THREE.Vector3(1.4, 1.4, 1.4));
+        kitSolid.push(hp.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z)).applyMatrix4(m4));
+        if (hp.glow) kitGlow.push(hp.glow.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z)).applyMatrix4(m4));
+      }
+    }
+  } else if (vessel === 'brig' && store.has('harpoon_turret')) {
     for (const side of [-1, 1]) {
       // the broadside guns: the kit's harpoon on the Brig's bollard seats, fixed abeam (only the bow gun aims)
       const at = new THREE.Vector3(side * beam * 0.82, dy + 0.45 * 1.4, 0.6), ry = side * Math.PI / 2;
@@ -1702,7 +1989,7 @@ export function buildShip(store: Store): ShipParts {
   // upgrade will mount on socket_steering), so it is left off there.
   // the Brig and the Ironwake hang their vehicles from davits at the rail (src/game/vehicles.ts stowSpots), the runner
   // to starboard, the balloon's tank to port, instead of leaving them afloat alongside
-  if (vessel === 'brig' || cat) {
+  if ((vessel === 'brig' || cat) && !rf) {
     if (store.has('wr_runner')) fleetPart('fleet_davits', new THREE.Vector3(-beam * 0.98, dy, -0.4), Math.PI);
     if (store.has('bl_balloon')) fleetPart('fleet_davits', new THREE.Vector3(beam * 0.98, dy, -0.6));
   }
@@ -1746,7 +2033,7 @@ export function buildShip(store: Store): ShipParts {
   // journey bunting dressed from the masthead to both stern quarters (so it frames her from the chase camera): one
   // pennant per two discoveries, split between the lines, and festoon bulbs once she's refitted
   {
-    const top = glb ? new THREE.Vector3(glb.flag.x, glb.flag.y - 0.3 * sc, glb.flag.z) : new THREE.Vector3(0, mastBase + mastH - 0.25, mastZ);
+    const top = glb ? new THREE.Vector3(glb.flag.x, glb.flag.y - 0.3 * sc, glb.flag.z) : rf?.buntingTop ? new THREE.Vector3(...rf.buntingTop) : new THREE.Vector3(0, mastBase + mastH - 0.25, mastZ);
     const n = pennantCount(store.discoveryCount);
     for (const side of [-1, 1]) {
       const q = rf ? new THREE.Vector3(side * rf.bunting[0], rf.bunting[1], rf.bunting[2]) : rail(0.1, side);
@@ -1848,7 +2135,8 @@ export function buildShip(store: Store): ShipParts {
     helm,
     tiller,
     wheel,
-    wake: new THREE.Vector3(0, 0, -h.L / 2),
+    wake: new THREE.Vector3(0, 0, rf?.stern ?? -h.L / 2),
+    bowSpray: rf?.bowSpray ?? null,
     length: h.L,
     beam,
     // (the reforged skiff's footprint is her two floats, wider than the old plank hull)
@@ -1949,7 +2237,8 @@ export function animateShip(p: ShipParts, t: number, fill: number, luff = 0, win
       const slack = (1 - fill) * Math.sin(t * 9 + x * 8 + y * 5) * 0.06;
       // luffing: the belly empties and a ripple runs aft from the mast, the free trailing edge shaking hardest
       const flog = luff * Math.sin(t * 17 - x * 7 + y * 2.5) * x * (0.5 + 0.5 * y) * w * 0.16;
-      pos.setZ(i, belly * (0.12 + fill * 0.45) * (1 - 0.8 * luff) * (w * 0.35) + slack + flog);
+      // (a framed skin billows less, or the other way: `billow`; one hung clear of its mast keeps its offset: base z)
+      pos.setZ(i, base[i * 3 + 2] + (belly * (0.12 + fill * 0.45) * (1 - 0.8 * luff) * (w * 0.35) + slack + flog) * (g.userData.billow ?? 1));
     }
     pos.needsUpdate = true;
     g.computeVertexNormals();

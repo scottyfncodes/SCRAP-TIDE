@@ -19,7 +19,7 @@ import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../worl
 import { swayUniforms } from '../world/materials';
 import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
-import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE } from '../ship/shipModel';
+import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE } from '../ship/shipModel';
 import { Captain } from '../player/captain';
 import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
@@ -557,12 +557,12 @@ export class Game implements GameAPI {
 
   /**
    * Lazily loaded model files the current boat shows: the reforged Trimaran's file (her upgrades are nodes of it; the
-   * older sloop's upgrade models only if her file failed and the sloop stands in), the Ironwake's own model, and the
-   * gear kit.
+   * older sloop's upgrade models only if her file failed and the sloop stands in), the reforged barge's, the Ironwake's
+   * own model, and the gear kit.
    */
   private upgradeModelsNeeded() {
     const v = this.store.data.vessel, owned = this.store.data.upgrades;
-    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'ironwake' ? ['tb_ironwake'] : [];
+    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'brig' ? [BARGE_FILE] : v === 'ironwake' ? ['tb_ironwake'] : [];
     return [...own, ...gearFiles(v, owned)];
   }
 
@@ -3030,7 +3030,8 @@ export class Game implements GameAPI {
     const sailEase = 1 - Math.exp(-dt * 3.08); // the old 5 %/frame at 60 fps, in time
     // a luffing sail flogs: it swings from side to side round the mast, visible from the stern camera (from #47)
     const flog = this.luff * Math.sin(this.t * 3.4) * 0.32;
-    for (const sail of this.ship.sails) sail.rotation.y = lerp(sail.rotation.y, Math.PI / 2 + swing + flog, sailEase);
+    // (`rest`: a sail that sets athwartships at rest, as the barge's sign gantries do, like a yard)
+    for (const sail of this.ship.sails) sail.rotation.y = lerp(sail.rotation.y, Math.PI / 2 + (sail.userData.rest ?? 0) + swing + flog, sailEase);
     animateShip(this.ship, this.t, b.anchored || b.docked ? 0.15 : clamp(b.speed / st.speed, 0, 1) * eff, this.luff, rel);
 
     // anchor visuals
@@ -3093,8 +3094,10 @@ export class Game implements GameAPI {
         // one side of the bow at a time, thrown outward; on the Ironwake, the outer side of a hull
         const side = Math.random() < 0.5 ? -1 : 1;
         const halfW = this.store.data.vessel === 'ironwake' ? 1.15 : this.ship.beam;
-        const x = (this.ship.beam - halfW + halfW * 0.45 + clear) * side;
-        const bow = new THREE.Vector3(x, 0, L * 0.4);
+        // (a blunt bow, the barge's, throws it from ahead of the headlog instead: `bowSpray`)
+        const bs = this.ship.bowSpray;
+        const x = (bs ? bs[0] : this.ship.beam - halfW + halfW * 0.45 + clear) * side;
+        const bow = new THREE.Vector3(x, 0, bs ? bs[1] : L * 0.4);
         this.shipRoot.localToWorld(bow);
         const out = new THREE.Vector3(side, 0, 0).applyQuaternion(this.shipRoot.quaternion).setY(0).normalize(); // outward, world
         this.wakeFoam.emitVel(new THREE.Vector3(bow.x, w.y + 0.2, bow.z), 1, SPRAY, vel.clone().multiplyScalar(0.9).addScaledVector(out, 1.4).setY(1), 0.25, 0.6, 4, 0.2);

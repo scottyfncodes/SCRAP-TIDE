@@ -1,7 +1,7 @@
 # Reforged, reopened · Batch 1: the Scrap Trimaran
 
-**Status: built, awaiting visual review.** Batches 2–6 have not started. Direction and plan: `../README.md`
-(D1–D6 approved).
+**Status: approved and live** (PR #100, merged with #99): the art-direction and quality benchmark for the remaining
+batches. Direction and plan: `../README.md` (D1–D6 approved).
 
 The Trimaran was a varnished timber sloop with outriggers bolted on. She is now the front two thirds of a yellow
 school bus, carried on a floating-dock pontoon, between two aircraft drop tanks on highway guardrail. She sails under

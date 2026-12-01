@@ -6,7 +6,8 @@
 //   dinghy    Patchwork Skiff: rusted pipe rim with welded patch bands, mismatched rebar spokes, tape-wrapped grips
 //   sloop     Scrap Trimaran (reforged, docs/reforged/reopened): not a ship's wheel at all but the school bus's own:
 //             a big thin black rim, two flat spokes dropped below the hub, a spinner knob, a tape repair
-//   brig      Salt Brig: a heavy aluminium rim bolted in sections, ten spokes, rubber grips with steel tips
+//   brig      Salt Barge (reforged): the tug's own wheel from its aft control station: a thick black rubber rim, six
+//             safety-yellow spokes, a yellow hub, a red spinner knob, and the fleet's amidships strip
 //   ironwake  Ironwake Expedition Cat: a riveted steel rim with a painted band, six spokes, sea-glass grip caps
 //
 // The top spoke's grip is bleached bone with a Sea Glass band on every wheel, the way a real helm marks "rudder amidships", so you can
@@ -77,13 +78,20 @@ ${spokes(36, (_i, a) => { const [x0, y0] = at(a, 57.4), [x1, y1] = at(a, 59.2); 
 <circle cx="75" cy="75" r="22" fill="none" stroke="#e2a12c" stroke-width="3"/>
 ${hub('#22272b')}</svg>`;
 
-const BRIG = () => `<svg class="wheel" data-wheel="brig" viewBox="0 0 150 150"><circle cx="75" cy="75" r="57" fill="rgba(8,18,22,.34)"/>
-${spokes(10, (i, a) => grip(a, 55, 72, '#2a2f31', i === 0 ? '#ece0c2' : '#1a1d1e', i === 0 ? '#168d9c' : '#8a9497'))}
-<g fill="none">${spokes(10, (_i, a) => spoke(a, 15, 55, '#8a9194', 4.4))}
-${rim(52, 10, '#8a9194', '#e3e6e2')}
-${spokes(5, (_i, a) => { const [x0, y0] = at(a - 0.06, 52), [x1, y1] = at(a + 0.06, 52); return `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke="#0d1214" stroke-width="12"/>`; }).replace(/<line/g, '<line transform="rotate(18 75 75)"')}
-${spokes(10, (_i, a) => `<circle cx="${f(at(a, 52)[0])}" cy="${f(at(a, 52)[1])}" r="2.2" fill="#e3e6e2" stroke="#0d1214" stroke-width="1"/>`)}</g>
-${hub('#4c5356')}</svg>`;
+// The tug's wheel from its aft control station: a thick rubber-coated rim with finger grips moulded into it, six spokes
+// in safety yellow, the yellow hub, and a red spinner knob at eight o'clock (where it is on her model's wheel), for a
+// one-handed turn. The strip at twelve o'clock is the fleet's "straight ahead" mark, in Sea Glass on bone.
+const BRIG = () => `<svg class="wheel" data-wheel="brig" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="rgba(8,18,22,.34)"/>
+<g fill="none">${spokes(6, (_i, a) => spoke(a, 16, 58, '#e5b23a', 6.5))}
+${spokes(6, (_i, a) => spoke(a + 0.05, 22, 52, '#f2d27a', 1.4, 'none'))}
+${rim(60, 12, '#26292c', '#5a6066')}
+${spokes(28, (_i, a) => { const [x0, y0] = at(a, 55), [x1, y1] = at(a, 65); return `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke="#0d1214" stroke-width="1.6" opacity=".55"/>`; })}
+<circle cx="75" cy="75" r="60" stroke="#ece0c2" stroke-width="13" pathLength="360" stroke-dasharray="0 263 14 83"/>
+<circle cx="75" cy="75" r="60" stroke="#168d9c" stroke-width="13.5" pathLength="360" stroke-dasharray="0 268 4 88"/></g>
+<circle cx="${f(at(2.62, 60)[0])}" cy="${f(at(2.62, 60)[1])}" r="7.5" fill="#c2443a" stroke="#0d1214" stroke-width="2"/>
+<circle cx="${f(at(2.62, 60)[0] - 1.8)}" cy="${f(at(2.62, 60)[1] - 1.8)}" r="2.2" fill="#f0b8a8" opacity=".7"/>
+<circle cx="75" cy="75" r="17" fill="#e5b23a" stroke="#0d1214" stroke-width="2.4"/>
+${hub('#22272b')}</svg>`;
 
 const IRONWAKE = () => `<svg class="wheel" data-wheel="ironwake" viewBox="0 0 150 150"><circle cx="75" cy="75" r="58" fill="rgba(8,18,22,.34)"/>
 ${spokes(6, (i, a) => grip(a, 56, 72, '#55646b', i === 0 ? '#ece0c2' : '#2a3236', i === 0 ? '#168d9c' : '#168d9c'))}

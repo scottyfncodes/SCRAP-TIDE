@@ -94,12 +94,13 @@ export const VESSELS: Record<VesselId, VesselDef> = {
     cost: { gold: 350, mats: [{ id: 'driftwood', n: 8 }, { id: 'scrap_metal', n: 6 }, { id: 'canvas', n: 3 }, { id: 'iron_nails', n: 4 }] },
     desc: 'The front of a school bus on a floating-dock pontoon, with two aircraft drop tanks for floats. Built to cross the open swell to the Sunken Reach.',
   },
-  // the missing rung (design bible PR 2.5): a square-rigged brig welded from Rustfang prize steel
+  // the missing rung (design bible PR 2.5); reforged (docs/reforged/reopened, Batch 2) as a bunker barge under a tug's
+  // house and two motorway sign gantries. The id stays 'brig': only the name and the words changed
   brig: {
-    id: 'brig', name: 'Salt Brig', speed: 11.5, turn: 0.9, cargo: 18, trophySlots: 3, berths: 3, hull: 130, crossSwell: true, crossStorm: false,
+    id: 'brig', name: 'Salt Barge', speed: 11.5, turn: 0.9, cargo: 18, trophySlots: 3, berths: 3, hull: 130, crossSwell: true, crossStorm: false,
     cost: { gold: 700, mats: [{ id: 'canvas', n: 6 }, { id: 'rope', n: 6 }, { id: 'alloy_plate', n: 3 }, { id: 'engine_parts', n: 2 }] },
     builtAt: ['helios'],
-    desc: 'Two masts of square sails cut from billboards, a hull of Rustfang prize plate, harpoon mounts on both rails. The first thing in the Reach that raiders steer around.',
+    desc: 'A fuel barge with a tug’s wheelhouse bolted on and two motorway signs for sails, for when the diesel runs out. Plate stripped off Rustfang boats, harpoon mounts on both rails. The first thing in the Reach that raiders steer around.',
   },
   ironwake: {
     id: 'ironwake', name: 'Ironwake Expedition Cat', speed: 12.5, turn: 0.85, cargo: 22, trophySlots: 4, berths: 4, hull: 160, crossSwell: true, crossStorm: true,
@@ -218,7 +219,7 @@ export const IRONWAKE_AS_FOUND = { hull: '#a2a59c', trim: '#8c4b3b', rust: '#6b3
 
 /**
  * A paint cosmetic's two colours on a given vessel. Bought paints are the same on every vessel. The default (As Found)
- * is what each vessel was found in: driftwood timber on the Trimaran and the Brig (the cosmetic's own colours), bare
+ * is what each vessel was found in: the cosmetic's own colours (driftwood timber on the code-built stand-ins), bare
  * steel on the Ironwake. (The reforged skiff skips the tint altogether and keeps her authored colours.)
  */
 export function paintColors(paintId: string, vessel: VesselId): readonly [string, string] {
@@ -231,9 +232,9 @@ export function paintColors(paintId: string, vessel: VesselId): readonly [string
  * The Customize swatch for a paint on a vessel: what she will actually look like. As paintColors(), except that a
  * reforged vessel, unpainted, shows her own found colours (the two `paint` roles of her spec in src/ship/shipModel.ts),
  * since the tint is skipped for her: the pickup's cream panels and grey rail caps on the skiff, school-bus yellow and
- * black rub rails on the Trimaran.
+ * black rub rails on the Trimaran, barge black and the tug's orange band on the Salt Barge.
  */
-export const AS_FOUND_SWATCH: Partial<Record<VesselId, readonly [string, string]>> = { dinghy: ['#eae0c6', '#8e9a97'], sloop: ['#e2a12c', '#2b2e33'] };
+export const AS_FOUND_SWATCH: Partial<Record<VesselId, readonly [string, string]>> = { dinghy: ['#eae0c6', '#8e9a97'], sloop: ['#e2a12c', '#2b2e33'], brig: ['#30353a', '#d9733a'] };
 export function paintSwatch(paintId: string, vessel: VesselId): readonly [string, string] {
   const found = AS_FOUND_SWATCH[vessel];
   if ((COSMETIC_MAP[paintId] ?? COSMETIC_MAP.paint_driftwood).id === 'paint_driftwood' && found) return found;

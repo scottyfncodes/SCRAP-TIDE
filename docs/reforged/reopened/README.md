@@ -2,7 +2,9 @@
 
 *Beautiful water. Broken civilization. Ingenious survivors.*
 
-**Status:** D1–D6 approved as creative direction. **Batch 1 (the Scrap Trimaran) is built** and awaiting visual review (`batch1/README.md`). Batches 2–6 wait for that review.
+**Status:** D1–D6 approved as creative direction. **Batch 1 (the Scrap Trimaran) is approved and live**: the art-direction
+and quality benchmark for the remaining batches (`batch1/README.md`). **Batch 2 (the Salt Barge) is built** and awaiting
+visual review (`batch2/README.md`). Batches 3–6 are paused, each pending its own review.
 
 Phase 3 closed every item on the Reforged roadmap except the three vessel rebuilds, which were retired under the
 vessel freeze. That met the roadmap, but not what the roadmap was for. The Patchwork Skiff showed what SCRAP TIDE
