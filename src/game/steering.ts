@@ -21,9 +21,14 @@ export const STEER_SETTLE = 0.35;
 /**
  * One step of the helm: her new yaw rate (rad/s) toward the wheel's heading, `diff` radians away, given her turn rate
  * now (`turnRate`, rad/s) and her spin-up time. The caller adds `rate * dt` to her heading.
+ *
+ * The pull is solved implicitly (it counts her own turn this frame: K·diff / (1 + K·dt)). The follow camera moves at
+ * the start of each frame, so `diff` includes this frame's camera step, which is longer on a longer frame; an explicit
+ * K·diff turned that into a turn rate that wobbled with the frame times on a phone. Implicitly, a steady turn has the
+ * same rate whatever the frame times.
  */
 export function steerStep(yawRate: number, diff: number, turnRate: number, spinUp: number, dt: number): number {
-  const want = Math.max(-turnRate, Math.min(turnRate, diff * STEER_GAIN));
+  const want = Math.max(-turnRate, Math.min(turnRate, (diff * STEER_GAIN) / (1 + STEER_GAIN * dt)));
   const building = Math.abs(want) > Math.abs(yawRate) && want * yawRate >= 0;
   const step = (turnRate / (building ? spinUp : spinUp * STEER_SETTLE)) * dt;
   return yawRate + Math.max(-step, Math.min(step, want - yawRate));

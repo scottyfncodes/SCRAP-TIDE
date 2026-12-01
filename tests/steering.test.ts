@@ -102,6 +102,18 @@ describe('steering: nothing a captain relies on is lost', () => {
       expect(Math.abs(run.at(-1)!.rate)).toBeLessThan(1e-9); // and then she holds her heading
     }
   });
+  it('on a phone’s uneven frame times her turn rate is as steady as at 60 Hz (the camera moves first each frame)', () => {
+    const jerk = (run: { t: number; h: number }[]) => {
+      const r = run.slice(1).map((x, i) => (x.h - run[i].h) / (x.t - run[i].t));
+      return r.slice(1).reduce((a, x, i) => a + Math.abs(x - r[i]), 0) / (run.at(-1)!.t - run[0].t);
+    };
+    for (const spin of Object.values(STEER_SPIN_UP)) {
+      for (const wheel of [(t: number) => (t < 2 ? 0 : deg(37)), (t: number) => (t < 3 ? 0 : t < 6 ? deg(78) : -deg(78))]) {
+        const steady = jerk(sail('new', wheel, 9, 1.67, spin));
+        expect(jerk(sail('new', wheel, 9, 1.67, spin, uneven)) / steady).toBeLessThan(1.1);
+      }
+    }
+  });
   it('the same on any frame rate: an uneven phone clock turns her the same as a steady 60 Hz', () => {
     for (const spin of Object.values(STEER_SPIN_UP)) {
       const a = sail('new', () => deg(90), 1, 1, spin).at(-1)!.h;

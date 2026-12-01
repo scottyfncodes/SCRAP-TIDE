@@ -26,6 +26,9 @@ driving the real `Game.update`):
 ## 2. The change
 
 - **A finite pull toward the wheel's heading.** She turns at `3.6 × heading error` per second, up to her own turn rate.
+  It is solved implicitly (counting her own turn this frame), so a phone's uneven frame times do not make the turn rate
+  wobble: the follow camera moves first each frame, and an explicit pull turned its longer steps on longer frames into a
+  wobble (CI's turn check measured it on the first version of this change; `tests/steering.test.ts` now holds it).
   With the camera's 0.9/s follow, a held wheel now settles into 3.6 / (3.6 + 0.9) = **80% of the old turn rate for the
   same wheel**. The reduction comes from the helm's dynamics, not from scaling the stick, so at a standstill the wheel
   still points her exactly where it says: she eases into the last few degrees instead of stopping dead.
@@ -54,17 +57,17 @@ the seconds to swing 90° from a standstill.
 
 | Vessel | Fit | Gain | Onset 0.25 s | Onset 0.5 s | Hard, 1 s | Drift | Swing 90° |
 |---|---|---|---|---|---|---|---|
-| Skiff | stock | 0.90 → **0.73** | 16.5° → 13.7° | 32.9° → 25.6° | 65.9° → 63.1° | 0° → 0.6° | 1.60 → 1.62 s |
-| Skiff | rudder | 0.90 → **0.73** | 23.9° → 16.4° | 38.6° → 27.0° | 95.5° → 91.6° | 0° → 0.3° | 1.18 → 1.20 s |
-| Trimaran | stock | 0.90 → **0.73** | 13.6° → 10.5° | 27.2° → 23.3° | 54.4° → 51.3° | 0° → 0.8° | 1.92 → 1.95 s |
-| Trimaran | rudder | 0.90 → **0.73** | 19.7° → 14.6° | 37.5° → 26.0° | 78.9° → 74.4° | 0° → 0.9° | 1.40 → 1.45 s |
-| Salt Barge | stock | 0.90 → **0.73** | 12.9° → 9.2° | 25.8° → 21.9° | 51.6° → 47.9° | 0° → 1.0° | 2.02 → 2.07 s |
-| Salt Barge | rudder | 0.90 → **0.73** | 18.7° → 13.2° | 37.1° → 25.2° | 74.8° → 69.4° | 0° → 1.5° | 1.48 → 1.53 s |
-| Ironwake | stock | 0.90 → **0.73** | 12.2° → 7.7° | 24.4° → 19.9° | 48.7° → 44.2° | 0° → 1.3° | 2.13 → 2.20 s |
-| Ironwake | rudder | 0.90 → **0.73** | 17.7° → 11.2° | 35.3° → 24.2° | 70.6° → 64.1° | 0° → 1.9° | 1.55 → 1.62 s |
+| Skiff | stock | 0.90 → **0.72** | 16.5° → 13.7° | 32.9° → 25.1° | 65.9° → 63.1° | 0° → 0.6° | 1.60 → 1.62 s |
+| Skiff | rudder | 0.90 → **0.72** | 23.9° → 15.8° | 38.6° → 26.3° | 95.5° → 91.6° | 0° → 0.3° | 1.18 → 1.20 s |
+| Trimaran | stock | 0.90 → **0.72** | 13.6° → 10.5° | 27.2° → 23.0° | 54.4° → 51.3° | 0° → 0.8° | 1.92 → 1.95 s |
+| Trimaran | rudder | 0.90 → **0.72** | 19.7° → 14.3° | 37.5° → 25.4° | 78.9° → 74.4° | 0° → 0.8° | 1.40 → 1.45 s |
+| Salt Barge | stock | 0.90 → **0.72** | 12.9° → 9.2° | 25.8° → 21.7° | 51.6° → 47.9° | 0° → 1.0° | 2.02 → 2.07 s |
+| Salt Barge | rudder | 0.90 → **0.72** | 18.7° → 13.0° | 37.1° → 24.7° | 74.8° → 69.4° | 0° → 1.5° | 1.48 → 1.53 s |
+| Ironwake | stock | 0.90 → **0.72** | 12.2° → 7.7° | 24.4° → 19.9° | 48.7° → 44.2° | 0° → 1.3° | 2.13 → 2.20 s |
+| Ironwake | rudder | 0.90 → **0.72** | 17.7° → 11.2° | 35.3° → 23.7° | 70.6° → 64.1° | 0° → 1.9° | 1.55 → 1.62 s |
 
-- **Sensitivity: 19% lower** in every held turn and correction, on every vessel (0.90 → 0.73). A small correction now
-  turns her 14–32% less in its first half-second, so the wheel no longer twitches the bow.
+- **Sensitivity: 20% lower** in every held turn and correction, on every vessel (0.90 → 0.72). A small correction now
+  turns her 15–33% less in its first half-second, so the wheel no longer twitches the bow.
 - **Maneuverability kept:**
   - Every vessel still reaches her own full turn rate (unchanged). Her first second of hard rudder is 4% (skiff) to
     9% (Ironwake) shorter: that is the spin-up, and it grows with her weight.
@@ -81,7 +84,7 @@ the seconds to swing 90° from a standstill.
 - the turn-rate caps reached and never exceeded, and the rudder's effect;
 - pointing from a standstill without overshoot;
 - drift under 5°;
-- the same turn on an uneven phone clock as at a steady 60 Hz.
+- the same turn, and as steady a turn rate, on an uneven phone clock as at a steady 60 Hz.
 
 CI's turn check (`scripts/turn-check.mjs`) runs all four vessels on 60 Hz, 120 Hz and uneven clocks.
 
