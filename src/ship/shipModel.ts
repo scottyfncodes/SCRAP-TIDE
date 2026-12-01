@@ -121,9 +121,19 @@ export interface ReforgedSpec {
   mastH: readonly [number, number, number];
   /** the mast is part of her own file (else the scaffold-pole fitting is stretched to height) */
   ownMast: boolean;
-  /** the sign skin she sails under: its lower edge, and its fore edge, aft edge and height by sail tier */
+  /**
+   * the sign skin she sails under: its lower edge, and by sail tier its fore edge, aft edge, height and (optionally)
+   * its own lower edge
+   */
   sailFoot: number;
-  sail: readonly (readonly [number, number, number])[];
+  sail: readonly (readonly [number, number, number] | readonly [number, number, number, number])[];
+  /**
+   * the stock rig (no sail upgrade): a corner torn off its frame and hung from one pole (the skiff), or a smaller skin
+   * lashed whole between a head tube and a foot boom, laced to the mast (the Trimaran)
+   */
+  stockSail?: 'torn' | 'lashed';
+  /** running rigging down to this height: a sheet from the skin's aft foot and a tack line from its fore foot */
+  rigTo?: number;
   /** the Cutter Rig's tarp jib: its tack, forward of the mast and below the skin's foot */
   jibTack: readonly [number, number];
   /** the sign the skin was cut from: a wide billboard, or a tall roadside pylon sign */
@@ -210,7 +220,10 @@ export const REFORGED_TRIMARAN = {
   ownMast: true,
   skin: 'pylon',
   sailFoot: 3.75, // clear of the roof and everything on it
-  sail: [[-0.25, 1.6, 3.0], [-0.35, 2.2, 4.6], [-0.4, 2.5, 5.2]],
+  // the stock skin is smaller and set lower (clear of the solar panels); the Canvas Mainsail is the whole sign
+  sail: [[-0.25, 1.85, 3.2, 3.5], [-0.35, 2.2, 4.6], [-0.4, 2.5, 5.2]],
+  stockSail: 'lashed',
+  rigTo: 3.32, // the roof's crown
   jibTack: [-1.85, -0.35], // to the windscreen header: the jib stays above the roof
   /** the steering wheel: its node, hub and column axis (toward the driver), and the rim the captain holds */
   wheel: { node: 'trimaran_wheel', hub: new THREE.Vector3(0, 1.5, -3.75), tilt: (56 * Math.PI) / 180, radius: 0.31 },
@@ -226,8 +239,9 @@ export const REFORGED_TRIMARAN = {
   } as Record<string, string>,
   /** paint cosmetic: colour 1 repaints the bus's yellow panels, colour 2 her black rub rails, bumper and trim */
   paint: ['GC_Steel_e2a12c_m3', 'GC_Steel_2b2e33_m3'],
-  // two berths: both on the aft deck, either side of the helm (the roof is under the sails' sweep)
-  crew: [[0.92, -4.35], [-0.92, -4.35]],
+  // two berths on the aft deck, either side of the helm (the roof is under the sails' sweep); the cabin refit's two
+  // more are inside the bus, in its aisle, seen through the rear doorway
+  crew: [[0.92, -4.35], [-0.92, -4.35], [0, -1.75, 0.95], [0, -1.02, 0.95]],
   shrouds: [], // her stays are in her file, from the roof's corners
   // the bonnet, either side of the harpoon's rim, and the top of the starboard guardrail
   trophies: [[0.55, 1.97, 3.12], [-0.55, 1.97, 3.12], [-2.9, 0.93, -1.55]],
@@ -1322,9 +1336,13 @@ export function buildShip(store: Store): ShipParts {
     // it hung from one pole; the Canvas Mainsail is the whole panel in a welded tube frame; the Cutter Rig is a bigger
     // panel and a tarp jib (to the skiff's bull bar, to the bus's windscreen header).
     const sailMat = weather(new THREE.MeshToonMaterial({ map: sailTexture(s.equipped.sail, sailTier === 0, sailTier, rf.skin), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }), 0.7);
-    const [x0, x1, H] = rf.sail[Math.min(2, sailTier)];
+    const [x0, x1, H, ownFoot] = rf.sail[Math.min(2, sailTier)];
+    const foot = ownFoot ?? rf.sailFoot;
+    // the stock rig: torn and hung from one pole, or (the Trimaran) a whole smaller skin lashed between two
+    const torn = sailTier === 0 && rf.stockSail !== 'lashed';
+    const lashed = sailTier === 0 && rf.stockSail === 'lashed';
     const shape = new THREE.Shape();
-    if (sailTier === 0) {
+    if (torn) {
       // ragged along the foot, where it tore off the frame
       for (const [i, [x, y]] of ([[-0.25, 0.14], [0.26, 0], [0.6, 0.12], [x1, 0.02], [x1 - 0.07, H - 0.1], [x0, H]] as const).entries()) i ? shape.lineTo(x, y) : shape.moveTo(x, y);
     } else {
@@ -1338,7 +1356,7 @@ export function buildShip(store: Store): ShipParts {
     planeUVs(g);
     subdivideForBillow(g);
     const m = new THREE.Mesh(g, sailMat);
-    m.position.set(0.1, rf.sailFoot, mastZ);
+    m.position.set(0.1, foot, mastZ);
     m.rotation.y = Math.PI / 2;
     m.castShadow = true;
     sails.push(m);
@@ -1350,17 +1368,31 @@ export function buildShip(store: Store): ShipParts {
       return paint(t.translate((ax + bx) / 2, (ay + by) / 2, 0), color);
     };
     const frame: THREE.BufferGeometry[] = [];
-    if (sailTier === 0) frame.push(tubeAt(x0 - 0.12, H + 0.01, x1 + 0.04, H - 0.11, 0.028, '#8c8a86'));
-    else {
+    if (torn) frame.push(tubeAt(x0 - 0.12, H + 0.01, x1 + 0.04, H - 0.11, 0.028, '#8c8a86'));
+    else if (lashed) {
+      // a length of scaffold along the head and a conduit boom along the foot, the skin laced to both through its
+      // eyelets, and its luff laced to the mast; no side tubes yet: that frame is the Canvas Mainsail
+      frame.push(tubeAt(x0 - 0.12, H, x1 + 0.12, H, 0.03, '#8c8a86'), tubeAt(x0 - 0.06, 0, x1 + 0.16, 0, 0.026, '#9aa3a0'));
+      for (let k = 0; k <= 6; k++) {
+        const x = x0 + ((x1 - x0) * k) / 6;
+        for (const y of [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.035, 0.008, 3, 6), x, y, 0, 0, Math.PI / 2, 0), '#c9a46b'));
+      }
+    } else {
       frame.push(tubeAt(x0 - 0.1, H, x1 + 0.1, H, 0.032, '#8c8a86'), tubeAt(x0 - 0.1, 0, x1 + 0.1, 0, 0.032, '#9aa3a0'));
       frame.push(tubeAt(x0, 0, x0, H, 0.024, '#a24b21'), tubeAt(x1, 0, x1, H, 0.024, '#8c8a86'));
     }
-    for (const y of sailTier === 0 ? [H - 0.06] : [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.11, 0.018, 4, 10), 0, y, -0.1, Math.PI / 2, 0, 0), '#c9a46b'));
+    for (const y of torn ? [H - 0.06] : lashed ? [0.04, H * 0.35, H * 0.7, H - 0.04] : [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.11, 0.018, 4, 10), 0, y, -0.1, Math.PI / 2, 0, 0), '#c9a46b'));
+    if (rf.rigTo !== undefined) {
+      // running rigging, so the skin is plainly worked from below: a sheet from the aft end of its foot down to the
+      // roof, and a tack line from its fore foot down beside the mast
+      const down = rf.rigTo - foot;
+      frame.push(tubeAt(x1 + 0.1, 0, x1 * 0.62, down, 0.011, '#c9a46b'), tubeAt(x0 + 0.02, 0, 0.05, down, 0.011, '#c9a46b'));
+    }
     const fm = new THREE.Mesh(merge(frame), vcMat());
     fm.castShadow = true;
     m.add(fm);
     if (sailTier >= 2) {
-      const top = mastBase + mastH - 0.4 - rf.sailFoot;
+      const top = mastBase + mastH - 0.4 - rf.sailFoot; // (the jib sets from the full rig's foot)
       const js = new THREE.Shape();
       js.moveTo(-0.12, 0.1);
       js.lineTo(rf.jibTack[0], rf.jibTack[1]);

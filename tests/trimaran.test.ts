@@ -71,8 +71,8 @@ describe('reforged Scrap Trimaran: the model file', () => {
     expect(statSync(FILE).size).toBeLessThan(400_000);
     // the older Trimaran as found: sloop 4,392 + outriggers 2,320 + scrap dress 3,262 = 9,974 triangles
     expect(tris(RT.body) + tris(RT.wheel.node) + tris(RT.rudder)).toBeLessThan(9_974);
-    // with every upgrade: the older one carried another 17,532 in its upgrade files
-    expect(meshNodes.reduce((a, n) => a + tris(n), 0)).toBeLessThan(18_000);
+    // with every upgrade: the older one carried another 17,532 in its upgrade files (27,506 in all)
+    expect(meshNodes.reduce((a, n) => a + tris(n), 0)).toBeLessThan(20_000);
   });
   it('mirrors the build script’s layout (change them together)', () => {
     expect(RT.wheel.hub.z).toBe(layout('HELM_Z'));
@@ -100,8 +100,13 @@ describe('reforged Scrap Trimaran: what does not change', () => {
     expect(s.balloon.toArray()).toEqual([4.375, 1.06, -0.75]);
     expect(build).toMatch(/BX, BZ = TX, -0\.75/);
   });
-  it('a crew station for every berth, and a trophy spot for every slot', () => {
-    expect(RT.crew.length).toBeGreaterThanOrEqual(VESSELS.sloop.berths);
+  it('a crew station for every berth (the cabin refit’s two more included), and a trophy spot for every slot', () => {
+    const cabin = UPGRADES.find((u) => u.id === 'cabin_container')!.effects.berths ?? 0;
+    expect(cabin).toBe(2);
+    expect(RT.crew.length).toBeGreaterThanOrEqual(VESSELS.sloop.berths + cabin);
+    // no two stations share a spot
+    const keys = RT.crew.map((c) => c.join(','));
+    expect(new Set(keys).size).toBe(keys.length);
     expect(RT.trophies.length).toBe(VESSELS.sloop.trophySlots);
   });
   it('the four machines stand on her own seats, and the kit is fetched when she owns one', () => {
@@ -116,6 +121,14 @@ describe('reforged Scrap Trimaran: what does not change', () => {
     expect(paintSwatch('paint_driftwood', 'sloop')).toEqual(['#e2a12c', '#2b2e33']);
     expect(paintColors('paint_driftwood', 'sloop')).toEqual(COSMETIC_MAP.paint_driftwood.colors);
     expect(paintSwatch('paint_crimson', 'sloop')).toEqual(COSMETIC_MAP.paint_crimson.colors);
+  });
+  it('her stock rig is a whole skin lashed into a head tube and boom, rigged down to the roof; the skiff’s stays torn', () => {
+    expect(RT.stockSail).toBe('lashed');
+    expect(RT.rigTo).toBeCloseTo(3.32, 9);
+    expect(RT.sail[0][3]).toBeGreaterThan(3.42); // clear of the solar panels on the roof
+    expect(RT.sail[1][2]).toBeGreaterThan(RT.sail[0][2]); // each tier a bigger skin
+    expect(RT.sail[2][2]).toBeGreaterThan(RT.sail[1][2]);
+    expect((REFORGED_SKIFF as { stockSail?: string }).stockSail).toBeUndefined();
   });
   it('the skiff’s numbers are the ones she always had', () => {
     expect([REFORGED_SKIFF.floor, REFORGED_SKIFF.mastBase, REFORGED_SKIFF.halfBeam]).toEqual([0.43, 0.43, 1.02]);

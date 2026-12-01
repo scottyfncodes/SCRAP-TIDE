@@ -85,6 +85,10 @@ stencil = mat("#C9473A", "plain", 0.7)          # the tanks' red band
 markw = mat("#E8E2D2", "plain", 0.7)            # draft marks, stencils
 vinyl = mat("#7A2A22", "cloth", 0.9)            # the driver's seat
 benchg = mat("#3F5648", "cloth", 0.85)          # the passengers' bench seats: school-bus green vinyl
+patchy = mat("#EDB43C", "steel", 0.6, 0.32)     # yellow sheet riveted over rust holes, newer than the paint round it
+primerg = mat("#8E9690", "steel", 0.7, 0.32)    # a panel off another bus, never painted
+grime = mat("#8A6A2A", "steel", 0.8, 0.33)      # dirt run down from the window corners
+pink = mat("#D69A94", "plastic", 0.7)
 foam = mat("#E9D8A6", "cloth", 0.95)
 rope = mat("#C9A46B", "cloth", 0.9)
 web = mat("#D8C7A0", "cloth", 0.9)
@@ -219,6 +223,12 @@ P.append(side_panel(1))
 P.append(side_panel(-1))
 P.append(box("bus_floor", black, (0, FL - 0.03, (ZC + ZW) / 2), (BW * 2, 0.06, ZW - ZC)))
 P.append(sheet("roof", roofw, lambda u, v: (BW * (2 * v - 1) * 1.012, roof_y(BW * (2 * v - 1)) + 0.012, ZC + (ZW - ZC) * u), 6, 8))
+# the roof's riveted bow seams, weathered darker than the panels between them, and a galvanised patch over a rust hole
+roofseam = mat("#BDB6A4", "steel", 0.7, 0.31)
+for z0 in (-1.55, -0.55, 0.4, 1.75):
+    P.append(sheet("roof_seam", roofseam, lambda u, v, z0=z0: (BW * (2 * v - 1) * 1.01, roof_y(BW * (2 * v - 1)) + 0.016, z0 + 0.05 * u), 1, 6))
+P.append(sheet("roof_patch", galv, lambda u, v: (0.25 + 0.55 * v, roof_y(0.25 + 0.55 * v) + 0.02, 2.05 + 0.5 * u), 1, 3))
+P += bolts("roof_rivet", iron, [(x, roof_y(x) + 0.03, z) for x in (0.3, 0.75) for z in (2.1, 2.5)], 0.016, (0, 1, 0))
 P.append(box("rain_gutter", roofw, (BW + 0.01, EAVE + 0.02, (ZC + ZW) / 2), (0.04, 0.05, ZW - ZC)))
 P.append(box("rain_gutter", roofw, (-BW - 0.01, EAVE + 0.02, (ZC + ZW) / 2), (0.04, 0.05, ZW - ZC)))
 P.append(box("mast_hatch_plate", steel, (0.0, CROWN + 0.03, MAST_Z), (0.7, 0.04, 0.7)))   # the mast's partner
@@ -248,6 +258,35 @@ for s in (1, -1):
         P.append(ring("arch_lip", black, (s * (BW + 0.03), SKIRT + 0.08, zc), ARCH + 0.02, 0.035, (1, 0, 0), 12, 4, 0, 180))
         for e in (-1, 1):
             P.append(box("arch_rust", scab, (s * (BW + 0.03), SKIRT + 0.1, zc + e * (ARCH + 0.06)), (0.012, 0.16, 0.1)))
+# wear, where it has a reason: rust holes along the skirt patched with newer yellow sheet and pop rivets; one lower
+# panel replaced with one off another bus, in primer; the body's own rivet seam; dirt run down from two window corners;
+# a starboard bumper corner folded back by something hard
+for s in (1, -1):
+    for z0, w in ((-1.1 if s == 1 else -0.2, 0.5), (1.3 if s == 1 else 0.85, 0.36)):
+        P.append(box("skirt_patch", patchy, (s * (BW + 0.024), SKIRT + 0.2, z0), (0.014, 0.24, w)))
+        P += bolts("patch_rivet", iron, [(s * (BW + 0.032), SKIRT + y, z0 + e * (w / 2 - 0.04)) for y, e in ((0.1, -1), (0.3, 1))], 0.016, (s, 0, 0))
+    P += bolts("seam_rivet", iron, [(s * (BW + 0.03), 1.08, ZC + 0.2 + 0.6 * k) for k in range(9)], 0.016, (s, 0, 0))
+    for z in ((ZC + 0.05 + 1 * 0.75, ZC + 0.05 + 4 * 0.75) if s == 1 else (ZC + 0.05 + 2 * 0.75,)):
+        P.append(box("dirt_run", grime, (s * (BW + 0.023), SILL - 0.2, z + 0.06), (0.008, 0.34, 0.035)))
+P.append(box("odd_panel", primerg, (BW + 0.026, SKIRT + 0.28, 0.45), (0.014, 0.4, 0.8)))
+P += bolts("odd_rivet", iron, [(BW + 0.034, SKIRT + y, 0.45 + e * 0.36) for y in (0.12, 0.44) for e in (-1, 1)], 0.016, (1, 0, 0))
+P.append(box("bumper_fold", black, (-1.13, 1.04, ZBUMP - 0.1), (0.16, 0.22, 0.24), ry=0.5, bevel=0.02))
+# the joints that hold her together: U-bolts clamp the bus floor down onto the guardrail bearers, chains with
+# turnbuckles tie the skirt to the pontoon, plates welded where the akas cross the keel, U-bolts over the akas'
+# W-beam into the tank saddles
+for s in (1, -1):
+    for z in (-1.6, 1.6):
+        P.append(ring("ubolt", galv, (s * 0.62, 0.76, z), 0.19, 0.014, (0, 0, 1), 6, 3, 180, 360))
+        for e in (-1, 1):
+            P.append(rod("ubolt_leg", galv, (s * 0.62 + e * 0.19, 0.76, z), (s * 0.62 + e * 0.19, FL - 0.02, z), 0.014, 3))
+    for z in (-2.0, 2.45):
+        P.append(rod("tie_chain", wire, (s * (BW - 0.05), SKIRT + 0.02, z), (s * (KW + 0.02), 0.32, z), 0.014, 4))
+        P.append(box("turnbuckle", iron, (s * (BW + KW) / 2, (SKIRT + 0.34) / 2, z), (0.05, 0.12, 0.05)))
+    for z in (AXLE_R, AXLE_F):
+        P.append(box("aka_weld", iron, (s * 0.72, KY1 + 0.03, z), (0.24, 0.05, 0.36)))
+        P += bolts("aka_bolt", iron, [(s * (0.62 + dx), KY1 + 0.06, z + dz) for dx, dz in ((0, -0.12), (0.2, 0.12))], 0.022, (0, 1, 0))
+        P.append(ring("aka_ubolt", galv, (s * TX, 0.76, z), 0.2, 0.012, (0, 0, 1), 6, 3, 0, 180))
+
 # the folding door, starboard front: the boarding gate
 DZ = ZW - 0.33
 P.append(box("door_frame", black, (-BW - 0.025, (SKIRT + WTOP) / 2 + 0.05, DZ), (0.025, WTOP - SKIRT, 0.6)))
@@ -301,9 +340,33 @@ for s in (1, -1):
     P.append(cyl("mirror_face", glass, (s * 0.98, 2.27, ZB + 0.235), 0.12, 0.01, 10, "z"))
     P.append(tube("mirror_arm", black, [(s * BW, 2.45, ZW - 0.05), (s * (BW + 0.32), 2.45, ZW - 0.1)], 0.016, 5))
     P.append(box("mirror_long", black, (s * (BW + 0.34), 2.25, ZW - 0.1), (0.05, 0.42, 0.18)))
-# the cut: the skin stops, two bare body ribs carry on, a tarp hangs where the back was, the seat rows are gone
-for z in (ZC - 0.22,):
-    P.append(tube("rib", black, [(BW, SKIRT + 0.1, z), (BW, EAVE, z)] + [(BW * math.cos(math.radians(t)), roof_y(BW * math.cos(math.radians(t))), z) for t in range(10, 171, 20)] + [(-BW, EAVE, z), (-BW, SKIRT + 0.1, z)], 0.032, 5))
+# the rear: when the back third was cut off for scrap, its rear cap was kept and bolted back onto the stub, so she
+# still ends the way a school bus ends: yellow, black stripes, red lamps, the bumper. The emergency door came off its
+# hinges, and its doorway is how you get aboard from the helm (and how you see the benches from the chase camera).
+DX, DTOP = 0.6, 2.72                                     # the emergency doorway: half-width, head
+ZR = ZC + 0.01
+for sx in (1, -1):                                       # the two pillars of the cap either side of the doorway
+    P.append(panel("rear_pillar", yellow, [(sx * DX, SKIRT), (sx * BW, SKIRT), (sx * BW, EAVE), (sx * DX, EAVE)], lambda u, v: (u, v, ZR), 0.035))
+    P.append(box("rear_window", glass, (sx * (DX + BW) / 2, (SILL + WTOP) / 2 + 0.02, ZR - 0.022), (BW - DX - 0.16, WTOP - SILL - 0.08, 0.02)))
+    for y in (1.25, 1.6):                                # the rub rails wrap round the back
+        P.append(box("rear_rub", black, (sx * (DX + BW) / 2, y, ZR - 0.03), (BW - DX, 0.07, 0.03)))
+    P.append(cyl("rear_lamp_red", buoy, (sx * 0.98, 2.88, ZR - 0.04), 0.085, 0.06, 8, "z"))     # the eight-way lamps
+    P.append(cyl("rear_lamp_amber", cone, (sx * 0.76, 2.88, ZR - 0.04), 0.075, 0.06, 8, "z"))
+    P.append(cyl("tail_lamp", buoy, (sx * 0.98, 1.0, ZR - 0.04), 0.07, 0.05, 8, "z"))
+    P.append(cyl("reverse_lamp", lens, (sx * 0.8, 1.0, ZR - 0.04), 0.05, 0.05, 8, "z"))
+    P.append(box("cap_rust", scab, (sx * (BW - 0.08), SKIRT + 0.08, ZR - 0.025), (0.12, 0.12, 0.012)))    # where spray sits
+P.append(panel("rear_header", yellow, [(-DX, DTOP)] + [(x, roof_y(x)) for x in (-DX, -0.3, 0.0, 0.3, DX)] + [(DX, DTOP)], lambda u, v: (u, v, ZR), 0.035))
+P.append(panel("rear_sill", yellow, [(-DX, SKIRT), (DX, SKIRT), (DX, FL + 0.02), (-DX, FL + 0.02)], lambda u, v: (u, v, ZR), 0.035))
+P.append(box("rear_lettering", black, (0, 2.97, ZR - 0.03), (1.0, 0.13, 0.02)))           # SCHOOL BUS, faded to its band
+for k in range(6):
+    P.append(box("rear_letter", foam, (-0.38 + 0.15 * k, 2.97, ZR - 0.042), (0.09 if k != 3 else 0.03, 0.07, 0.008)))
+P.append(box("rear_bumper", black, (0, SKIRT + 0.06, ZR - 0.09), (BW * 2 + 0.06, 0.18, 0.14), bevel=0.02))
+P.append(box("rear_skirt", black, (0, SKIRT + 0.05, ZR - 0.025), (BW * 2, 0.1, 0.02)))
+for y in (1.3, 2.0, 2.55):                               # the emergency door's hinges, still on the frame
+    P.append(box("door_hinge", black, (DX + 0.03, y, ZR - 0.04), (0.06, 0.12, 0.05)))
+for sx in (1, -1):                                       # the doorway's rubber seal
+    P.append(box("door_seal", rubber, (sx * (DX + 0.015), (FL + DTOP) / 2, ZR - 0.02), (0.03, DTOP - FL, 0.03)))
+P.append(box("door_seal", rubber, (0, DTOP + 0.015, ZR - 0.02), (DX * 2 + 0.06, 0.03, 0.03)))
 # inside: the bus as it was, pale lining, a black rubber floor and its green bench seats, two rows each side still in
 P.append(box("lining", roofw, (BW - 0.04, (FL + EAVE) / 2, ZC + 1.0), (0.02, EAVE - FL, 2.0)))
 P.append(box("lining", roofw, (-BW + 0.04, (FL + EAVE) / 2, ZC + 1.0), (0.02, EAVE - FL, 2.0)))
@@ -313,11 +376,10 @@ for s in (1, -1):
         P.append(box("bench_seat", benchg, (s * 0.68, FL + 0.42, z), (0.9, 0.12, 0.42), bevel=0.02))
         P.append(box("bench_back", benchg, (s * 0.68, FL + 0.82, z - 0.21), (0.9, 0.72, 0.1), bevel=0.03))
         P.append(box("bench_leg", iron, (s * 0.35, FL + 0.18, z), (0.04, 0.36, 0.3)))
-# the tarp that closes the cut end at night, rolled up and tied under the roof by day, one corner fallen loose
-P.append(cyl("tarp_roll", pool, (0, EAVE - 0.17, ZC + 0.04), 0.11, BW * 2 - 0.12, 10, "x"))
-P.append(panel("tarp_loose", pool, [(0.25, EAVE - 0.25), (BW - 0.06, EAVE - 0.25), (BW - 0.06, FL + 1.25), (0.62, FL + 1.55)], lambda u, v: (u, v, ZC + 0.05), 0.01))
-for x in (-0.7, 0.0, 0.7):
-    P.append(ring("tarp_tie", rope, (x, EAVE - 0.17, ZC + 0.04), 0.125, 0.012, (1, 0, 0), 10, 3))
+# the tarp that closes the doorway at night, rolled up and tied inside its head by day
+P.append(cyl("tarp_roll", pool, (0, DTOP - 0.1, ZC + 0.06), 0.09, DX * 2 - 0.04, 10, "x"))
+for x in (-0.35, 0.35):
+    P.append(ring("tarp_tie", rope, (x, DTOP - 0.1, ZC + 0.06), 0.1, 0.012, (1, 0, 0), 10, 3))
 # the bus floor's sill steps down onto the aft deck: a short ladder of the bus's own grab rail
 P.append(tube("grab_rail", steel, [(0.55, DECK, ZC - 0.25), (0.55, FL + 0.9, ZC - 0.05), (0.55, FL + 1.1, ZC + 0.15)], 0.02, 5))
 
@@ -329,8 +391,30 @@ base = hub - Vector((0, 0.95, -0.35))
 P.append(box("column_plate", iron, (0, DECK + 0.02, base.z), (0.36, 0.04, 0.36)))
 P.append(tube("column", black, [tuple(base), tuple(hub - axis * 0.12)], 0.05, 8))
 P.append(cyl("column_boot", rubber, tuple(base + Vector((0, 0.1, 0))), 0.075, 0.18, 8))
-P.append(box("dash_stub", black, (0, hub.y - 0.25, hub.z + 0.12), (0.62, 0.22, 0.24)))
-P.append(box("dash_gauge", lens, (0, hub.y - 0.17, hub.z + 0.0), (0.3, 0.08, 0.02)))
+# the bus's column shroud and its turn-signal stalk, still on the column
+P.append(lathe("column_shroud", black, tuple(hub - axis * 0.42), tuple(axis), [(0, 0.08), (0.18, 0.075), (0.3, 0.06), (0.3, 0)], 8))
+P.append(rod("signal_stalk", black, tuple(hub - axis * 0.2), tuple(hub - axis * 0.22 + Vector((0.2, 0.02, 0.02))), 0.012, 5))
+# the driver's instrument pod, unbolted from the dash and set on two struts just ahead of the wheel, facing the seat:
+# speedometer and fuel gauge, a row of warning lamps, the rocker switches, and the chrome lever that worked the door
+DZ0, DY0 = HELM_Z + 0.47, 1.72
+P.append(box("dash_pod", black, (0, DY0, DZ0), (0.66, 0.26, 0.16), rx=0.25, bevel=0.02))
+P.append(box("dash_hood", black, (0, DY0 + 0.15, DZ0 - 0.03), (0.7, 0.04, 0.24), rx=0.25))
+for x in (-0.15, 0.15):
+    P.append(cyl("gauge_rim", steel, (x, DY0 + 0.01, DZ0 - 0.085), 0.075, 0.02, 12, "z"))
+    P.append(cyl("gauge_face", lens, (x, DY0 + 0.01, DZ0 - 0.095), 0.062, 0.01, 12, "z"))
+for k, m_ in enumerate((cone, buoy, cone, steel)):
+    P.append(box("warn_light", m_, (-0.06 + 0.04 * k, DY0 - 0.09, DZ0 - 0.09), (0.025, 0.025, 0.01)))
+for k in range(4):
+    P.append(box("rocker", rubber, (0.27 - 0.04 * k if k < 2 else -0.27 + 0.04 * (k - 2), DY0 - 0.08, DZ0 - 0.09), (0.025, 0.04, 0.015)))
+for x in (-0.22, 0.22):
+    P.append(rod("dash_strut", iron, (x, DY0 - 0.12, DZ0 + 0.03), (x * 0.6, DECK + 0.03, DZ0 + 0.25), 0.02, 5))
+P.append(tube("door_lever", steel, [(0.33, DY0 - 0.02, DZ0 - 0.02), (0.42, DY0 - 0.1, DZ0 - 0.1), (0.46, DY0 - 0.35, DZ0 - 0.16)], 0.012, 5))
+P.append(sphere("door_lever_knob", rubber, (0.46, DY0 - 0.37, DZ0 - 0.16), 0.03, 6, 4))
+for x in (-0.1, 0.1):                                    # the pedals, bolted to the deck plate
+    P.append(box("pedal", rubber, (x, DECK + 0.1, SEAT_Z + 0.5), (0.08, 0.02, 0.14), rx=-0.6))
+P.append(rod("driver_mirror_stalk", black, (-0.3, DY0 + 0.12, DZ0), (-0.4, DY0 + 0.42, DZ0 + 0.02), 0.012, 5))
+P.append(cyl("driver_mirror", black, (-0.42, DY0 + 0.47, DZ0 + 0.02), 0.08, 0.04, 10, "z"))
+P.append(cyl("driver_mirror_face", glass, (-0.42, DY0 + 0.47, DZ0 - 0.0), 0.068, 0.01, 10, "z"))
 # the driver's seat: the bus's own, on its pedestal, bolted to the deck
 P.append(box("seat_pedestal", iron, (0, DECK + 0.2, SEAT_Z), (0.32, 0.36, 0.32)))
 P.append(box("seat", vinyl, (0, DECK + 0.45, SEAT_Z), (0.56, 0.12, 0.5), bevel=0.02))
@@ -356,7 +440,7 @@ W[-1].rotation_euler = (TILT - math.radians(90), 0, 0)
 W.append(cyl("horn_button", markw, tuple(hub + axis * 0.035), 0.05, 0.02, 12))
 W[-1].rotation_euler = (TILT - math.radians(90), 0, 0)
 W.append(lathe("spinner_knob", buoy, wp(math.radians(125), WR), tuple(axis), [(0, 0.03), (0.04, 0.03), (0.06, 0.02), (0.07, 0)], 8))
-for a in range(-12, 13, 6):                              # tape at twelve o'clock: straight ahead
+for a in range(-8, 9, 8):                                # tape at twelve o'clock: straight ahead
     W.append(ring("wheel_tape", pool, wp(math.radians(a), WR), 0.03, 0.006, tuple(U.cross(axis) * 0 + U), 6, 3))
 
 # ================================================================== THE MAST: a street-lamp column
@@ -483,25 +567,43 @@ for k in range(2):
     FD.append(box("fd_jerry", buoy, (-TX + 0.42, TY + TR + 0.2, 2.3 + 0.32 * k), (0.12, 0.34, 0.26), bevel=0.02))
 # --- Dash Compass: a car's dash compass on a bent bracket beside the steering wheel
 C = node("up_compass")
-C.append(rod("cp_bracket", iron, (0.24, hub.y - 0.2, hub.z + 0.12), (0.34, hub.y + 0.0, hub.z + 0.08), 0.012, 5))
-C.append(sphere("cp_ball", glass, (0.34, hub.y + 0.06, hub.z + 0.08), 0.06, 10, 6))
-C.append(cyl("cp_bezel", black, (0.34, hub.y + 0.02, hub.z + 0.08), 0.065, 0.04, 10))
-# --- Container Cabin: a slice of a 20 ft container closing the bus's cut end, its end doors facing aft
+C.append(rod("cp_bracket", iron, (0.22, DY0 + 0.17, DZ0 - 0.02), (0.22, DY0 + 0.26, DZ0 - 0.05), 0.012, 5))
+C.append(sphere("cp_ball", glass, (0.22, DY0 + 0.32, DZ0 - 0.06), 0.06, 10, 6))
+C.append(cyl("cp_bezel", black, (0.22, DY0 + 0.28, DZ0 - 0.06), 0.065, 0.04, 10))
+# --- Container Cabin (+2 berths): on her it is no box. The bus itself becomes the cabin, made fit to live in:
+#     - furnished: two bench seats made up as bunks, a camp stove and kettle on another, a shelf of jars, a lantern;
+#     - weatherproofed: corrugated awnings over both window rows, the rear cap's seam tarred, a stove pipe through
+#       the roof;
+#     - reinforced: an angle-iron frame round the emergency doorway, braced and bolted to the deck.
+#     The doorway stays open, so the benches, bunks and lantern are what you see from the chase camera.
 CB = node("up_cabin")
-CZ1, CZ0, CH = ZC - 0.05, ZC - 0.85, EAVE
-CB.append(box("ct_floor", iron, (0, DECK + 0.03, (CZ0 + CZ1) / 2), (BW * 2, 0.06, CZ1 - CZ0)))
-for s in (1, -1):
-    CB.append(corrugated("ct_side", contb, (s * BW, DECK + 0.05, CZ1), (0, 0, -1), (0, 1, 0), CZ1 - CZ0, CH - DECK - 0.05, 0.1, 0.02, 0.01))
-    for z in (CZ0, CZ1):
-        CB.append(box("ct_post", contb, (s * (BW - 0.04), (DECK + CH) / 2, z), (0.1, CH - DECK, 0.1)))
-CB.append(box("ct_roof", contb, (0, CH + 0.02, (CZ0 + CZ1) / 2), (BW * 2, 0.05, CZ1 - CZ0)))
-for x in (-0.6, 0.6):                                    # the end doors, with their lock rods, facing aft
-    CB.append(box("ct_door", contb, (x, (DECK + CH) / 2, CZ0 - 0.02), (1.16, CH - DECK - 0.1, 0.04)))
-    for xx in (x - 0.3, x + 0.3):
-        CB.append(rod("ct_rod", steel, (xx, DECK + 0.1, CZ0 - 0.06), (xx, CH - 0.1, CZ0 - 0.06), 0.015, 5))
-CB.append(cyl("ct_porthole", glass, (0.6, DECK + 1.6, CZ0 - 0.05), 0.2, 0.03, 12, "z"))   # a washing-machine door, cut in
-CB.append(ring("ct_porthole_rim", steel, (0.6, DECK + 1.6, CZ0 - 0.06), 0.21, 0.025, (0, 0, 1), 14, 4))
-CB.append(box("ct_line_mark", markw, (-0.6, CH - 0.35, CZ0 - 0.045), (0.6, 0.12, 0.01)))
+for (x, z, blanket) in ((0.68, ZC + 0.45, pink), (-0.68, ZC + 1.2, pool)):
+    CB.append(box("bunk_mattress", foam, (x, FL + 0.53, z), (0.84, 0.1, 0.5), bevel=0.03))
+    CB.append(box("bunk_blanket", blanket, (x + (0.08 if x > 0 else -0.08), FL + 0.6, z + 0.05), (0.72, 0.05, 0.46), rz=0.04 if x > 0 else -0.04))
+    CB.append(box("bunk_pillow", markw, (x * 1.22 - (0.0), FL + 0.62, z - 0.12), (0.22, 0.08, 0.2)))
+CB.append(box("stove", iron, (-0.68, FL + 0.56, ZC + 0.47), (0.32, 0.12, 0.26)))
+CB.append(cyl("kettle", steel, (-0.62, FL + 0.7, ZC + 0.47), 0.07, 0.14, 8))
+CB.append(cyl("gas_bottle", buoy, (-0.92, FL + 0.66, ZC + 0.47), 0.07, 0.3, 8))
+CB.append(box("shelf", honey, (BW - 0.1, EAVE - 0.24, ZC + 0.95), (0.16, 0.03, 1.3)))
+for k in range(5):
+    CB.append(cyl("jar", glass if k % 2 else lens, (BW - 0.1, EAVE - 0.16, ZC + 0.4 + 0.27 * k), 0.045, 0.13, 8))
+CB.append(rod("lantern_wire", wire, (0.42, CROWN - 0.05, ZC + 0.8), (0.42, EAVE - 0.3, ZC + 0.8), 0.006, 3))
+CB.append(box("lantern", glow, (0.42, EAVE - 0.4, ZC + 0.8), (0.12, 0.18, 0.12)))
+CB.append(box("lantern_cap", iron, (0.42, EAVE - 0.29, ZC + 0.8), (0.14, 0.04, 0.14)))
+for s in (1, -1):                                        # corrugated awnings over the windows, on three brackets
+    CB.append(corrugated("awning", galv, (s * (BW + 0.02), WTOP + 0.09, ZC + 0.08), (0, 0, 1), (s * 0.86, -0.5, 0), ZW - 0.45 - ZC, 0.3, 0.2, 0.02, 0))
+    for z in (ZC + 0.3, 0.35, ZW - 0.6):
+        CB.append(rod("awning_bracket", iron, (s * (BW + 0.02), WTOP - 0.12, z), (s * (BW + 0.25), WTOP - 0.04, z), 0.014, 4))
+    CB.append(box("cap_seam_tar", rubber, (s * (BW + 0.005), (SKIRT + EAVE) / 2, ZC + 0.005), (0.04, EAVE - SKIRT, 0.04)))
+CB.append(cyl("stove_pipe", steel, (-0.62, roof_y(-0.62) + 0.42, -2.05), 0.055, 0.84, 8))
+CB.append(cyl("pipe_cap", iron, (-0.62, roof_y(-0.62) + 0.88, -2.05), 0.11, 0.04, 8))
+CB.append(cyl("pipe_flashing", rubber, (-0.62, roof_y(-0.62) + 0.03, -2.05), 0.1, 0.05, 8))
+for sx in (1, -1):                                       # the doorway's angle-iron frame
+    CB.append(box("door_frame_post", galv, (sx * (DX + 0.07), (DECK + DTOP + 0.08) / 2, ZR - 0.07), (0.06, DTOP + 0.08 - DECK, 0.06)))
+    CB.append(box("door_frame_foot", iron, (sx * (DX + 0.07), DECK + 0.02, ZR - 0.12), (0.14, 0.04, 0.16)))
+    CB.append(rod("door_frame_brace", galv, (sx * (DX + 0.07), DTOP, ZR - 0.07), (sx * (BW - 0.1), EAVE - 0.05, ZR - 0.04), 0.022, 4))
+    CB += bolts("door_frame_bolt", iron, [(sx * (DX + 0.1), y, ZR - 0.1) for y in (1.2, 1.9, 2.5)], 0.02, (0, 0, -1))
+CB.append(box("door_frame_lintel", galv, (0, DTOP + 0.1, ZR - 0.07), (DX * 2 + 0.2, 0.06, 0.06)))
 # --- Solar Array: four panels of two makes laid across the roof on its rain gutters, amidships
 SO = node("up_solar")
 for i, (x, z) in enumerate(((-0.55, -0.15), (0.55, -0.15), (-0.55, 0.55), (0.55, 0.55))):
