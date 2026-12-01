@@ -100,9 +100,80 @@ const SKIFF_FILE = 'tb_patchwork_skiff';
  * into her batched mesh (one draw call). The moving kit parts (crane, harpoon, turbine, radar) stand on welded seats
  * that are nodes too. Numbers here mirror the layout block at the top of build_skiff.py.
  */
+/**
+ * A reforged vessel (docs/reforged): one model file in the vessel's own frame, the boat as found plus a node per
+ * upgrade, seat and refit stage, baked into her batched mesh as she earns them. The numbers mirror the layout block
+ * at the top of the vessel's build script (creative/3d-reforged/<vessel>/build_<vessel>.py); change them together.
+ */
+export interface ReforgedSpec {
+  file: string;
+  body: string;
+  /** the rudder node (baked, scaled about `rudderPivot` by the Wide-Blade Rudder) */
+  rudder: string;
+  rudderPivot: THREE.Vector3;
+  rudderGrow: number;
+  /** the deck crew stand on, and the rail the bunting is dressed to */
+  floor: number;
+  rail: number;
+  mastZ: number;
+  /** where the mast is stepped, and its height by sail tier */
+  mastBase: number;
+  mastH: readonly [number, number, number];
+  /** the mast is part of her own file (else the scaffold-pole fitting is stretched to height) */
+  ownMast: boolean;
+  /**
+   * the sign skin she sails under: its lower edge, and by sail tier its fore edge, aft edge, height and (optionally)
+   * its own lower edge
+   */
+  sailFoot: number;
+  sail: readonly (readonly [number, number, number] | readonly [number, number, number, number])[];
+  /**
+   * the stock rig (no sail upgrade): a corner torn off its frame and hung from one pole (the skiff), or a smaller skin
+   * lashed whole between a head tube and a foot boom, laced to the mast (the Trimaran)
+   */
+  stockSail?: 'torn' | 'lashed';
+  /** running rigging down to this height: a sheet from the skin's aft foot and a tack line from its fore foot */
+  rigTo?: number;
+  /** the Cutter Rig's tarp jib: its tack, forward of the mast and below the skin's foot */
+  jibTack: readonly [number, number];
+  /** the sign the skin was cut from: a wide billboard, or a tall roadside pylon sign */
+  skin: 'billboard' | 'pylon';
+  nodes: Record<string, string>;
+  /** the paint cosmetic's two roles (material names): colour 1, colour 2 */
+  paint: readonly [string, string];
+  /** crew stations: [x, z] on `floor`, or [x, z, y] */
+  crew: readonly (readonly number[])[];
+  /** wire from these points to the masthead (none when her file carries its own stays) */
+  shrouds: readonly (readonly [number, number, number])[];
+  trophies: readonly (readonly [number, number, number])[];
+  anchor: readonly [number, number, number];
+  /** her name, stencilled at [x, y, z] */
+  nameplate: readonly [number, number, number];
+  /** where the bunting from the masthead comes down, port side (mirrored to starboard) */
+  bunting: readonly [number, number, number];
+  /** half-beam of her waterline footprint (collisions, the sea's cut-out) */
+  halfBeam: number;
+  /** the skiff's windscreen header and roll bar */
+  head?: number;
+  /**
+   * a steering wheel of her own, in her file: its node, hub, the lean of its column back from vertical (toward the
+   * driver) and the radius the hands hold; the game turns it about the column. The captain sits at `seat`.
+   */
+  wheel?: { node: string; hub: THREE.Vector3; tilt: number; radius: number };
+  seat?: THREE.Vector3;
+}
+
 export const REFORGED_SKIFF = {
+  file: 'tb_patchwork_skiff',
   body: 'tb_patchwork_skiff_mesh',
+  rudder: 'skiff_rudder',
+  rudderGrow: 1.3,
+  ownMast: false,
+  skin: 'billboard',
+  sail: [[-0.3, 1.12, 1.96], [-0.5, 1.5, 2.9], [-0.55, 1.65, 3.4]],
+  jibTack: [-1.42, -0.5],
   floor: 0.43, // cab and bed floor: the old helm height
+  mastBase: 0.43,
   rail: 0.88, // bed rail
   head: 1.64, // windscreen header and roll bar
   mastZ: 0.75,
@@ -122,8 +193,66 @@ export const REFORGED_SKIFF = {
   paint: ['GC_Steel_eae0c6_m3', 'GC_Steel_8e9a97_m3'],
   crew: [[0.3, 0.3], [0, -0.55], [-0.3, 0.3]],
   shrouds: [[0.6, 1.66, -0.1], [-0.6, 1.66, -0.1], [0, 1.0, 2.2]],
-} as const;
-const RF = REFORGED_SKIFF;
+  trophies: [[0, 0.93, 1.9]], // the hood ornament
+  anchor: [0.52, 0.56, 2.26], // hung on the bull bar
+  nameplate: [0, 0.63, -2.075], // stencilled across the tailgate
+  bunting: [0.7, 0.88 + 0.04 - 0.3, -1.98],
+  halfBeam: 1.02, // her footprint is her two floats, wider than the old plank hull
+} as const satisfies ReforgedSpec;
+
+/**
+ * The reforged Scrap Trimaran (creative/3d-reforged/trimaran, docs/reforged/reopened): the front two thirds of a
+ * school bus on a floating-dock pontoon, two aircraft drop tanks for floats on highway guardrail laid across her old
+ * axle lines, a street-lamp column for a mast, under the skin of a tall roadside sign. In the sloop's frame at scale
+ * 1. She steers with the bus's own wheel, moved aft with the driver's seat (`trimaran_wheel`, turned by the game).
+ */
+export const REFORGED_TRIMARAN = {
+  file: 'tb_scrap_trimaran',
+  body: 'tb_scrap_trimaran_mesh',
+  rudder: 'trimaran_rudder',
+  rudderPivot: new THREE.Vector3(0, 0.5, -5.07),
+  rudderGrow: 1.3,
+  floor: 0.58, // the pontoon's aft deck
+  rail: 1.43, // the aft deck's scaffold rail
+  mastZ: 1.0,
+  mastBase: 0.95, // the lamp column stands on the bus floor
+  mastH: [8.65, 8.65, 8.65], // a lamp column does not grow: the sign does
+  ownMast: true,
+  skin: 'pylon',
+  sailFoot: 3.75, // clear of the roof and everything on it
+  // the stock skin is smaller and set lower (clear of the solar panels); the Canvas Mainsail is the whole sign
+  sail: [[-0.25, 1.85, 3.2, 3.5], [-0.35, 2.2, 4.6], [-0.4, 2.5, 5.2]],
+  stockSail: 'lashed',
+  rigTo: 3.32, // the roof's crown
+  jibTack: [-1.85, -0.35], // to the windscreen header: the jib stays above the roof
+  /** the steering wheel: its node, hub and column axis (toward the driver), and the rim the captain holds */
+  wheel: { node: 'trimaran_wheel', hub: new THREE.Vector3(0, 1.5, -3.75), tilt: (56 * Math.PI) / 180, radius: 0.31 },
+  seat: new THREE.Vector3(0, 0.58, -4.3),
+  nodes: {
+    engine_outboard: 'up_engine_outboard', engine_twin: 'up_engine_twin', hull_copper: 'up_hull_copper', hull_armor: 'up_hull_armor',
+    cargo_crate: 'up_cargo_crate', cargo_net: 'up_cargo_net', tank_drums: 'up_tank_drums', compass_brass: 'up_compass',
+    cabin_container: 'up_cabin', solar_array: 'up_solar', deck_lights: 'up_lights', fishing_rig: 'up_fishing',
+    radar_mast: 'mount_radar', deck_turbine: 'mount_turbine', salvage_crane: 'mount_crane', harpoon_turret: 'mount_harpoon',
+    // the vehicles stow where they always did (src/game/vehicles.ts): the balloon on a pallet over the port tank, the
+    // runner tied alongside the starboard tank
+    wr_runner: 'mount_runner', bl_balloon: 'mount_balloon',
+  } as Record<string, string>,
+  /** paint cosmetic: colour 1 repaints the bus's yellow panels, colour 2 her black rub rails, bumper and trim */
+  paint: ['GC_Steel_e2a12c_m3', 'GC_Steel_2b2e33_m3'],
+  // two berths on the aft deck, either side of the helm (the roof is under the sails' sweep); the cabin refit's two
+  // more are inside the bus, in its aisle, seen through the rear doorway
+  crew: [[0.92, -4.35], [-0.92, -4.35], [0, -1.75, 0.95], [0, -1.02, 0.95]],
+  shrouds: [], // her stays are in her file, from the roof's corners
+  // the bonnet, either side of the harpoon's rim, and the top of the starboard guardrail
+  trophies: [[0.55, 1.97, 3.12], [-0.55, 1.97, 3.12], [-2.9, 0.93, -1.55]],
+  anchor: [0.95, 0.95, 4.33], // hung on the bumper
+  nameplate: [0, 0.25, -4.97], // on the pontoon's transom
+  bunting: [1.15, 1.43, -4.6],
+  halfBeam: HULLS.sloop.W * 0.82, // the footprint she always had: collisions are unchanged
+} as const satisfies ReforgedSpec;
+export const TRIMARAN_FILE = REFORGED_TRIMARAN.file;
+/** The reforged vessels: their spec (the dinghy's and the sloop's so far). */
+const REFORGED: Partial<Record<VesselId, ReforgedSpec>> = { dinghy: REFORGED_SKIFF, sloop: REFORGED_TRIMARAN };
 
 // The Ironwake Expedition Cat (public/models/tb_ironwake.glb, MeshCraft, creative/3d-ironwake): both hulls lofted from
 // HULLS.ironwake and offset by CAT_OFFSET, so it shares this file's frame at scale 1 and the waterline the buoyancy and
@@ -169,6 +298,14 @@ const GEAR_SEATS: Partial<Record<VesselId, Record<string, GearSeat>>> = {
     deck_turbine: { at: [-0.6, REFORGED_SKIFF.rail + 0.06, -1.9] }, // in mount_turbine's collar, starboard tailgate corner
     radar_mast: { at: [0.6, REFORGED_SKIFF.rail + 0.06, -1.9] }, // in mount_radar's collar, port tailgate corner
   },
+  // the reforged Trimaran: the crane on a wheel rim on the roof, the turbine in a collar at the roof's rear port corner,
+  // the radar on the aft rail's port corner (clear of the sails' sweep), the harpoon on a rim through the bonnet
+  sloop: {
+    salvage_crane: { at: [-0.62, 3.37, -1.2], ry: -Math.PI / 2, s: 1.35 },
+    harpoon_turret: { at: [0, 2.05, 3.55], s: 1.35 },
+    deck_turbine: { at: [0.78, 3.24, -1.95], s: 1.35 },
+    radar_mast: { at: [1.12, 1.4, -4.65], s: 1.35 },
+  },
 };
 /**
  * The bigger vessels (Phase 2, Batch 4) seat the same four machines on mounts from the kit, one tier each: how well the
@@ -179,7 +316,8 @@ const FLEET_TIER: Partial<Record<VesselId, { tier: number; s: number }>> = { slo
 const FLEET_FITTINGS = ['cargo_crate', 'compass_brass', 'tank_drums'];
 /** The lazily loaded gear kit, if this vessel uses it and owns one of its machines (or, on the bigger vessels, a fitting). */
 export function gearFiles(vessel: VesselId, owned: readonly string[]): string[] {
-  const seats = GEAR_SEATS[vessel];
+  // (the Trimaran keeps the fleet rule below: her reforged file seats the machines, the older model the fittings too)
+  const seats = vessel === 'dinghy' ? GEAR_SEATS[vessel] : null;
   if (seats) return owned.some((id) => id in seats) ? [GEAR_FILE] : [];
   if (!FLEET_TIER[vessel]) return [];
   // the Brig and the Ironwake always carry the kit's helm console
@@ -307,7 +445,7 @@ function hullGeometry(h: HullSpec, color: string, trim: string) {
  * eyeleted all round, a ghost of the advert it carried, tarp patches zip-tied over the tears, and from tier 1 the
  * frame's cross-battens showing through. Drawn at 512 px; the cosmetic's own pattern is underneath, unchanged.
  */
-function sailTexture(cosmeticId: string, patched: boolean, banner?: number) {
+function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin: 'billboard' | 'pylon' = 'billboard') {
   const cos = COSMETIC_MAP[cosmeticId] ?? COSMETIC_MAP.sail_plain;
   const px = banner === undefined ? 256 : 512;
   return canvasTex(px, px, (ctx) => {
@@ -374,7 +512,25 @@ function sailTexture(cosmeticId: string, patched: boolean, banner?: number) {
     }
     if (banner !== undefined) {
       // what the billboard sold, sun-bleached to a ghost (the plain and striped cloths; the others carry their own art)
-      if (cos.id === 'sail_plain' || cos.id === 'sail_stripe') {
+      if ((cos.id === 'sail_plain' || cos.id === 'sail_stripe') && skin === 'pylon') {
+        // a roadside pylon sign (the Trimaran's): a motel's red header and an arrow pointing in off the highway. The
+        // skin is nearly twice as tall as it is wide, so the lettering is drawn squat to come out upright on it.
+        ctx.fillStyle = 'rgba(176,66,48,0.32)';
+        ctx.fillRect(0, 0, 256, 58);
+        ctx.save();
+        ctx.scale(1, 0.55);
+        ctx.fillStyle = 'rgba(236,224,194,0.55)';
+        ctx.font = '900 84px Impact, "Saira Stencil One", sans-serif';
+        ctx.fillText('MOTEL', 14, 86);
+        ctx.fillStyle = 'rgba(176,66,48,0.2)';
+        ctx.beginPath();
+        for (const [x, y] of [[40, 250], [150, 250], [150, 205], [226, 290], [150, 375], [150, 330], [40, 330]] as const) ctx.lineTo(x, y);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(22,84,96,0.16)';
+        ctx.font = '900 54px Impact, "Saira Stencil One", sans-serif';
+        ctx.fillText('VACANCY', 20, 430);
+        ctx.restore();
+      } else if (cos.id === 'sail_plain' || cos.id === 'sail_stripe') {
         ctx.fillStyle = 'rgba(160,77,48,0.15)';
         ctx.beginPath();
         ctx.arc(196, 70, 64, 0, Math.PI * 2);
@@ -644,6 +800,11 @@ export interface ShipParts {
   helm: HelmStation;
   /** the tiller, when it is a part of its own: swung about its pivot as she turns (null: a wheel, or a fixed tiller) */
   tiller: THREE.Object3D | null;
+  /**
+   * a steering wheel that turns as she does (the Trimaran's bus wheel): spun about its own z, which runs down its
+   * column, by -steer x helm.wheel.turn, so its rim goes round under the captain's hands (null on other boats)
+   */
+  wheel: THREE.Object3D | null;
   wake: THREE.Vector3; // stern point
   length: number;
   beam: number;
@@ -681,20 +842,26 @@ export function buildShip(store: Store): ShipParts {
       TBI_Trim: trimColor,
     });
   // the sloop is the GITCRAFT model: it replaces the lofted hull, deck, cabin, rails, helm, mast, rudder, sails and pennant
-  const glb = vessel === 'sloop' ? sloopModel() : null;
+  // the reforged Trimaran (docs/reforged/reopened) once her file has loaded; until then (or if it fails) the older
+  // sloop model stands in, as it always did
+  const trimaran = vessel === 'sloop' ? sceneModel(TRIMARAN_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
+  const glb = vessel === 'sloop' && !trimaran?.getObjectByName('stage_worked') ? sloopModel() : null;
   // how far the model's deck sits from the procedural one, so deck-mounted parts and the captain stand on it
   const lift = glb ? glb.deckY - (h.sheer - 0.05) : 0;
   if (glb) group.add(glb.root);
   const skiff = vessel === 'dinghy' ? sceneModel(SKIFF_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
   // the reforged skiff is baked into the batched hull further down (only what she has earned); an older file is a live scene
-  const rf = !!skiff?.getObjectByName('stage_worked');
+  // a reforged vessel: her model (the boat as found plus a node per upgrade, baked below) and her spec; null on a
+  // vessel not reforged yet, or while her file is still on its way (an older skiff file is a live scene)
+  const rfModel = [skiff, trimaran].find((m) => m?.getObjectByName('stage_worked')) ?? null;
+  const rf = rfModel ? REFORGED[vessel] ?? null : null;
   if (skiff && !rf) group.add(skiff);
   // outrigger floats: the MeshCraft model when it loaded, else the kit floats placed further down
-  const outriggers = vessel === 'sloop' ? sceneModel(OUTRIGGER_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
+  const outriggers = glb ? sceneModel(OUTRIGGER_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
   if (outriggers) group.add(outriggers);
   // the Scrap Trimaran's welded dress: corrugated patches, a spiked bumper ram, gunwale spikes, tyres and chain, modelled
   // clear of every upgrade body (creative/3d-sloop/scrap), so it rides on the sloop whatever is fitted
-  const scrap = vessel === 'sloop' ? sceneModel('tb_sloop_scrap', { shadows: true }) : null;
+  const scrap = glb ? sceneModel('tb_sloop_scrap', { shadows: true }) : null;
   if (scrap) group.add(scrap);
   // owned upgrades mount on the model's sockets; `fitted` marks the ones whose model loaded (else: code-built part)
   const fitted: Record<string, boolean> = {};
@@ -766,7 +933,7 @@ export function buildShip(store: Store): ShipParts {
   if (outriggers) tintModel(outriggers, tints);
   if (skiff) tintModel(skiff, tints);
   // unpainted (the default cosmetic), the reforged skiff keeps the colours she was found in; bought paint goes over them
-  if (skiff && rf && !asFound) tintModel(skiff, { [RF.paint[0]]: hullColor, [RF.paint[1]]: trimColor });
+  if (rfModel && rf && !asFound) tintModel(rfModel, { [rf.paint[0]]: hullColor, [rf.paint[1]]: trimColor });
   if (container) tintModel(container, tints);
   const roofTop = container ? CONTAINER_ROOF : SLOOP_ROOF;
   // Ironwake: two hulls; P() then measures from the outer side of each hull
@@ -778,18 +945,19 @@ export function buildShip(store: Store): ShipParts {
       }
     : hullOut.P;
   const stage = refitStage(s.upgrades.length);
-  if (skiff && rf) {
+  if (rfModel && rf) {
     const best = (slot: 'engine' | 'hull') => store.bestInSlot(slot)?.id;
-    const show: string[] = [RF.body];
-    for (const [id, n] of Object.entries(RF.nodes)) {
+    const show: string[] = [rf.body];
+    for (const [id, n] of Object.entries(rf.nodes)) {
       // an engine or hull upgrade replaces the one before it; everything else adds
       if (id.startsWith('engine_') ? best('engine') === id : id === 'hull_copper' ? store.has('hull_copper') : store.has(id)) show.push(n);
     }
-    show.splice(show.indexOf('up_solar'), show.includes('up_solar') ? 1 : 0); // baked below, lifted onto the cabin roof
+    // (the skiff's solar panels are baked below, lifted onto her cabin roof when she has one)
+    if (vessel === 'dinghy') show.splice(show.indexOf('up_solar'), show.includes('up_solar') ? 1 : 0);
     if (stage.id !== 'stripped') show.push('stage_worked');
     if (stage.id === 'fitted') show.push('stage_fitted');
-    bakeModel(skiff, parts, ironGlow, { only: show });
-    if (store.has('solar_array')) bakeScaled(skiff, ['up_solar'], new THREE.Vector3(0, store.has('cabin_container') ? -0.045 : 0, 0), new THREE.Vector3(1, 1, 1), parts, ironGlow);
+    bakeModel(rfModel, parts, ironGlow, { only: show });
+    if (vessel === 'dinghy' && store.has('solar_array')) bakeScaled(rfModel, ['up_solar'], new THREE.Vector3(0, store.has('cabin_container') ? -0.045 : 0, 0), new THREE.Vector3(1, 1, 1), parts, ironGlow);
   }
   if (iron) {
     // hulls, deck and fittings join the ship's batched mesh; the mast and rudders are baked further down, sized
@@ -802,7 +970,7 @@ export function buildShip(store: Store): ShipParts {
     // bridge deck between the hulls, on cross-beams
     parts.push(paint(xf(new THREE.BoxGeometry(CAT_OFFSET * 2 + 0.6, 0.3, h.L * 0.72), 0, h.sheer - 0.05, -0.4), '#3a4148', 0.06));
     for (const z of [-3.8, 0, 3.8]) parts.push(paint(xf(new THREE.BoxGeometry(CAT_OFFSET * 2 + 1.6, 0.35, 0.5), 0, h.sheer - 0.35, z), '#a24b21'));
-  } else if (!glb && !skiff) parts.push(hullOut.g);
+  } else if (!glb && !skiff && !rf) parts.push(hullOut.g);
   const wood = '#a3784c';
   const woodDark = '#6e4b2a';
 
@@ -838,19 +1006,19 @@ export function buildShip(store: Store): ShipParts {
     }
     // paddle resting across the gunwale (a scavenged oar, blade cut from a road sign)
     // (reforged: it lies on the bed floor beside the helm, until a job box takes the space)
-    const paddle = rf ? (store.has('cargo_crate') ? null : kitGeo(FITTINGS, 'paddle', 0.36, RF.floor + 0.05, -0.8, Math.PI + 0.04)) : kitGeo(FITTINGS, 'paddle', 0.45, h.sheer + 0.05, -0.4, Math.PI + 0.15);
+    const paddle = rf ? (store.has('cargo_crate') ? null : kitGeo(FITTINGS, 'paddle', 0.36, rf.floor + 0.05, -0.8, Math.PI + 0.04)) : kitGeo(FITTINGS, 'paddle', 0.45, h.sheer + 0.05, -0.4, Math.PI + 0.15);
     if (paddle) parts.push(paddle.geo);
     else if (!rf) {
       parts.push(paint(xf(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 5), 0.45, h.sheer + 0.05, -0.4, Math.PI / 2, 0.15, 0), '#c9a074'));
       parts.push(paint(xf(new THREE.BoxGeometry(0.22, 0.03, 0.55), 0.6, h.sheer + 0.05, 0.62, 0, 0.15, 0), '#c9a074'));
     }
-    mastH = rf ? RF.mastH[Math.min(2, sailTier)] : sailTier >= 2 ? 4.6 : sailTier >= 1 ? 4.0 : 3.0;
+    mastH = rf ? rf.mastH[Math.min(2, sailTier)] : sailTier >= 2 ? 4.6 : sailTier >= 1 ? 4.0 : 3.0;
     mastZ = 0.75;
     seat.set(0, h.sheer - 0.12, -1.3);
   } else {
     // decked sloop: deck, cabin, bowsprit, rails, helm
     const deckY = h.sheer - 0.05;
-    if (!glb && !iron) {
+    if (!glb && !iron && !rf) {
       const deck: THREE.BufferGeometry[] = [];
       for (let i = 0; i < 16; i++) {
         const u = 0.03 + i * 0.058;
@@ -888,9 +1056,10 @@ export function buildShip(store: Store): ShipParts {
       for (let k = 0; k < 4; k++) parts.push(paint(xf(new THREE.BoxGeometry(0.04, 1.0, 0.04), 0, deckY + 1.0, -4.2, 0, 0, (k / 4) * Math.PI), woodDark));
       parts.push(paint(xf(new THREE.BoxGeometry(0.2, 0.9, 0.2), 0, deckY + 0.45, -4.25), woodDark));
     }
-    mastH = (sailTier >= 2 ? 10.5 : sailTier >= 1 ? 9.5 : 8.5) * (cat ? 1.2 : 1);
-    mastZ = glb ? SLOOP_MAST_Z : 0.8;
+    mastH = rf ? rf.mastH[Math.min(2, sailTier)] : (sailTier >= 2 ? 10.5 : sailTier >= 1 ? 9.5 : 8.5) * (cat ? 1.2 : 1);
+    mastZ = rf ? rf.mastZ : glb ? SLOOP_MAST_Z : 0.8;
     seat.set(0, deckY + 0.05 + lift, cat ? -4.6 : -3.6);
+    if (rf === REFORGED_TRIMARAN) seat.copy(REFORGED_TRIMARAN.seat); // the bus's driver's seat, aft of the wheel
     // on the model the old seat is inside the cabin; sit at the helm in the cockpit instead
     if (glb) {
       const helm = fitted.rudder_ash ? SLOOP_WHEEL_HELM : SLOOP_HELM;
@@ -900,7 +1069,7 @@ export function buildShip(store: Store): ShipParts {
 
   // mast: the Ironwake's own (stretched to the sail tier's height); on the skiff a length of rusty scaffold pipe
   // with a strip of hazard tape (fittings kit, modelled 3 m tall and stretched the same way); else code-built
-  const mastBase = rf ? RF.floor : h.sheer - h.D * 0.6;
+  const mastBase = rf ? rf.mastBase : h.sheer - h.D * 0.6;
   const skiffMast = skiff ? part(FITTINGS, 'skiff_mast') : null;
   if (iron) bakeScaled(iron, ['ironwake_mast'], IRONWAKE_MAST_FOOT, new THREE.Vector3(1, mastH / IRONWAKE_MAST_H, 1), parts, ironGlow);
   else if (skiffMast && rf) {
@@ -916,7 +1085,7 @@ export function buildShip(store: Store): ShipParts {
     }
     parts.push(g);
   } else if (skiffMast) parts.push(skiffMast.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, mastBase, mastZ).multiply(new THREE.Matrix4().makeScale(1, mastH / 3, 1))));
-  else if (!glb) parts.push(paint(xf(new THREE.CylinderGeometry(0.06 * (vessel !== 'dinghy' ? 2.2 : 1), 0.08 * (vessel !== 'dinghy' ? 2.2 : 1), mastH, 7), 0, h.sheer - h.D * 0.6 + mastH / 2, mastZ), skiff ? '#6d6a66' : woodDark));
+  else if (!glb && !rf?.ownMast) parts.push(paint(xf(new THREE.CylinderGeometry(0.06 * (vessel !== 'dinghy' ? 2.2 : 1), 0.08 * (vessel !== 'dinghy' ? 2.2 : 1), mastH, 7), 0, h.sheer - h.D * 0.6 + mastH / 2, mastZ), skiff ? '#6d6a66' : woodDark));
   if (skiff && !skiffMast) {
     parts.push(paint(xf(new THREE.CylinderGeometry(0.085, 0.085, 0.16, 7), 0, h.sheer + 0.5, mastZ), '#f4c542'));
     parts.push(paint(xf(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 7), 0, h.sheer + 0.5, mastZ), '#1b1b1f'));
@@ -924,7 +1093,7 @@ export function buildShip(store: Store): ShipParts {
   }
   if (rf) {
     // standing rigging: wire from the roll bar's shoulders and the bull bar to the masthead
-    for (const [x, y, z] of RF.shrouds) {
+    for (const [x, y, z] of rf.shrouds) {
       const a = new THREE.Vector3(x, y, z), b = new THREE.Vector3(0, mastBase + mastH - 0.3, mastZ), d = b.clone().sub(a);
       const g = new THREE.CylinderGeometry(0.008, 0.008, d.length(), 4);
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
@@ -942,9 +1111,10 @@ export function buildShip(store: Store): ShipParts {
   if (iron) {
     if (bigRudder) tintModel(iron, { TBI_Wood_dk: '#d9c08c' });
     for (const [n, at] of IRONWAKE_RUDDERS) bakeScaled(iron, [n], at, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? 1.35 : 1), parts, ironGlow);
-  } else if (skiff && rf) {
-    // half a road sign on a scaffold stock (a node of the skiff file), bigger with the Ash Rudder
-    bakeScaled(skiff, ['skiff_rudder'], RF.rudderPivot, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? 1.3 : 1), parts, ironGlow);
+  } else if (rfModel && rf) {
+    // a cut road sign on a scaffold stock (a node of her file: half a stop sign on the skiff, a road-works diamond on
+    // the Trimaran), bigger with the Wide-Blade Rudder
+    bakeScaled(rfModel, [rf.rudder], rf.rudderPivot, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? rf.rudderGrow : 1), parts, ironGlow);
   } else if (skiff && part(FITTINGS, 'skiff_rudder')) {
     // the skiff's rudder: a cut-down steel sign on a pipe stock, bigger with the Ash Rudder
     parts.push(kitGeo(FITTINGS, 'skiff_rudder', 0, h.sheer, -h.L / 2, 0, bigRudder ? 1.35 : 1)!.geo);
@@ -957,6 +1127,7 @@ export function buildShip(store: Store): ShipParts {
   const at = (dx: number, dy2: number, dz: number) => V(seat.x + dx, seat.y + dy2, seat.z + dz);
   let helm: HelmStation;
   let tiller: THREE.Object3D | null = null;
+  let wheel: THREE.Object3D | null = null;
   /** a pipe or pole between two points, for the code-built tiller */
   const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, color: string) => {
     const d = b.clone().sub(a);
@@ -991,6 +1162,32 @@ export function buildShip(store: Store): ShipParts {
     helm = {
       stance: 'sit', seat, hips: at(0, 0.47 + low, -0.1), yaw: 0, footL: at(0.27, 0, 0.38), footR: at(-0.2, 0, 0.2),
       tiller: { hand: 'R', pivot, grip, swing: 0.14 }, restL: at(0.16, 0.52 + low, 0.16), restR: at(-0.2, 0.5 + low, 0.2),
+    };
+  } else if (rf?.wheel && rf.seat && rfModel) {
+    // The reforged Trimaran: the bus's driver's seat and its big flat wheel, moved aft onto the pontoon deck. Seated,
+    // feet either side of the column, both hands on the rim at ten to two; the wheel turns under them.
+    const w = rf.wheel;
+    const solid: THREE.BufferGeometry[] = [];
+    const lit: THREE.BufferGeometry[] = [];
+    bakeModel(rfModel, solid, lit, { only: [w.node] });
+    if (solid.length) {
+      // a frame at the hub: x to port, y up the rim's plane (forward, a little up), z = x * y (down the column)
+      const up = V(0, Math.cos(w.tilt), Math.sin(w.tilt));
+      const basis = new THREE.Matrix4().makeBasis(V(1, 0, 0), up, V(1, 0, 0).cross(up)).setPosition(w.hub);
+      const g = merge(solid).applyMatrix4(basis.clone().invert());
+      tagAccents(g);
+      const mesh = new THREE.Mesh(g, vcMat({ side: THREE.DoubleSide, accent: true }));
+      mesh.castShadow = true;
+      const holder = new THREE.Group();
+      holder.applyMatrix4(basis);
+      holder.add(mesh);
+      group.add(holder);
+      wheel = mesh;
+    }
+    helm = {
+      stance: 'sit', seat, hips: at(0, 0.52, 0.02), yaw: 0, footL: at(0.14, 0, 0.5), footR: at(-0.14, 0, 0.44),
+      wheel: { hub: w.hub, radius: w.radius, left: 1.05, right: -1.05, turn: 0.7, tilt: w.tilt },
+      restL: at(0.2, 0.6, 0.25), restR: at(-0.2, 0.6, 0.25),
     };
   } else if (glb && !fitted.rudder_ash) {
     // Trimaran, tiller: seated on an upturned crate to starboard of it, left hand on the tiller. The model's tiller
@@ -1079,14 +1276,14 @@ export function buildShip(store: Store): ShipParts {
     parts.push(paint(xf(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12), 0, by + 0.31, bz), '#b8862b'));
   }
   // trophies
-  const trophyPos = cat
+  const trophyPos = rf
+    ? rf.trophies.map(([x, y, z]) => new THREE.Vector3(x, y, z)) // (the skiff's hood ornament; the Trimaran's bonnet and guardrail)
+    : cat
     ? [new THREE.Vector3(0, h.sheer + 0.15, 4.2), new THREE.Vector3(-1.6, h.sheer + 0.15, 2.8), new THREE.Vector3(1.6, h.sheer + 0.15, 2.8), new THREE.Vector3(0, h.sheer + 0.15, 1.6)]
     : glb
       ? [new THREE.Vector3(0, glb.deckY, 3.2), new THREE.Vector3(-0.6, roofTop, -2.6), new THREE.Vector3(0.6, roofTop, -2.6)]
       : vessel !== 'dinghy'
       ? [new THREE.Vector3(0, h.sheer + 0.05, 3.2), new THREE.Vector3(-0.9, h.sheer + 1.3, -2.4), new THREE.Vector3(0.9, h.sheer + 1.3, -2.4)]
-      : rf
-      ? [new THREE.Vector3(0, 0.93, 1.9)] // the hood ornament
       : [new THREE.Vector3(0, h.sheer + 0.02, 1.85)];
   for (let i = 0; i < trophyPos.length; i++) {
     const t = s.trophies[i];
@@ -1109,7 +1306,7 @@ export function buildShip(store: Store): ShipParts {
   anchor.add(anchorMesh);
   const bow = P(0.97, 1);
   anchor.position.set(0.35 * (vessel !== 'dinghy' ? 2 : 1), bow.y - 0.1, bow.z - 0.25);
-  if (rf) anchor.position.set(0.52, 0.56, 2.26); // hung on the bull bar
+  if (rf) anchor.position.set(...rf.anchor); // hung on the skiff's bull bar, the bus's bumper
   anchor.scale.setScalar(vessel !== 'dinghy' ? 1.8 : 1);
   group.add(anchor);
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 4), toonMat('#c9a46a'));
@@ -1120,7 +1317,7 @@ export function buildShip(store: Store): ShipParts {
     const hullGeo = merge(parts);
     // the reforged skiff's drums, cone, crates and floats are plastic: they fade, but they never rust
     if (rf) tagAccents(hullGeo);
-    const hull = new THREE.Mesh(hullGeo, vcMat({ side: THREE.DoubleSide, accent: rf }));
+    const hull = new THREE.Mesh(hullGeo, vcMat({ side: THREE.DoubleSide, accent: !!rf }));
     hull.castShadow = true;
     hull.receiveShadow = true;
     group.add(hull);
@@ -1134,13 +1331,18 @@ export function buildShip(store: Store): ShipParts {
   const brig = vessel === 'brig';
   const codeSail = !brig && !rf && (!glb || (sailTier >= 1 && !fitted.sail_canvas));
   if (rf) {
-    // The reforged skiff's rig: not a sail on spars but a billboard skin still in its frame, pivoting on the mast above
-    // the cab. Tier 0 is a torn corner of it hung from one pole; the Canvas Mainsail is the whole panel in a welded tube
-    // frame; the Cutter Rig is a bigger panel and a tarp jib to the bull bar.
-    const sailMat = weather(new THREE.MeshToonMaterial({ map: sailTexture(s.equipped.sail, sailTier === 0, sailTier), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }), 0.7);
-    const [x0, x1, H] = sailTier >= 2 ? [-0.55, 1.65, 3.4] : sailTier >= 1 ? [-0.5, 1.5, 2.9] : [-0.3, 1.12, 1.96];
+    // A reforged rig: not a sail on spars but a sign's skin still in its frame, pivoting on the mast above the hull (a
+    // billboard over the skiff's cab, a tall roadside pylon sign over the Trimaran's roof). Tier 0 is a torn corner of
+    // it hung from one pole; the Canvas Mainsail is the whole panel in a welded tube frame; the Cutter Rig is a bigger
+    // panel and a tarp jib (to the skiff's bull bar, to the bus's windscreen header).
+    const sailMat = weather(new THREE.MeshToonMaterial({ map: sailTexture(s.equipped.sail, sailTier === 0, sailTier, rf.skin), side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 }), 0.7);
+    const [x0, x1, H, ownFoot] = rf.sail[Math.min(2, sailTier)];
+    const foot = ownFoot ?? rf.sailFoot;
+    // the stock rig: torn and hung from one pole, or (the Trimaran) a whole smaller skin lashed between two
+    const torn = sailTier === 0 && rf.stockSail !== 'lashed';
+    const lashed = sailTier === 0 && rf.stockSail === 'lashed';
     const shape = new THREE.Shape();
-    if (sailTier === 0) {
+    if (torn) {
       // ragged along the foot, where it tore off the frame
       for (const [i, [x, y]] of ([[-0.25, 0.14], [0.26, 0], [0.6, 0.12], [x1, 0.02], [x1 - 0.07, H - 0.1], [x0, H]] as const).entries()) i ? shape.lineTo(x, y) : shape.moveTo(x, y);
     } else {
@@ -1154,7 +1356,7 @@ export function buildShip(store: Store): ShipParts {
     planeUVs(g);
     subdivideForBillow(g);
     const m = new THREE.Mesh(g, sailMat);
-    m.position.set(0.1, RF.sailFoot, mastZ);
+    m.position.set(0.1, foot, mastZ);
     m.rotation.y = Math.PI / 2;
     m.castShadow = true;
     sails.push(m);
@@ -1166,27 +1368,41 @@ export function buildShip(store: Store): ShipParts {
       return paint(t.translate((ax + bx) / 2, (ay + by) / 2, 0), color);
     };
     const frame: THREE.BufferGeometry[] = [];
-    if (sailTier === 0) frame.push(tubeAt(x0 - 0.12, H + 0.01, x1 + 0.04, H - 0.11, 0.028, '#8c8a86'));
-    else {
+    if (torn) frame.push(tubeAt(x0 - 0.12, H + 0.01, x1 + 0.04, H - 0.11, 0.028, '#8c8a86'));
+    else if (lashed) {
+      // a length of scaffold along the head and a conduit boom along the foot, the skin laced to both through its
+      // eyelets, and its luff laced to the mast; no side tubes yet: that frame is the Canvas Mainsail
+      frame.push(tubeAt(x0 - 0.12, H, x1 + 0.12, H, 0.03, '#8c8a86'), tubeAt(x0 - 0.06, 0, x1 + 0.16, 0, 0.026, '#9aa3a0'));
+      for (let k = 0; k <= 6; k++) {
+        const x = x0 + ((x1 - x0) * k) / 6;
+        for (const y of [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.035, 0.008, 3, 6), x, y, 0, 0, Math.PI / 2, 0), '#c9a46b'));
+      }
+    } else {
       frame.push(tubeAt(x0 - 0.1, H, x1 + 0.1, H, 0.032, '#8c8a86'), tubeAt(x0 - 0.1, 0, x1 + 0.1, 0, 0.032, '#9aa3a0'));
       frame.push(tubeAt(x0, 0, x0, H, 0.024, '#a24b21'), tubeAt(x1, 0, x1, H, 0.024, '#8c8a86'));
     }
-    for (const y of sailTier === 0 ? [H - 0.06] : [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.11, 0.018, 4, 10), 0, y, -0.1, Math.PI / 2, 0, 0), '#c9a46b'));
+    for (const y of torn ? [H - 0.06] : lashed ? [0.04, H * 0.35, H * 0.7, H - 0.04] : [0.04, H - 0.04]) frame.push(paint(xf(new THREE.TorusGeometry(0.11, 0.018, 4, 10), 0, y, -0.1, Math.PI / 2, 0, 0), '#c9a46b'));
+    if (rf.rigTo !== undefined) {
+      // running rigging, so the skin is plainly worked from below: a sheet from the aft end of its foot down to the
+      // roof, and a tack line from its fore foot down beside the mast
+      const down = rf.rigTo - foot;
+      frame.push(tubeAt(x1 + 0.1, 0, x1 * 0.62, down, 0.011, '#c9a46b'), tubeAt(x0 + 0.02, 0, 0.05, down, 0.011, '#c9a46b'));
+    }
     const fm = new THREE.Mesh(merge(frame), vcMat());
     fm.castShadow = true;
     m.add(fm);
     if (sailTier >= 2) {
-      const top = mastBase + mastH - 0.4 - RF.sailFoot;
+      const top = mastBase + mastH - 0.4 - rf.sailFoot; // (the jib sets from the full rig's foot)
       const js = new THREE.Shape();
       js.moveTo(-0.12, 0.1);
-      js.lineTo(-1.42, -0.5);
+      js.lineTo(rf.jibTack[0], rf.jibTack[1]);
       js.lineTo(-0.12, top);
       js.closePath();
       const jg = new THREE.ShapeGeometry(js, 1);
       planeUVs(jg);
       subdivideForBillow(jg);
       const jib = new THREE.Mesh(jg, sailMat);
-      jib.position.set(0, RF.sailFoot, mastZ + 0.02);
+      jib.position.set(0, rf.sailFoot, mastZ + 0.02);
       jib.rotation.y = Math.PI / 2;
       jib.castShadow = true;
       sails.push(jib);
@@ -1408,23 +1624,29 @@ export function buildShip(store: Store): ShipParts {
   };
   const engineUp = store.bestInSlot('engine');
   const engine = engineUp && rf
-    ? new THREE.Object3D() // the engine is a node of the skiff file, baked with the hull
+    ? new THREE.Object3D() // the engine is a node of her own file, baked with the hull
     : engineUp
     ? engineUp.visual === 'engine_twin'
       ? fit('engine_twin') ?? kit('engine_twin', 0, dy, fitted.rudder_ash ? -5.3 : -h.L / 2 + 0.6 * K) // kit: stern pod clear of the wheel
       : fit('engine_outboard') ?? kit('engine_outboard', cat ? CAT_OFFSET : 0, h.sheer - 0.25, -h.L / 2 - 0.05)
     : null;
   if (engineUp?.visual === 'engine_outboard' && cat) kit('engine_outboard', -CAT_OFFSET, h.sheer - 0.25, -h.L / 2 - 0.05);
-  if (vessel === 'sloop' && !outriggers) {
+  if (vessel === 'sloop' && !outriggers && !rf) {
     // the Trimaran's outrigger floats (welded fuel tanks): the kit fallback
     kit('outrigger', h.W * 0.85, h.sheer - 0.6, -0.4, 0, 1.15);
     kit('outrigger', -h.W * 0.85, h.sheer - 0.6, -0.4, Math.PI, 1.15);
   }
-  // reforged skiff: the moving kit parts stand on their welded seats (mount_* nodes, baked with the hull)
-  const radar = store.has('radar_mast') ? gear('radar_mast') ?? (rf ? kit('radar_mast', 0.6, RF.rail + 0.06, -1.9, 0, 0.46) : fit('radar_mast') ?? kit('radar_mast', beam * 0.45, dy, -h.L * 0.3)) : null;
+  // a reforged vessel: the moving kit parts stand on her welded seats (mount_* nodes, baked with the hull). Until the
+  // gear kit arrives, the old kit parts stand on the same seats (on the skiff, at the numbers she has always used).
+  const SK = REFORGED_SKIFF;
+  const seatKit = (id: string, node: string) => {
+    const st = GEAR_SEATS[vessel]?.[id];
+    return st ? kit(node, st.at[0], st.at[1], st.at[2], st.ry ?? 0, K) : null;
+  };
+  const radar = store.has('radar_mast') ? gear('radar_mast') ?? (rf ? (vessel === 'dinghy' ? kit('radar_mast', 0.6, SK.rail + 0.06, -1.9, 0, 0.46) : seatKit('radar_mast', 'radar_mast')) : fit('radar_mast') ?? kit('radar_mast', beam * 0.45, dy, -h.L * 0.3)) : null;
   if (radar && (fitted.radar_mast || radar.name === 'upgrade_radar_mast')) radar.userData.spin = true;
-  const crane = store.has('salvage_crane') ? gear('salvage_crane') ?? (rf ? kit('salvage_crane', -0.42, RF.floor + 0.15, -0.74, -Math.PI / 2, 0.55) : fit('salvage_crane') ?? kit('salvage_crane', -beam * 0.55, dy, h.L * 0.06, -Math.PI / 2)) : null;
-  const harpoon = store.has('harpoon_turret') ? gear('harpoon_turret') ?? (rf ? kit('harpoon_turret', 0, 1.15, 1.42, 0, 0.56) : fit('harpoon_turret') ?? kit('harpoon_turret', 0, dy + (vessel === 'sloop' ? 0.25 : 0), h.L * 0.36)) : null;
+  const crane = store.has('salvage_crane') ? gear('salvage_crane') ?? (rf ? (vessel === 'dinghy' ? kit('salvage_crane', -0.42, SK.floor + 0.15, -0.74, -Math.PI / 2, 0.55) : seatKit('salvage_crane', 'salvage_crane')) : fit('salvage_crane') ?? kit('salvage_crane', -beam * 0.55, dy, h.L * 0.06, -Math.PI / 2)) : null;
+  const harpoon = store.has('harpoon_turret') ? gear('harpoon_turret') ?? (rf ? (vessel === 'dinghy' ? kit('harpoon_turret', 0, 1.15, 1.42, 0, 0.56) : seatKit('harpoon_turret', 'harpoon_turret')) : fit('harpoon_turret') ?? kit('harpoon_turret', 0, dy + (vessel === 'sloop' ? 0.25 : 0), h.L * 0.36)) : null;
   // the brig's broadside: a harpoon on each rail as well as the bow
   if (vessel === 'brig' && store.has('harpoon_turret')) {
     for (const side of [-1, 1]) {
@@ -1443,7 +1665,7 @@ export function buildShip(store: Store): ShipParts {
   const turbineRotor = store.has('deck_turbine') ? gear('deck_turbine') ?? fit('deck_turbine') : null;
   if (turbineRotor) rotors.push(turbineRotor);
   else if (store.has('deck_turbine')) {
-    const t = rf ? kit('deck_turbine', -0.6, RF.rail + 0.06, -1.9, 0, 0.56) : kit('deck_turbine', beam * 0.62, dy, -h.L * 0.43);
+    const t = rf ? (vessel === 'dinghy' ? kit('deck_turbine', -0.6, SK.rail + 0.06, -1.9, 0, 0.56) : seatKit('deck_turbine', 'deck_turbine')) : kit('deck_turbine', beam * 0.62, dy, -h.L * 0.43);
     const rotor = model('tb_boat_kit', 'deck_turbine_rotor');
     if (t && rotor) {
       rotor.position.set(0, 2.65, 0);
@@ -1484,7 +1706,7 @@ export function buildShip(store: Store): ShipParts {
     if (store.has('wr_runner')) fleetPart('fleet_davits', new THREE.Vector3(-beam * 0.98, dy, -0.4), Math.PI);
     if (store.has('bl_balloon')) fleetPart('fleet_davits', new THREE.Vector3(beam * 0.98, dy, -0.6));
   }
-  if (vessel !== 'dinghy' && !glb && !fleetPart('fleet_console', new THREE.Vector3(0.9 * K, dy, -h.L * 0.38), Math.PI, K)) kit('nav_console', 0.9 * K, dy, -h.L * 0.38, Math.PI);
+  if (vessel !== 'dinghy' && !glb && !rf && !fleetPart('fleet_console', new THREE.Vector3(0.9 * K, dy, -h.L * 0.38), Math.PI, K)) kit('nav_console', 0.9 * K, dy, -h.L * 0.38, Math.PI);
 
   // ── refit stages (data/renown.ts): the boat looks more lived-in and more dangerous as parts go on her ──
   const rail = (u: number, side: number) => {
@@ -1527,7 +1749,7 @@ export function buildShip(store: Store): ShipParts {
     const top = glb ? new THREE.Vector3(glb.flag.x, glb.flag.y - 0.3 * sc, glb.flag.z) : new THREE.Vector3(0, mastBase + mastH - 0.25, mastZ);
     const n = pennantCount(store.discoveryCount);
     for (const side of [-1, 1]) {
-      const q = rf ? new THREE.Vector3(side * 0.7, RF.rail + 0.04 - 0.3, -1.98) : rail(0.1, side);
+      const q = rf ? new THREE.Vector3(side * rf.bunting[0], rf.bunting[1], rf.bunting[2]) : rail(0.1, side);
       q.y += (vessel === 'dinghy' ? 0.5 : 0.8) * sk;
       const bunt = buntingGeometry(top, q, side < 0 ? Math.ceil(n / 2) : Math.floor(n / 2), sk, stage.id !== 'stripped');
       if (bunt.solid) kitSolid.push(bunt.solid);
@@ -1552,7 +1774,7 @@ export function buildShip(store: Store): ShipParts {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(plateW, plateW * 0.19), toonMat('#ffffff', { map: tex }, 0.5));
     const st = P(0.02, 0);
     plate.position.set(0, (cat ? dy + 0.25 : (P(0, 1).y + st.y) / 2 + lift + 0.05), -h.L / 2 - (cat ? 0.6 : 0.06));
-    if (rf) plate.position.set(0, 0.63, -2.075); // stencilled across the tailgate
+    if (rf) plate.position.set(...rf.nameplate); // stencilled across the skiff's tailgate, the pontoon's transom
     plate.rotation.y = Math.PI;
     plate.name = 'nameplate';
     group.add(plate);
@@ -1562,7 +1784,7 @@ export function buildShip(store: Store): ShipParts {
   kitGlow.push(...fleetGlow);
   if (kitSolid.length) {
     const kitGeoAll = merge(kitSolid);
-    const gearKit = rf || fleet;
+    const gearKit = !!rf || fleet;
     if (gearKit) tagAccents(kitGeoAll); // the gear kit's plastics (reels, crates, the drill) fade but never rust
     const km = new THREE.Mesh(kitGeoAll, gearKit ? vcMat({ side: THREE.DoubleSide, accent: true }) : vcMat());
     km.castShadow = true;
@@ -1572,12 +1794,12 @@ export function buildShip(store: Store): ShipParts {
   if (kitGlow.length) group.add(new THREE.Mesh(merge(kitGlow), glowMat()));
 
   // crew members ride on deck (MeshCraft deckhand characters, Idle clip)
-  const spots = cat
+  const spots: readonly (readonly number[])[] = rf
+    ? rf.crew
+    : cat
     ? [[-1.8, 2.5], [1.8, 1.0], [-1.2, -1.2], [2.2, -3.6], [-2.4, -4.2], [0.8, 4.4]]
     : vessel === 'sloop' || vessel === 'brig'
       ? [[-0.9, 1.6], [0.9, 0.2], [-0.8, -0.8], [0.9, 2.6]]
-      : rf
-      ? RF.crew
       : [[0, 0.6], [0, -0.3]];
   const crew: ShipParts['crew'] = [];
   s.crew.forEach((id, i) => {
@@ -1585,7 +1807,7 @@ export function buildShip(store: Store): ShipParts {
     const spot = spots[i % spots.length];
     const c = def && crewModel(def.role);
     if (!c) return;
-    c.root.position.set(spot[0], rf ? RF.floor : dy - (vessel === 'dinghy' ? 0.1 : 0), spot[1]);
+    c.root.position.set(spot[0], rf ? spot[2] ?? rf.floor : dy - (vessel === 'dinghy' ? 0.1 : 0), spot[1]);
     c.root.rotation.y = i % 2 ? -0.6 : 0.6;
     c.root.scale.setScalar((vessel === 'dinghy' ? 0.85 : 1) * CAST_SCALE);
     group.add(c.root);
@@ -1625,11 +1847,12 @@ export function buildShip(store: Store): ShipParts {
     seat,
     helm,
     tiller,
+    wheel,
     wake: new THREE.Vector3(0, 0, -h.L / 2),
     length: h.L,
     beam,
     // (the reforged skiff's footprint is her two floats, wider than the old plank hull)
-    waterline: { halfLen: h.L * 0.47, halfBeam: rf ? 1.02 : h.W * 0.82, twin: cat ? CAT_OFFSET : 0 },
+    waterline: { halfLen: h.L * 0.47, halfBeam: rf ? rf.halfBeam : h.W * 0.82, twin: cat ? CAT_OFFSET : 0 },
     rotors,
     crew,
     lamp,

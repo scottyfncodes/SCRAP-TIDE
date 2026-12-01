@@ -2,7 +2,7 @@
 // same parked position, heading, camera and time of day, so two builds compare frame for frame.
 //
 //   node scripts/reforged-shots.mjs <built dist folder> <output folder>
-//   SHIPS=skiff,trimaran  FITS=bare,mid,full  SHOTS=side,quarter  VP=phone  to narrow a run
+//   SHIPS=skiff,trimaran  FITS=bare,mid,full  SHOTS=side,quarter  VP=phone  to narrow a run;  AT=-40,120,1.2  to move
 //
 // Preview visits only (?ship=, &upgrades=): nothing is saved. Headless Chromium on SwiftShader: frame times are relative.
 import { createRequire } from 'node:module';
@@ -53,7 +53,10 @@ const SHOTS = [
   { id: 'night', x: 60, z: 96, h: 0.6, yaw: 2.2, pitch: 0.2, zoom: 0.7, tod: 0.95 },
   { id: 'storm', x: 60, z: 96, h: 0.6, yaw: 2.2, pitch: 0.2, zoom: 0.7, tod: 0.5, storm: 1 },
   { id: 'far', x: 60, z: 96, h: 0.6, yaw: 0.9, pitch: 0.34, zoom: 1.8, tod: 0.42 },
-].filter((s) => !process.env.SHOTS || process.env.SHOTS.split(',').includes(s.id));
+]
+  // AT=x,z,heading moves every shot to that spot (the default water east of Driftholm is beside the Rustfang Toll now)
+  .map((s) => (process.env.AT ? { ...s, ...Object.fromEntries(['x', 'z', 'h'].map((k, i) => [k, Number(process.env.AT.split(',')[i] ?? s[k])])) } : s))
+  .filter((s) => !process.env.SHOTS || process.env.SHOTS.split(',').includes(s.id));
 const VIEWPORTS = [
   { id: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, scale: 2 },
   { id: 'desktop', viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false, scale: 1 },

@@ -19,7 +19,7 @@ const res = [];
 for (const dist of process.argv.slice(3)) {
   const url = await serve(resolve(dist));
   const page = await (await browser.newContext({ viewport: { width: 390, height: 664 } })).newPage();
-  await page.goto(`${url}/?ship=${ship}`);
+  await page.goto(`${url}/?ship=${ship}${process.env.QUERY ? `&${process.env.QUERY}` : ""}`); // QUERY=upgrades=all to fit every upgrade
   await page.waitForFunction(() => window.__game?.ship, null, { timeout: 240000 });
   await page.getByText('SET SAIL').click({ timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(4000);
