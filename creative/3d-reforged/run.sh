@@ -13,7 +13,9 @@ set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"; R="$(cd "$D/../.." && pwd)"
 n="$1"; aid="$2"; A="$D/$n"; mkdir -p "$A/logs" "$A/exports" "$A/previews"
 M="env GITCRAFT_ROOT=$R bash $HOME/.gitcraft/runtime/scripts/mcp.sh meshcraft --call"
-call() { $M "$1" @"$2" 2>/dev/null | tail -1 > "$3"; python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("ok") else 1)' "$3"; }
+# every MeshCraft call runs under the source-integrity guard: it may write this asset's own .blend, and any other shipped
+# source it touches is restored and the run fails (scripts/source-integrity.mjs)
+call() { node "$R/scripts/source-integrity.mjs" guard --allow "$B" -- bash -c "$M $1 @$2 2>/dev/null | tail -1 > $3" || { echo "SOURCE GUARD: a shipped source was written and restored"; return 1; }; python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("ok") else 1)' "$3"; }
 B="$A/source/$aid.blend"; G="$A/exports/$aid.three-web-toon.glb"
 printf '{"path":"%s","args":{"out":"%s"}}' "$A/build_$n.py" "$B" > "$A/logs/args_build.json"
 call run_script "$A/logs/args_build.json" "$A/logs/build.json" || { echo "BUILD FAILED"; python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("error"),d.get("trace","")[-2500:])' "$A/logs/build.json"; exit 1; }

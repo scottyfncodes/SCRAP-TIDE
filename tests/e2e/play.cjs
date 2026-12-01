@@ -322,7 +322,12 @@ const check = (name, ok, detail = '') => {
     const h = at(hand);
     let off;
     if (st.tiller) off = Math.abs(h.distanceTo(st.tiller.pivot) - st.tiller.grip.distanceTo(st.tiller.pivot));
-    else off = Math.abs(Math.hypot(h.x - st.wheel.hub.x, h.y - st.wheel.hub.y) - st.wheel.radius);
+    else {
+      // measured in the rim's own plane: a tilted wheel (the Trimaran's bus wheel) lies nearly flat on its column
+      const t = st.wheel.tilt || 0, ay = Math.sin(t), az = -Math.cos(t);
+      const dx = h.x - st.wheel.hub.x, dy = h.y - st.wheel.hub.y, dz = h.z - st.wheel.hub.z, along = dy * ay + dz * az;
+      off = Math.abs(Math.hypot(dx, dy - along * ay, dz - along * az) - st.wheel.radius);
+    }
     return { mode: G.mode, stance: st.stance, off: +off.toFixed(3), tiller: !!G.ship.tiller, feetApart: +at('LeftFoot').distanceTo(at('RightFoot')).toFixed(2) };
   });
   check('the captain holds the helm: steering hand on the tiller or wheel, feet planted apart', helm.mode !== 'sail' || (helm.off < 0.06 && helm.feetApart > 0.2), JSON.stringify(helm));

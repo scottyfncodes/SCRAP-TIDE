@@ -68,6 +68,9 @@ export const MODEL_FILES = [
   // the Ironwake Expedition Cat (MeshCraft, creative/3d-ironwake): twin hulls, bridge deck, wheelhouse and mast in
   // shipModel.ts's own frame; loaded lazily like the upgrades, only when the save sails it
   'tb_ironwake',
+  // the reforged Scrap Trimaran (creative/3d-reforged/trimaran, docs/reforged/reopened): a school bus on a pontoon keel
+  // with every upgrade in one file; lazy, only when the save sails her. (The older sloop model above stays the stand-in.)
+  'tb_scrap_trimaran',
   // the vehicles (loop pass Phase 4, MeshCraft, creative/3d-vehicles): lazy, fetched only when owned or previewed
   'tb_waverunner',
   'tb_balloon',
@@ -82,7 +85,7 @@ export type ModelFile = (typeof MODEL_FILES)[number];
  */
 export const UPGRADE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => f.startsWith('tb_upg_'));
 /** Vessel models that load lazily too: only a save that sails the vessel fetches it. */
-export const VESSEL_MODEL_FILES: readonly string[] = ['tb_ironwake'];
+export const VESSEL_MODEL_FILES: readonly string[] = ['tb_ironwake', 'tb_scrap_trimaran'];
 /** Vehicle models (the Wave Runner, the balloon): lazy too, only for a save that owns them (or a ?vehicle= preview). */
 export const VEHICLE_MODEL_FILES: readonly string[] = ['tb_waverunner', 'tb_balloon'];
 /** The reforged gear kit: lazy like the upgrade models (ship/shipModel.ts gearFiles says who needs it). */
@@ -139,6 +142,8 @@ export function loadModelFiles(files: readonly string[]) {
 }
 /** Has this file been asked for (loaded, loading or failed)? */
 export const modelRequested = (file: string) => requested.has(file);
+/** Did this file fail to load? (Its fallback is then for good.) */
+export const modelFailed = (file: string) => loadReport.some((r) => r.file === file && !r.ok);
 
 /**
  * Load the world/boat models in parallel (blocking the loading screen), plus the upgrade models in `upgrades` (the

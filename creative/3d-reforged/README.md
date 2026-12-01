@@ -10,8 +10,10 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `_forge.py` | the geometry helpers: `tube` / `fillet` (bent tube frames), `panel` (sheet cut to an outline, wheel arches and all), `sheet` (lofted skin), `lathe` (tanks, drums, cones), `corrugated`, `strap`, `ring`, `bolts`. On top of `creative/3d-sloop/upgrades/_sloopkit.py`, in game coordinates |
 | `run.sh` | build → export `three-web-toon` → validate (+ Khronos) → three.js engine check → deliver to `public/models` |
 | `deliver.mjs` | the meshopt delivery pass for models the game bakes into a batch (drops normals, 12-bit colour) |
-| `render_views.py` | review renders: named variants (which nodes are shown) from several angles, over a waterline |
+| `render_views.py` | review renders: named variants (which nodes are shown) from several angles, over a waterline. It only opens a scratch copy (`.render_<name>.blend`): MeshCraft saves the scene after `run_script`, so a render pointed at a shipped source would write its camera, sun and materials into it |
 | `skiff/` | the Patchwork Skiff |
+| `trimaran/` | the Scrap Trimaran, reforged (Reforged, reopened: Batch 1): a school bus on a floating-dock pontoon, aircraft drop tanks on highway guardrail. Its own `README.md`; `render.sh` renders her from a scratch copy |
+| `concepts/` | concept blockouts for the Trimaran, Brig and Ironwake (`docs/reforged/reopened/`): not game assets |
 | `gear/` | the gear kit: crane, harpoon, turbine and radar as fleet-wide machines |
 | `_world.py`, `patch_kit.mjs` | Phase 2 world patches: object-derived palette and node helper; swap rebuilt nodes into a shipped kit by name (`docs/reforged/phase2/README.md`) |
 | `finds/`, `fittings/`, `flotsam/`, `debris/`, `coast/` | Phase 2, Batch 1 patches for `tb_finds_kit`, `tb_fittings_kit`, `tb_flotsam_kit`, `tb_debris_kit`, `tb_coast_kit` |
@@ -19,6 +21,13 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `landmarks/` | Phase 2, Batch 3: the six landmarks, patched into `tb_landmark_kit` (`JOIN=1`: one primitive per landmark) |
 | `gear/` (Batch 4 additions) | Phase 2, Batch 4: the three tiers of machine seats, the fleet fittings and the davits, in the same kit |
 | `sextant/` | Phase 3, Batch 5: the Navigator's Sextant trophy, a node `tb_fittings_kit` never had (`NEW=trophy_sextant@trophy_spyglass`: `patch_kit.mjs --new`), added without rebuilding the shipped trophies |
+
+**Source integrity.** Every shipped source (each git-tracked `.blend` under `creative/`, each model in
+`public/models`) is recorded by SHA-256 in `creative/SOURCE-INTEGRITY.json`, and `npm test` fails if one changed without
+its record being updated (`tests/source_integrity.test.ts`). `run.sh` runs every MeshCraft call under
+`scripts/source-integrity.mjs guard`: the call may write the asset's own `.blend`; any other shipped source it touches
+is restored from a backup taken just before, and the run fails. After an intentional rebuild, record it:
+`node scripts/source-integrity.mjs update <blend> public/models/<id>.glb`.
 
 ```bash
 npm i --no-save @gltf-transform/core@4.1.1 @gltf-transform/extensions@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0
