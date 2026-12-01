@@ -198,6 +198,22 @@ describe('reforged Salt Barge: the sign gantries', () => {
   });
 });
 
+describe('reforged Salt Barge: her wake (scripts/visual-check.mjs: no spray drawn over the hull)', () => {
+  it('the stern foam starts behind her rudder, even the Wide-Blade one; the bow spray leaves ahead of her blunt bow', () => {
+    // the blade reaches 0.95 m aft of its stock, scaled by the Wide-Blade Rudder about its pivot
+    const bladeAft = RB.rudderPivot.z - 0.95 * RB.rudderGrow;
+    expect(RB.stern).toBeLessThan(bladeAft);
+    expect(RB.bowSpray[1]).toBeGreaterThan(6.0 + 0.55); // ahead of the headlog's tyres and the Fitted Out ram
+    expect(RB.bowSpray[0]).toBeLessThan(layout('HB'));
+  });
+  it('no other vessel changes its wake points', () => {
+    const src = readFileSync('src/ship/shipModel.ts', 'utf8');
+    expect(src.match(/^\s+stern: -/gm)?.length).toBe(1);
+    expect(src.match(/^\s+bowSpray: \[/gm)?.length).toBe(1);
+    expect(src).toMatch(/wake: new THREE\.Vector3\(0, 0, rf\?\.stern \?\? -h\.L \/ 2\)/);
+  });
+});
+
 describe('reforged Salt Barge: the helm', () => {
   it('the captain stands to the tug’s wheel at its aft control station, at the Ironwake’s reach (so the hand is on the rim)', () => {
     expect(RB.wheel.stand).toBe(true);

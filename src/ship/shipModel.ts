@@ -149,6 +149,13 @@ interface ReforgedBase {
   seat?: THREE.Vector3;
   /** guns of the broadside (the Brig's harpoon mounts on both rails): each [x, y, z] on a seat of her own, aimed abeam */
   broadside?: readonly (readonly [number, number, number])[];
+  /**
+   * a blunt hull's wake points (else the defaults, made for a pointed bow and a narrow transom): `stern`, her aft-most
+   * point at the water (rudder included), behind which the stern foam starts; `bowSpray`, [half-width, z] where spray
+   * leaves her bow, ahead of it rather than beside a slab side
+   */
+  stern?: number;
+  bowSpray?: readonly [number, number];
 }
 
 /** One sign skin pivoting on the mast above the hull: the skiff's billboard, the Trimaran's pylon sign. */
@@ -337,6 +344,10 @@ export const REFORGED_BARGE = {
   buntingTop: [0, 6.2, -2.45], // the tug's mast: a dressing line clear of the gantries
   halfBeam: HULLS.brig.W * 0.82, // the footprint she always had: collisions are unchanged
   broadside: [[1.62, 1.92, 0.6], [-1.62, 1.92, 0.6]],
+  // a barge's wake: the stern foam starts behind her sign-blade rudder (to z -7.44 with the Wide-Blade Rudder), and the
+  // bow spray leaves her blunt bow ahead of the headlog, not beside her slab sides
+  stern: -7.45,
+  bowSpray: [1.1, 6.9],
 } as const satisfies ReforgedSpec;
 export const BARGE_FILE = REFORGED_BARGE.file;
 /** The reforged vessels: their spec (the dinghy's, the sloop's and the brig's so far). */
@@ -1059,6 +1070,8 @@ export interface ShipParts {
    */
   wheel: THREE.Object3D | null;
   wake: THREE.Vector3; // stern point
+  /** where bow spray leaves a blunt bow: [half-width, z] (null: the default, for a pointed bow) */
+  bowSpray: readonly [number, number] | null;
   length: number;
   beam: number;
   /** the hull's footprint at the waterline (half-length, half-beam of one hull, twin-hull centre offset) */
@@ -2122,7 +2135,8 @@ export function buildShip(store: Store): ShipParts {
     helm,
     tiller,
     wheel,
-    wake: new THREE.Vector3(0, 0, -h.L / 2),
+    wake: new THREE.Vector3(0, 0, rf?.stern ?? -h.L / 2),
+    bowSpray: rf?.bowSpray ?? null,
     length: h.L,
     beam,
     // (the reforged skiff's footprint is her two floats, wider than the old plank hull)

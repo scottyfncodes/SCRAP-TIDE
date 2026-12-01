@@ -3094,8 +3094,10 @@ export class Game implements GameAPI {
         // one side of the bow at a time, thrown outward; on the Ironwake, the outer side of a hull
         const side = Math.random() < 0.5 ? -1 : 1;
         const halfW = this.store.data.vessel === 'ironwake' ? 1.15 : this.ship.beam;
-        const x = (this.ship.beam - halfW + halfW * 0.45 + clear) * side;
-        const bow = new THREE.Vector3(x, 0, L * 0.4);
+        // (a blunt bow, the barge's, throws it from ahead of the headlog instead: `bowSpray`)
+        const bs = this.ship.bowSpray;
+        const x = (bs ? bs[0] : this.ship.beam - halfW + halfW * 0.45 + clear) * side;
+        const bow = new THREE.Vector3(x, 0, bs ? bs[1] : L * 0.4);
         this.shipRoot.localToWorld(bow);
         const out = new THREE.Vector3(side, 0, 0).applyQuaternion(this.shipRoot.quaternion).setY(0).normalize(); // outward, world
         this.wakeFoam.emitVel(new THREE.Vector3(bow.x, w.y + 0.2, bow.z), 1, SPRAY, vel.clone().multiplyScalar(0.9).addScaledVector(out, 1.4).setY(1), 0.25, 0.6, 4, 0.2);
