@@ -1,5 +1,9 @@
 # Visual modernisation audit (December 2026)
 
+**Revision 2 (2 December):** the audit is accepted. The North Star (Waterworld meets Mad Max) and the new rules for
+people, islands and sea events are in the style guide (§0, §14–16). The revised 13-step roadmap, the pipeline
+constraints, decisions D7–D11 and the next step (C0) are in `report.html`, under "Revision 2" and "Revised roadmap".
+
 Investigation only: no code, assets, gameplay or infrastructure changed. Batches 3–6 stay paused.
 
 Open `report.html` in a browser (the evidence boards are in `screens/`). In short:
@@ -13,9 +17,9 @@ Open `report.html` in a browser (the evidence boards are in `screens/`). In shor
 - **Found in the captures:** the captain clips waist-deep into Driftholm's pier deck, because on foot the height follows
   the terrain only (`src/game/game.ts:3264`). The vessel's HUD wheel is also the walking control ashore, which Batch 4
   does not cover.
-- **Recommended order:** approve Batch 2, then C0 (grounding fix), C1 (character direction slice), B4 (amended),
-  C2 (crew), B3, C3 (townsfolk), B5 (amended: rogue wave, wreck-site hull), W1 (islands on foot), E1 (effects),
-  W2 (sky and small fixes), then B6 (closeout, widened).
+- **Revised order (Revision 2):** Salt Barge review → C0 grounding → C1 Captain, Tomas, Juno (gate) → B4 wheels,
+  walking control and words → C2 crew → W0 Turtle Atoll (gate) → W1 islands → B3 Ironwake → B5 other boats and the
+  wreck site → E1 sea events and effects (rogue wave) → C3 townsfolk → W2 sky and polish → B6 closeout.
 
 Captures: the build from `main` at iPhone 13 portrait, rendered without a GPU, with the camera, clock and boat pinned
 in place as in `scripts/batch3-shots.mjs`.

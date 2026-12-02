@@ -10,6 +10,24 @@ buildings, props, vessels and environment assets. The HUD and controls have thei
 The renderer reads its numbers from **`src/world/style.ts`**. Change a value there and every asset follows. Don't
 change it at a call site.
 
+## 0. North Star: Waterworld meets Mad Max (approved Dec 2026)
+
+This is the governing philosophy for **everything on screen**: people, places, vessels, effects and interface, not
+only the boats. SCRAP TIDE is a post-apocalyptic maritime civilisation defined by:
+
+- salvaged materials and repurposed technology;
+- mechanical ingenuity and improvised engineering;
+- weathered, sun-bleached surfaces and industrial grit;
+- occupational identity: you can tell what someone does, or did, by looking;
+- resourcefulness, distinctive personalities, and the remnants of a drowned civilisation.
+
+Stylisation is encouraged. Generic low-poly assets, whimsical pirates, cartoon caricatures and conventional
+survival-game kit are not. **The Reforged Scrap Trimaran is the quality benchmark** (`docs/reforged/reopened/batch1/`).
+
+**The creative test, for every asset: does this belong in a world where Waterworld meets Mad Max?** The specific
+questions are §11 (vessels), §14 (people), §15 (islands) and §16 (sea events and effects). An asset is judged at
+gameplay distance on a phone, in noon, dusk, night and storm, not in a close-up render.
+
 ---
 
 ## 1. How the look is built (what is actually on screen)
@@ -43,8 +61,10 @@ There was no screen-space outline shader. The heavy-outline read had three sourc
 
 ## 2. Characters
 
-- Keep the established proportions: slightly exaggerated, simple and expressive silhouettes (hat, coat, gear).
-- Soft geometric forms with light faceting. Aim for 1.5–4k triangles, Mixamo-named rig, vertex colours only.
+**§14 governs character design from December 2026.** The rendering rules below still apply.
+
+- Proportions, build and silhouette are designed per person (§14). Up to about 7k triangles, one material, one draw,
+  ≤ 400 KB, the 22-bone Mixamo-named rig, vertex colours only.
 - **No outlines** on bodies, clothing, faces or accessories. Readability comes from:
   - a value step between coat, skin, hat and gear (at least one clearly light area near the face);
   - `CHARACTER_FORM` shading: boots grounded, head and shoulders a little lighter;
@@ -187,7 +207,7 @@ weathering, the palette). Proof of concept: The Rustfang Toll (`docs/jury-rigged
    trolley, a satellite dish. The joke is the second life, so the first life must stay legible: keep the defining
    feature (the claw feet, the red trolley handle, the striped boom, the octagonal sign).
 
-**Characters: ~5.5 heads.** Stylised adults, not chibi: adult faces, stubble, scars. Heads ~1.15×, hands ~1.4×,
+**Characters (superseded by §14 from December 2026; kept as the record of Phase 3): ~5.5 heads.** Stylised adults, not chibi: adult faces, stubble, scars. Heads ~1.15×, hands ~1.4×,
 boots ~1.3×, legs ~0.74×. One signature silhouette piece per person, taken from their job. Built by the proportion
 pass in `creative/3d-characters/scripts/survivors.py` (`JURY`, `jury_warp`) on the same 22-bone rig, so the clips
 and the procedural gait (`retune()` in `src/player/gait.ts`) carry over.
@@ -283,3 +303,72 @@ From the settlement signatures (`docs/reforged/phase3/README.md`, `src/world/set
    one festive exception, and it is Driftholm's).
 7. **Free to draw.** A signature merges into its settlement's existing batch (no new draw calls) within the kit budget
    (≤ 3,000 lit and ≤ 1,100 glowing triangles), above the waterline so docks and colliders are untouched.
+
+## 14. People: survivors built from what they wear and carry (approved Dec 2026)
+
+From the visual audit (`docs/visual-audit/`). The boats had more personality than the people sailing them: the cast was
+one anatomical body generator, proportion-warped and re-costumed, judged by close-up renders. From C1 onward every person
+is **designed**, not generated, and judged at gameplay distance. Think maritime survivors, scavengers, mechanics and
+nomads.
+
+The questions every character must answer (the people's version of §11):
+
+| # | Question | Fails if |
+|---|---|---|
+| P1 | **What do they do?** Can a player name the job from one look at the default sailing camera (about 20–45 px tall)? | the job lives in a thin prop or a face detail |
+| P2 | **Is the silhouette theirs alone?** Fill every figure with black: can you still tell them apart, front and back? | two people share an outline, or the outline is a plain column |
+| P3 | **Is their kit found, and does it work?** Two or three recognisable pre-flood objects, each doing a job (a trawl-float cord, a welding mask, a car battery on a strap) | costume pieces are generic (a coat, a belt) or ornamental |
+| P4 | **Is the colour blocked?** About 70 % in one found colour, one sun-faded accent, and a clearly light area at the face or shoulders against dark decks | navy or brown on navy or brown decks |
+| P5 | **Is there a body, posture and idle of their own?** Build, stance and weight differ person to person; the idle says something about them | the same body and idle with a different hat |
+| P6 | **Is it the person in their portrait?** The cut-plate portraits are the approved character art: the figure is recognisably the same person, in the same language (flat planes, bold brow, nose and beard masses, eyes as single dark shapes) | the 2D and 3D casts look like two different games |
+
+Construction rules:
+
+1. **Designed per person.** Each person has their own build script and proportions. Shared code is limited to the rig
+   (22 Mixamo-named bones), skinning and clip helpers. The old generator (`creative/3d-characters/scripts/survivors.py`)
+   is history, not a starting point.
+2. **Detail where it reads.** Spend triangles on the silhouette (headgear, kit, hands, boots), not on anatomy that is
+   4–30 px on screen. Props about a quarter thicker than life, as with the gear kit (§11.12).
+3. **Layered, improvised clothing as geometry.** Patches, straps, panels from other garments and a sun-bleached
+   shoulder are construction, authored in the vertex colours like a vessel's panels. Grime, salt and rust stay in
+   `weather()` (§4).
+4. **Stylised adults.** About 5 heads, build varying by person: thick working limbs, broad hands, a planted stance.
+   Not chibi, not caricature, not realism.
+5. **Movement is characterisation.** Every crew member has their own idle; deck reactions reuse the rig's existing
+   clips. The captain keeps the procedural gait (`gait.ts retune()`) and helm IK, which read their numbers from the new
+   rest pose.
+6. **Budgets.** As §2. Measured at matched frames on every vessel, and at Driftholm on foot.
+
+## 15. Islands: the drowned world tells its story (approved Dec 2026)
+
+The islands are the last high ground of a drowned civilisation. They should be as legible as the vessels. Terrain colour
+and more scatter are necessary, never sufficient.
+
+| # | Question |
+|---|---|
+| I1 | **What was here before the flood?** A car park, a petrol station, a holiday camp, a quarry: one idea per island, readable from the shore |
+| I2 | **What happened after?** Evidence of people who came, camped, scavenged and left: a cold fire ring, a stripped car, a lean-to, a tally on a sign |
+| I3 | **Is each composition intentional?** Small vignettes, each telling one story and leading the eye somewhere (a path, a dig, a view), never props sprinkled at random |
+| I4 | **Is it half-buried?** Pre-flood objects sit *in* the island (sunk to the axles, sand drifted up one side, a sign leaning out of a dune), not on top of it |
+| I5 | **Does it reward exploring without misleading?** The quest landmarks, the chart clues, caches, the bottle and dig spots stay the clearest shapes (§8 blur test); no vignette competes with a clue |
+
+Materials: rusted machinery, washed-up industrial debris, weathered signage, driftwood, nets and ropes, remnants of
+infrastructure, vegetation clusters where water collects. Living green stays the plants' alone (§4).
+
+Budget: compositions merge into the island's existing static batch (one lit, one glow and one sway draw per island,
+`environment.ts`), so they cost triangles, not draw calls. Each island's budget is measured on foot and from the sea.
+Colliders never block a dig spot, cache, find or the path to them, and a test holds that clearance.
+
+## 16. Sea events and effects (approved Dec 2026)
+
+Effects are part of the world, not decoration on top of it.
+
+1. **Nature is enormous and dangerous.** A rogue wave is a sculpted, moving crest with turbulent water, foam and spray,
+   at a scale that dwarfs the vessel. Never a flat slab. It reads its colours from the approved ocean's palette, so it
+   belongs to the same sea; it never deforms or replaces the ocean itself.
+2. **Every action shows its mechanism.** A harpoon is a visible bolt and line; a ram is an impact (splinters, sparks,
+   spray) where the hulls meet; a dig throws the material it is digging.
+3. **Effects are found too.** Smoke is diesel-black from an exhaust or pale from a stove; fire is a flare stack or a drum
+   stove, not a fantasy flame.
+4. **Cheap by construction.** Flipbooks on the existing billboard shader (`flipfx.ts`) and the shared particle pools.
+   No new effect adds a per-frame draw call it does not need.
