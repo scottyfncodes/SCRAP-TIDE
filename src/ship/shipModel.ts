@@ -12,6 +12,8 @@ import type { HelmStation } from '../player/helm';
 const FITTINGS = 'tb_fittings_kit';
 import { CREW_MAP } from '../data/crew';
 import { refitStage } from '../data/renown';
+/** how far a reforged skin hangs off its mast's axis (clear of the skiff's 7.5 cm scaffold pole and its 9.5 cm bands) */
+export const SKIN_HANG = 0.1;
 
 interface HullSpec {
   L: number; // length
@@ -1628,9 +1630,14 @@ export function buildShip(store: Store): ShipParts {
     shape.closePath();
     const g = new THREE.ShapeGeometry(shape, 1);
     planeUVs(g);
+    // hung SKIN_HANG off the mast, but turning about the mast itself: the game swings the sail to the wind (and flogs
+    // it) by turning this mesh, and turned about a point beside the mast the skin swept through the pole
     subdivideForBillow(g);
+    g.translate(0, 0, SKIN_HANG);
+    g.userData.base = Float32Array.from(g.attributes.position.array as Float32Array);
+    g.userData.mast = SKIN_HANG; // and its flutter never brings the cloth nearer the mast than that (animateShip)
     const m = new THREE.Mesh(g, sailMat);
-    m.position.set(0.1, foot, mastZ);
+    m.position.set(0, foot, mastZ);
     m.rotation.y = Math.PI / 2;
     m.castShadow = true;
     sails.push(m);
@@ -1662,7 +1669,7 @@ export function buildShip(store: Store): ShipParts {
       const down = rf.rigTo - foot;
       frame.push(tubeAt(x1 + 0.1, 0, x1 * 0.62, down, 0.011, '#c9a46b'), tubeAt(x0 + 0.02, 0, 0.05, down, 0.011, '#c9a46b'));
     }
-    const fm = new THREE.Mesh(merge(frame), vcMat());
+    const fm = new THREE.Mesh(merge(frame).translate(0, 0, SKIN_HANG), vcMat()); // with the skin (the parrels round the mast)
     fm.castShadow = true;
     m.add(fm);
     if (sailTier >= 2) {
@@ -2230,6 +2237,7 @@ export function animateShip(p: ShipParts, t: number, fill: number, luff = 0, win
     const pos = g.attributes.position;
     const bb = g.userData.bb as [number, number, number, number];
     const [minX, minY, w, hgt] = bb;
+    const hang = g.userData.mast as number | undefined;
     for (let i = 0; i < pos.count; i++) {
       const x = (base[i * 3] - minX) / w;
       const y = (base[i * 3 + 1] - minY) / hgt;
@@ -2238,7 +2246,12 @@ export function animateShip(p: ShipParts, t: number, fill: number, luff = 0, win
       // luffing: the belly empties and a ripple runs aft from the mast, the free trailing edge shaking hardest
       const flog = luff * Math.sin(t * 17 - x * 7 + y * 2.5) * x * (0.5 + 0.5 * y) * w * 0.16;
       // (a framed skin billows less, or the other way: `billow`; one hung clear of its mast keeps its offset: base z)
-      pos.setZ(i, base[i * 3 + 2] + (belly * (0.12 + fill * 0.45) * (1 - 0.8 * luff) * (w * 0.35) + slack + flog) * (g.userData.billow ?? 1));
+      let d = (belly * (0.12 + fill * 0.45) * (1 - 0.8 * luff) * (w * 0.35) + slack + flog) * (g.userData.billow ?? 1);
+      // a skin hung beside its mast (at local x 0, `mast` metres off it) does not flutter toward the mast within half a
+      // metre of it (the cloth's facets are ~0.3 m across, so a facet over the mast must keep both ends off it), and
+      // flutters freely again a metre out
+      if (hang) d = Math.max(d, -hang * Math.min(1, Math.max(0, (Math.abs(base[i * 3]) - 0.5) / 0.5)));
+      pos.setZ(i, base[i * 3 + 2] + d);
     }
     pos.needsUpdate = true;
     g.computeVertexNormals();

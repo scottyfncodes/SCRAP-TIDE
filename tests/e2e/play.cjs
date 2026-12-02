@@ -383,6 +383,17 @@ const check = (name, ok, detail = '') => {
   check('on foot the captain accelerates (no instant top speed) into the procedural run', early < 2.5 && gait.speed > 4.3 && gait.run > 0.9 && gait.runW > 0.8 && gait.pose === 'walk',
     JSON.stringify({ early, ...gait }));
   check('letting go decelerates the captain to a standstill and idle', stop.speed < 0.3 && stop.pose === 'idle', JSON.stringify(stop));
+  // ── the way back aboard: one tap from anywhere ashore, and the marker shows where she lies
+  await g(() => { const G = window.__game; Object.assign(G.foot, { landX: G.foot.x + 60, landZ: G.foot.z }); });
+  await playFor(0.6);
+  const away = await freshActions();
+  const mark = await g(() => ({ wp: window.__game.wpTarget, land: [window.__game.foot.landX, window.__game.foot.landZ], quest: window.__game.store.data.quest }));
+  await click(/BACK TO BOAT/);
+  await page.waitForFunction(() => window.__game.mode === 'sail', null, { timeout: 10000 }).catch(() => {});
+  const aboard = await g(() => window.__game.mode);
+  check('ashore, far from the boat: BACK TO BOAT takes the captain aboard, and the marker points to where she lies',
+    away.some((a) => /BACK TO BOAT/.test(a)) && aboard === 'sail' && (['find_bottle', 'dig_x'].includes(mark.quest) || (mark.wp && mark.wp.x === mark.land[0] && mark.wp.z === mark.land[1])),
+    JSON.stringify({ away, aboard, ...mark }));
   await g(() => { const G = window.__game; G.mode = 'sail'; });
 
   // ── Maps & Charts: real two-finger pinch and a drag on the world chart; the game must not react underneath
