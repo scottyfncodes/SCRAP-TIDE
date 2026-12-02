@@ -20,4 +20,6 @@ call export_asset export "{\"blend\":\"$D/source/tb_c1_$WHO.blend\",\"profiles\"
 node "$ROOT/creative/3d-characters/scripts/optimize_char_cheer.mjs" "$D/exports/tb_c1_$WHO.three-web-toon.glb" "$D/exports/tb_c1_$WHO.mobile.glb"
 call validate_asset validate_mobile "{\"blend\":\"$D/source/tb_c1_$WHO.blend\",\"exports\":[\"$D/exports/tb_c1_$WHO.mobile.glb\"],\"profiles\":[\"three-web-toon\"]}"
 cp "$D/exports/tb_c1_$WHO.mobile.glb" "$ROOT/public/models/tb_c1_$WHO.glb"
+# record the intentional rebuild (scripts/source-integrity.mjs: shipped sources are hash-checked by npm test)
+(cd "$ROOT" && node scripts/source-integrity.mjs update "creative/3d-cast/$WHO/source/tb_c1_$WHO.blend" "public/models/tb_c1_$WHO.glb")
 python3 -c "import json; r=json.load(open('$D/logs/run_script.json'))['result']['stdout'].strip().splitlines()[-1]; v=json.load(open('$D/logs/validate_mobile.json'))['result']['checks']; print('$WHO', r, 'fails:', [c['check'] for c in v if c['level']=='fail'], 'warns:', [c['check'] for c in v if c['level']=='warn'])"
