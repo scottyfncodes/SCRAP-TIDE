@@ -37,6 +37,9 @@ It is automated down to one link:
    at the harbour approach, the widest camera, Driftholm and Turtle Atoll on foot, the raiders, a storm.
 3. Tap COPY RESULTS and paste them into the chat, or screenshot the card.
 
+**Baseline recorded (2 December 2026), with its diagnosis and proposed thresholds: `docs/perf/D10.md`.** Acceptance stays
+open until the thresholds are agreed and met.
+
 It is a sandbox visit (nothing is saved). The same tour runs headless for draw calls and triangles:
 `node scripts/perf-baseline.mjs dist <out> [cast=c1]` (or a live URL in place of `dist`).
 
