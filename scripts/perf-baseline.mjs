@@ -46,12 +46,13 @@ let r = await page.waitForFunction(() => window.__perf, null, { timeout: 1800000
 if (r.kind === 'd10-focus' && !r.hot) {
   await page.getByText(/STEP 2/).click({ timeout: 60000 });
   await page.waitForURL(/phase=hot/, { timeout: 60000 });
-  r = await page.waitForFunction(() => window.__perf?.hot, null, { timeout: 1800000, polling: 1000 }).then((h) => h.jsonValue());
+  await page.waitForFunction(() => window.__perf?.hot, null, { timeout: 1800000, polling: 1000 });
+  r = await page.evaluate(() => window.__perf); // the combined result: both runs
 }
 await page.screenshot({ path: `${outDir}/perf-panel.png` });
 writeFileSync(`${outDir}/perf.json`, JSON.stringify(r, null, 2));
 const rows = r.rows ?? (r.kind === 'd10-focus' ? [...(r.main?.rows ?? []), ...(r.hot?.rows ?? [])] : null);
-if (rows) for (const x of rows) console.log(`${(x.step ?? x.label).padEnd(30)} ${String(x.draws ?? x.drawsAllPasses).padStart(4)} draws ${String(Math.round(x.tris / 1000)).padStart(4)}k  cpu p95 ${x.cpu.p95} ms  (software: frame p50 ${x.frame.p50} ms)  long frames ${x.longFrames.length}${x.framebuffer ? `  fb ${x.framebuffer.width}x${x.framebuffer.height} gpu ${typeof x.gpu === 'string' ? x.gpu : x.gpu.p50}` : ''}`);
+if (rows) for (const x of rows) console.log(`${(x.step ?? x.label).padEnd(30)} ${String(x.draws ?? x.drawsAllPasses).padStart(4)} draws ${x.tris ? `${String(Math.round(x.tris / 1000)).padStart(4)}k` : '     '}  cpu p95 ${x.cpu.p95} ms  (software: frame p50 ${x.frame.p50} ms)  long frames ${x.longFrames.length}${x.framebuffer ? `  fb ${x.framebuffer.width}x${x.framebuffer.height} gpu ${typeof x.gpu === 'string' ? x.gpu : x.gpu.p50}` : ''}`);
 else for (const s of r.stops) console.log(`${s.label.padEnd(44)} ${String(s.calls).padStart(4)} draws  ${String(Math.round(s.tris / 1000)).padStart(4)}k tris  (software: median ${s.medianMs} ms)`);
 await browser.close();
 server?.close();
