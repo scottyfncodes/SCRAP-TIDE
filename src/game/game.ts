@@ -3314,8 +3314,10 @@ export class Game implements GameAPI {
     const q = this.store.data.quest;
     if (find) acts.push({ id: 'search', label: find.def.kind === 'plant' ? '\u{1F331} TAKE IT ABOARD' : find.def.requiresUpgrade ? (this.store.has(find.def.requiresUpgrade) ? '\u{1F526} LIGHT IT UP' : '\u{1F526} LOOK INSIDE') : `\u{1F50D} ${find.def.kind === 'bottle' ? 'OPEN BOTTLE' : 'SEARCH'}`, glow: true });
     acts.push({ id: 'dig', icon: 'shovel', label: 'DIG', glow: q === 'dig_x' && best < 2.6 });
+    // the way back aboard is always one tap, as going ashore is: beside the landing it is BOARD, further off the
+    // captain is rowed back to her (the marker shows the landing, where she lies off the beach)
     const boatD = Math.hypot(f.landX - f.x, f.landZ - f.z);
-    if (boatD < 7) acts.push({ id: 'board', icon: 'sail', label: 'BOARD', glow: q === 'return_harbor' });
+    acts.push({ id: 'board', icon: 'sail', label: boatD < 7 ? 'BOARD' : 'BACK TO BOAT', glow: q === 'return_harbor' });
     this.ui.setActions(acts);
   }
 
@@ -3568,6 +3570,9 @@ export class Game implements GameAPI {
         if (near) target = { x: near.x, z: near.z, y: 8 };
       }
     }
+    // ashore, the marker shows the way back to the boat (where the captain landed), unless the quest has something to
+    // find on this island: the bottle, or the X (the shovel's sense leads there, and a marker would mislead)
+    if (this.mode === 'foot' && q !== 'find_bottle' && q !== 'dig_x') target = { x: this.foot.landX, z: this.foot.landZ, y: 1 };
     if (this.showcase || this.ui.panelOpen) target = null;
     this.wpTarget = target;
     if (target) {
