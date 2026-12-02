@@ -63,6 +63,104 @@ function buildDepthTexture() {
   return tex;
 }
 
+/**
+ * The ocean's mesh: nested square rings of a uniform grid (geometry clipmaps), each ring twice as coarse as the one
+ * inside it, all centred on one origin that recentres on the camera in steps of OCEAN_SNAP. Every ring's spacing
+ * divides OCEAN_SNAP, so after a recentre every vertex lands where a vertex of its own ring was: the sea is sampled at
+ * the same world points whatever the camera does, and nothing pops. Near the outer edge of each ring its odd
+ * vertices slide onto the next ring's coarser lattice (CDLOD geomorphing, by the camera's continuous distance), so
+ * the rings meet without cracks and a point that passes from one ring to the next blends instead of jumping.
+ * The finest ring keeps the old mesh's near spacing and triangulation, so the water round the boat is unchanged.
+ */
+export const OCEAN_SPACING = (2200 / 240) * 0.62; // the finest ring's spacing (the old mesh's centre spacing)
+/**
+ * cells across each ring (5.7 m, 11.4 m, 22.7 m): the middle ring reaches far enough that it hands over to the coarse
+ * one only where the day's fog is already 93% (the old stretched mesh was never finer than this inside the visible
+ * sea), and the outermost reaches 1.8 km, past the old mesh's 1.6 km and the fog's 900 m
+ */
+export const OCEAN_CELLS = [144, 160, 160] as const;
+export const OCEAN_LEVELS = OCEAN_CELLS.length;
+export const OCEAN_SNAP = OCEAN_SPACING * 2 ** (OCEAN_LEVELS - 1); // recentring step: a multiple of every ring's lattice and of the next one's
+/** where each ring geomorphs: [start, end] of the camera's distance (Chebyshev, metres); the outermost never does */
+export const OCEAN_MORPH: [number, number][] = OCEAN_CELLS.map((cells, l) => {
+  const s = OCEAN_SPACING * 2 ** l, half = (cells / 2) * s;
+  if (l === OCEAN_LEVELS - 1) return [1e7, 1e7 + 1];
+  // fully coarse a cell short of the ring's edge for any camera position within half a recentring step of the origin
+  const end = half - OCEAN_SNAP / 2 - s;
+  return [end - Math.min(100, half * 0.25), end];
+});
+
+/**
+ * The rings' vertices (local x, z), their parity on their ring's lattice, their ring, and the triangles, far to near.
+ *
+ * The sea is see-through and does not write depth (the wake, foam and spray drawn after it must not be hidden by it),
+ * so where waves overlap on screen (a crest in front of the slope behind it, at a low angle) the triangle drawn last
+ * shows. Drawn far to near from the origin, the nearer face always wins, as it would with depth: whatever the
+ * camera's heading (the old mesh drew in rows, so looking one way the far slopes showed through), and the same after
+ * a recentre (the order of two points on one line of sight is the order of their distance from any point near the
+ * camera).
+ */
+export function oceanGrid(rings: readonly number[] = OCEAN_CELLS, s0 = OCEAN_SPACING) {
+  const nv = rings.reduce((n, c) => n + (c + 1) ** 2, 0), nq = rings.reduce((n, c) => n + c * c, 0);
+  const pos = new Float32Array(nv * 3), odd = new Float32Array(nv * 2), level = new Float32Array(nv);
+  const quads = new Uint32Array(nq * 4), far = new Float32Array(nq);
+  let v = 0, q = 0;
+  for (let l = 0; l < rings.length; l++) {
+    const cells = rings[l], h = cells / 2;
+    // the ring inside covers |i|, |j| <= a quarter of its own cell count, in this ring's (twice as coarse) cells
+    const s = s0 * 2 ** l, hole = l ? rings[l - 1] / 4 : -1;
+    const at = new Int32Array((cells + 1) ** 2).fill(-1);
+    const vert = (i: number, j: number) => {
+      const key = (i + h) * (cells + 1) + (j + h);
+      if (at[key] < 0) {
+        at[key] = v;
+        pos[v * 3] = i * s;
+        pos[v * 3 + 2] = j * s;
+        odd[v * 2] = Math.abs(i) % 2;
+        odd[v * 2 + 1] = Math.abs(j) % 2;
+        level[v++] = l;
+      }
+      return at[key];
+    };
+    for (let i = -h; i < h; i++) {
+      for (let j = -h; j < h; j++) {
+        if (i >= -hole && i + 1 <= hole && j >= -hole && j + 1 <= hole) continue;
+        // three.js's PlaneGeometry triangulation (the old mesh's), facing up
+        quads[q * 4] = vert(i, j);
+        quads[q * 4 + 1] = vert(i, j + 1);
+        quads[q * 4 + 2] = vert(i + 1, j + 1);
+        quads[q * 4 + 3] = vert(i + 1, j);
+        far[q++] = s * Math.sqrt((i + 0.5) ** 2 + (j + 0.5) ** 2);
+      }
+    }
+  }
+  // far to near: a bucket sort by distance (to 25 cm, far finer than any two overlapping wave faces are apart)
+  const bucket = (k: number) => Math.floor(far[k] * 4);
+  let top = 0;
+  for (let k = 0; k < q; k++) top = Math.max(top, bucket(k));
+  const start = new Uint32Array(top + 2);
+  for (let k = 0; k < q; k++) start[top - bucket(k) + 1]++;
+  for (let b = 1; b < start.length; b++) start[b] += start[b - 1];
+  const idx = new Uint16Array(q * 6);
+  for (let k = 0; k < q; k++) {
+    const o = start[top - bucket(k)]++ * 6, a = quads[k * 4], b = quads[k * 4 + 1], c = quads[k * 4 + 2], d = quads[k * 4 + 3];
+    idx[o] = a;
+    idx[o + 1] = idx[o + 3] = b;
+    idx[o + 2] = idx[o + 5] = d;
+    idx[o + 4] = c;
+  }
+  return { pos: pos.subarray(0, v * 3), odd: odd.subarray(0, v * 2), level: level.subarray(0, v), idx };
+}
+
+/** The shader's geomorph, on the CPU (tests/ocean-lod.test.ts): a vertex's world x, z for an origin and a camera. */
+export function oceanVertexXZ(lx: number, lz: number, oddX: number, oddZ: number, level: number, ox: number, oz: number, fx: number, fz: number): [number, number] {
+  const x = ox + lx, z = oz + lz;
+  const [a, b] = OCEAN_MORPH[level];
+  const k = Math.min(1, Math.max(0, (Math.max(Math.abs(x - fx), Math.abs(z - fz)) - a) / (b - a)));
+  const s = OCEAN_SPACING * 2 ** level;
+  return [x - oddX * s * k, z - oddZ * s * k];
+}
+
 const waveGLSL = /* glsl */ `
 const vec4 WD[4] = vec4[4](
   vec4(${WAVES.map((w, i) => `${w[0].toFixed(3)}, ${w[1].toFixed(3)}, ${K[i].toFixed(5)}, ${W[i].toFixed(5)}`).join('), vec4(')}));
@@ -74,6 +172,10 @@ uniform float uTime;
 uniform float uStorm;
 uniform sampler2D uDepth;
 uniform vec3 uWorld;
+uniform vec2 uFocus;          // the camera (x, z): the rings geomorph by distance from it
+uniform vec2 uMorph[${OCEAN_LEVELS}]; // per ring: geomorph start and end distance
+attribute vec2 aOdd;          // the vertex's parity on its ring's lattice
+attribute float aLevel;       // its ring
 varying vec3 vWorld;
 varying vec2 vDUv;
 varying float vWave;
@@ -81,6 +183,12 @@ varying vec3 vN;
 ${waveGLSL}
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  // geomorph: near its ring's outer edge an odd vertex slides onto the next ring's coarser lattice (see OCEAN_MORPH)
+  int lv = int(aLevel + 0.5);
+  vec2 mr = uMorph[0];
+  for (int i = 1; i < ${OCEAN_LEVELS}; i++) if (i == lv) mr = uMorph[i];
+  float mk = clamp((max(abs(wp.x - uFocus.x), abs(wp.z - uFocus.y)) - mr.x) / (mr.y - mr.x), 0.0, 1.0);
+  wp.xz -= aOdd * (${OCEAN_SPACING.toFixed(6)} * exp2(aLevel)) * mk;
   vec2 duv = (wp.xz - uWorld.xy) / uWorld.z;
   vec4 dt = texture2D(uDepth, duv);
   float depth = dt.r * dt.r * 22.0;
@@ -392,7 +500,6 @@ void main() {
 export class Ocean {
   mesh: THREE.Mesh;
   uniforms: Record<string, THREE.IUniform>;
-  private step: number;
   private wake: THREE.Vector4[] = [];
   private wakeHead = 0;
   private wakeTimer = 0;
@@ -431,19 +538,15 @@ export class Ocean {
       this.uniforms.uChop.value = t;
       this.uniforms.uChopK.value = 1;
     });
-    // denser near the centre (the camera), coarser at the horizon
-    const size = 2200;
-    const segs = 240;
-    this.step = (size / segs) * 0.62; // centre vertex spacing: snapping by it keeps vertices from swimming
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      const r = Math.hypot(x, z) / (size / 2);
-      const k = r < 0.12 ? 1 : 1 + (r - 0.12) * 1.6; // stretch outer rings so detail concentrates near the boat
-      pos.setXYZ(i, x * k * 0.62, 0, z * k * 0.62);
-    }
+    // nested rings, finest round the camera, world-stable as it moves (oceanGrid, OCEAN_MORPH above)
+    const grid = oceanGrid();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(grid.pos, 3));
+    geo.setAttribute('aOdd', new THREE.Float32BufferAttribute(grid.odd, 2));
+    geo.setAttribute('aLevel', new THREE.Float32BufferAttribute(grid.level, 1));
+    geo.setIndex(new THREE.BufferAttribute(grid.idx, 1));
+    this.uniforms.uFocus = { value: new THREE.Vector2() };
+    this.uniforms.uMorph = { value: OCEAN_MORPH.map(([a, b]) => new THREE.Vector2(a, b)) };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: vert,
@@ -553,8 +656,11 @@ export class Ocean {
     if (!this.sternFresh) out[0].w = 0;
     this.sternFresh = false;
     for (let k = 1; k < WAKE_N; k++) out[k].copy(this.wake[(this.wakeHead - k + WAKE_N * 2) % WAKE_N]);
-    this.mesh.position.x = Math.round(focus.x / this.step) * this.step;
-    this.mesh.position.z = Math.round(focus.z / this.step) * this.step;
+    // recentre on the camera by whole steps of the coarsest lattice: every vertex lands on a point its ring sampled
+    // before, so the sea does not shift; the rings geomorph by the camera's own (continuous) distance
+    this.mesh.position.x = Math.round(focus.x / OCEAN_SNAP) * OCEAN_SNAP;
+    this.mesh.position.z = Math.round(focus.z / OCEAN_SNAP) * OCEAN_SNAP;
+    (this.uniforms.uFocus.value as THREE.Vector2).set(focus.x, focus.z);
   }
 
   /** Surface height + approximate slope for floating objects. */
