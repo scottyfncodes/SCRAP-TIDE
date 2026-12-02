@@ -255,8 +255,9 @@ export class Store {
   /** performance.now() at the last sea-clock sync in this session (null before the first). */
   private perfAt: number | null = null;
 
-  constructor(opts: { preview?: VesselId | null; upgrades?: string[] | null; experiments?: ExperimentId[]; fresh?: boolean; dev?: string | null } = {}) {
+  constructor(opts: { preview?: VesselId | null; upgrades?: string[] | null; experiments?: ExperimentId[]; fresh?: boolean; dev?: string | null; castCrew?: string[] | null } = {}) {
     this.experiments = opts.experiments ?? [];
+    this.castCrew = opts.castCrew ?? null;
     this.dev = opts.dev ?? null;
     this.data = this.load();
     // `&fresh=1` on an experiment or measurement link: a brand-new game, held in memory only
@@ -277,6 +278,9 @@ export class Store {
     return this.experiments.includes(id);
   }
 
+  /** `?cast=c1` with a `?ship=` preview: who to put aboard so the redesigned crew can be reviewed (C1, docs/visual-audit/). */
+  private readonly castCrew: string[] | null;
+
   /** Fit the preview's vessel and upgrades to (an in-memory copy of) the save. */
   private applyPreview(d: SaveData) {
     const hullFrac = Math.min(1, d.hull / this.stats.hullMax);
@@ -284,6 +288,7 @@ export class Store {
     d.vessel = this.preview!;
     if (!d.vesselsOwned.includes(d.vessel)) d.vesselsOwned.push(d.vessel);
     if (this.previewUpgrades) for (const id of this.previewUpgrades) if (!d.upgrades.includes(id)) d.upgrades.push(id);
+    if (this.castCrew) d.crew = this.castCrew.slice(0, Math.max(1, this.stats.berths)); // the in-memory copy only
     d.hull = Math.round(hullFrac * this.stats.hullMax); // same condition, the new boat's scale
     d.fuel = Math.round(fuelFrac * this.stats.fuelCap);
   }

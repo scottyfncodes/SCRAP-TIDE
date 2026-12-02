@@ -18,7 +18,7 @@ import { Environment } from '../world/environment';
 import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../world/terrain';
 import { canWalk, deckAt, groundAt, WADE_DEPTH } from '../world/decks';
 import { swayUniforms } from '../world/materials';
-import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
+import { pagePreviewShip, pagePreviewUpgrades, pagePreviewCast } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
 import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE } from '../ship/shipModel';
 import { Captain } from '../player/captain';
@@ -94,7 +94,7 @@ const _shade = new THREE.Color();
 const APPLE_TOUCH = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 export class Game implements GameAPI {
-  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV });
+  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV, castCrew: pagePreviewCast() === 'c1' ? ['tomas', 'juno'] : null });
   ui: UI;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
