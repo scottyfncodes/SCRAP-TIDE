@@ -46,3 +46,29 @@ describe('the D10 diagnostic tour (?dev=perf&diag=1)', async () => {
     }
   });
 });
+
+describe('the D10 focused diagnostic (?dev=perf&diag=2)', async () => {
+  const { FOCUS_PLAN, HOT_PLAN } = await import('../src/game/perfFocus');
+  it('holds one scene for a minute with no transitions (the sustained control)', () => {
+    const s = FOCUS_PLAN.filter((w) => w.part === 'sustained');
+    expect(new Set(s.map((w) => w.stop))).toEqual(new Set(['barge']));
+    expect(s.reduce((a, w) => a + w.ms, 0)).toBe(60000);
+    expect(FOCUS_PLAN.indexOf(s[0])).toBe(0); // first, on a phone that has not yet run anything
+  });
+  it('interleaves a barge control between the other scenes, so transitions are not confounded with order', () => {
+    const t = [FOCUS_PLAN.filter((w) => w.part === 'sustained').at(-1)!, ...FOCUS_PLAN.filter((w) => w.part === 'transitions')];
+    for (let i = 0; i < t.length; i++) expect(t[i].stop === 'barge', `${i}: ${t[i].stop}`).toBe(i % 2 === 0);
+    for (const s of ['ironwake', 'raiders', 'storm']) expect(t.some((w) => w.stop === s), s).toBe(true);
+  });
+  it('sweeps pixel ratio 2, 1.75, 1.5, 1.25 on the barge and the storm, counterbalanced, 2.0 at both ends', () => {
+    for (const stop of ['barge', 'storm']) {
+      const r = FOCUS_PLAN.filter((w) => w.part === 'pixelRatio' && w.stop === stop).map((w) => w.pixelRatio);
+      expect(new Set(r)).toEqual(new Set([2, 1.75, 1.5, 1.25]));
+      expect(r[0]).toBe(2);
+      expect(r.at(-1)).toBe(2);
+    }
+  });
+  it('re-checks the barge on a fresh page (the hot reload)', () => {
+    expect(HOT_PLAN.every((w) => w.stop === 'barge' && w.part === 'hotReload')).toBe(true);
+  });
+});

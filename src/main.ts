@@ -40,14 +40,20 @@ async function boot() {
   if (game.store.dev === 'perf') {
     // the device performance baseline (src/game/perfRun.ts): starts on its own once play has begun and the cast is in
     // &diag=1: the D10 diagnostic tour (src/game/perfDiag.ts, docs/perf/D10.md) instead of the baseline tour
-    const diag = new URLSearchParams(location.search).get('diag') === '1';
+    // &diag=2: the D10 focused diagnostic (src/game/perfFocus.ts); its &phase=hot re-check starts on its own
+    const qs = new URLSearchParams(location.search);
+    const diag = qs.get('diag');
+    const hot = diag === '2' && qs.get('phase') === 'hot';
     const [{ runPerfTour }, { UPGRADES }] = await Promise.all([import('./game/perfRun'), import('./data/ship')]);
     const ready = () => game.started && !!game.captain.char;
     const run = async () => {
       const ids = UPGRADES.map((u) => u.id);
-      if (diag) (await import('./game/perfDiag')).runDiagTour(game, ids);
+      if (diag === '1') (await import('./game/perfDiag')).runDiagTour(game, ids);
+      else if (diag === '2') (await import('./game/perfFocus')).runFocusTour(game, ids, hot ? 'hot' : 'main');
       else runPerfTour(game, ids);
     };
+    // no second tap: the title's Set Sail / Continue Voyage is pressed for you, so the re-check measures while still warm
+    if (hot) [...document.querySelectorAll<HTMLElement>('button.act')].find((x) => /set sail|continue voyage/i.test(x.textContent ?? ''))?.click();
     const go = () => (ready() ? void run() : setTimeout(go, 500));
     go();
   }
