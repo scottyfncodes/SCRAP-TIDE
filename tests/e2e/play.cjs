@@ -626,14 +626,36 @@ const check = (name, ok, detail = '') => {
     if (await page.$('.reveal')) await dismiss();
     // rogue wave on the beam: hits (no armour), bow-on: rides it
     await teleport({ x: 40, z: 100, h: 0 });
-    await g(() => { const G = window.__game; G.store.data.upgrades = G.store.data.upgrades.filter((u) => u !== 'hull_armor'); G.tripStart(); G.store.data.hull = G.store.stats.hullMax; window.__h0 = G.store.data.hull; G.events.trigger('rogue_wave'); G.events.active[0].data.from = G.boat.heading + Math.PI / 2; });
-    await page.waitForFunction(() => window.__game.events.active.length === 0, null, { timeout: 120000, polling: 200 }).catch(() => {});
-    const wave = await g(() => ({ hull: window.__game.store.data.hull, h0: window.__h0, seen: window.__game.events.seen }));
-    check('a rogue wave caught on the beam hits the hull', wave.hull < wave.h0 - 5 && wave.seen.includes('rogue_wave'), JSON.stringify(wave));
-    await g(() => { const G = window.__game; G.events.trigger('rogue_wave'); G.events.active[0].data.from = G.boat.heading; G.boat.speed = 6; window.__pinSpeed = setInterval(() => (G.boat.speed = 6), 30); });
-    await page.waitForFunction(() => window.__game.events.active.length === 0, null, { timeout: 120000, polling: 200 }).catch(() => {});
-    const rode = await g(() => { clearInterval(window.__pinSpeed); return window.__game.events.beaten; });
-    check('turning the bow into a rogue wave rides over it', rode >= 1, `beaten ${rode}`);
+    // The wave starts 30 m off, not 150 m (it travels 22 m per second of game time and resolves at 4 m), and is judged
+    // against the game's own clock: the time it resolved at is recorded in simulation seconds, so the check is the same
+    // on a fast runner and a slow one (from 150 m it needed ~132 rendered frames, which a slow software-GL runner could
+    // not draw within the wait).
+    const WAVE_T = (30 - 4) / 22; // ≈ 1.18 s of game time
+    const waveRun = (from) => g((from) => {
+      const G = window.__game;
+      window.__wT = null;
+      if (!G.events.__finishTimed) {
+        const fin = G.events.finish.bind(G.events);
+        G.events.finish = (a, ...rest) => { if (a.kind === 'rogue_wave') window.__wT = G.t - window.__w0; return fin(a, ...rest); };
+        G.events.__finishTimed = true;
+      }
+      G.events.trigger('rogue_wave');
+      const a = G.events.active[G.events.active.length - 1];
+      a.data.from = G.boat.heading + from;
+      a.data.dist = 30;
+      window.__w0 = G.t;
+    }, from);
+    const waveDone = () => page.waitForFunction(() => window.__wT !== null || window.__game.t - window.__w0 > 6, null, { timeout: 300000, polling: 100 }).catch(() => {});
+    await g(() => { const G = window.__game; G.store.data.upgrades = G.store.data.upgrades.filter((u) => u !== 'hull_armor'); G.tripStart(); G.store.data.hull = G.store.stats.hullMax; window.__h0 = G.store.data.hull; });
+    await waveRun(Math.PI / 2);
+    await waveDone();
+    const wave = await g(() => ({ hull: window.__game.store.data.hull, h0: window.__h0, seen: window.__game.events.seen, resolvedAt: window.__wT === null ? null : +window.__wT.toFixed(2) }));
+    check('a rogue wave caught on the beam hits the hull, on time in game seconds', wave.resolvedAt !== null && Math.abs(wave.resolvedAt - WAVE_T) < 0.25 && wave.hull < wave.h0 - 5 && wave.seen.includes('rogue_wave'), JSON.stringify({ ...wave, expected: +WAVE_T.toFixed(2) }));
+    await g(() => { const G = window.__game; G.store.data.hull = G.store.stats.hullMax; window.__h1 = G.store.data.hull; window.__b0 = G.events.beaten; G.boat.speed = 6; window.__pinSpeed = setInterval(() => (G.boat.speed = 6), 30); });
+    await waveRun(0);
+    await waveDone();
+    const rode = await g(() => { clearInterval(window.__pinSpeed); const G = window.__game; return { beaten: G.events.beaten - window.__b0, hullLost: window.__h1 - G.store.data.hull, resolvedAt: window.__wT === null ? null : +window.__wT.toFixed(2) }; });
+    check('turning the bow into a rogue wave rides over it unharmed, on time in game seconds', rode.beaten >= 1 && rode.hullLost === 0 && rode.resolvedAt !== null && Math.abs(rode.resolvedAt - WAVE_T) < 0.25, JSON.stringify({ ...rode, expected: +WAVE_T.toFixed(2) }));
     // surfacing wreck sinks after 30 s if nobody hauls it
     await g(() => { const G = window.__game; for (let k = 0; k < 5 && !G.wrecks.list.some((w) => w.sinkIn !== undefined); k++) G.events.trigger('surfacing_wreck'); window.__sw = G.wrecks.list.find((w) => w.sinkIn !== undefined)?.site.id; const w = G.wrecks.byId(window.__sw); if (w) w.sinkIn = 1; });
     await playFor(2);

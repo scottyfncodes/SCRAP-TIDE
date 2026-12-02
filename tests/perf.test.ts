@@ -24,3 +24,25 @@ describe('the performance baseline tour', () => {
     }
   });
 });
+
+describe('the D10 diagnostic tour (?dev=perf&diag=1)', async () => {
+  const { DIAG_PLAN } = await import('../src/game/perfDiag');
+  it('starts and ends on the Salt Barge as a thermal control', () => {
+    expect(DIAG_PLAN[0]).toMatchObject({ stop: 'barge', ablation: 'base' });
+    expect(DIAG_PLAN[DIAG_PLAN.length - 1]).toMatchObject({ stop: 'barge', ablation: 'base' });
+  });
+  it('measures every baseline stop at its base, so it compares directly with the recorded baseline', () => {
+    for (const s of PERF_TOUR) expect(DIAG_PLAN.some((d) => d.stop === s.id && d.ablation === 'base'), s.id).toBe(true);
+  });
+  it('changes one variable at a time and measures the base again after the ablations of each slow scene', () => {
+    for (const stop of ['ironwake', 'raiders', 'storm']) {
+      const steps = DIAG_PLAN.filter((d) => d.stop === stop);
+      expect(steps[0].ablation, stop).toBe('base');
+      expect(steps[steps.length - 1].ablation, stop).toBe('base');
+      const abl = steps.slice(1, -1).map((d) => d.ablation);
+      expect(abl.length, stop).toBeGreaterThan(1);
+      expect(new Set(abl).size, stop).toBe(abl.length); // each ablation once
+      expect(abl).not.toContain('base');
+    }
+  });
+});

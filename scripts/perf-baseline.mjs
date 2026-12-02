@@ -3,7 +3,7 @@
 // come from software rendering, so they compare builds on one machine and are never a device frame rate. On a phone the
 // same link gives the real frame times.
 //
-//   node scripts/perf-baseline.mjs <built dist folder | https://… URL> <output folder> [extra query, e.g. "cast=c1"]
+//   node scripts/perf-baseline.mjs <built dist folder | https://… URL> <output folder> [extra query, e.g. "cast=c1" or "diag=1&cast=c1"]
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -44,6 +44,7 @@ await page.getByText('SET SAIL').click({ timeout: 120000 }).catch(() => {});
 const r = await page.waitForFunction(() => window.__perf, null, { timeout: 1800000, polling: 1000 }).then((h) => h.jsonValue());
 await page.screenshot({ path: `${outDir}/perf-panel.png` });
 writeFileSync(`${outDir}/perf.json`, JSON.stringify(r, null, 2));
-for (const s of r.stops) console.log(`${s.label.padEnd(44)} ${String(s.calls).padStart(4)} draws  ${String(Math.round(s.tris / 1000)).padStart(4)}k tris  (software: median ${s.medianMs} ms)`);
+if (r.rows) for (const x of r.rows) console.log(`${x.step.padEnd(30)} ${String(x.draws).padStart(4)} draws ${String(Math.round(x.tris / 1000)).padStart(4)}k  cpu p95 ${x.cpu.p95} ms  (software: frame p50 ${x.frame.p50} ms)  long frames ${x.longFrames.length}`);
+else for (const s of r.stops) console.log(`${s.label.padEnd(44)} ${String(s.calls).padStart(4)} draws  ${String(Math.round(s.tris / 1000)).padStart(4)}k tris  (software: median ${s.medianMs} ms)`);
 await browser.close();
 server?.close();
