@@ -10,8 +10,9 @@
 // It replaces `?look=jury` (retired in Phase 3, Batch 4, docs/reforged/phase3/): everything that look showed is the
 // normal game, so the old parameter is ignored and opens the normal game on the real save.
 
-export type DevFlag = 'measure';
-const FLAGS: readonly DevFlag[] = ['measure'];
+// `?dev=perf` (D10, docs/visual-audit/) runs the device performance baseline tour (src/game/perfRun.ts) once play starts.
+export type DevFlag = 'measure' | 'perf';
+const FLAGS: readonly DevFlag[] = ['measure', 'perf'];
 
 /** The developer flag a query string asks for (null = none). Unknown values are ignored. */
 export function parseDev(search: string): DevFlag | null {

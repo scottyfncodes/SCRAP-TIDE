@@ -263,6 +263,11 @@ Patchwork Skiff (`docs/reforged/README.md`), and apply to every vessel and large
     are modelled about a quarter thicker than life. Check at the widest zoom on a phone viewport.
 13. **A vessel on separate floats carries its own shadowed water** between them (the sea is cut away under a hull).
 
+**The benchmark is a standard, not a template (approved Dec 2026).** The Salt Barge (`docs/reforged/reopened/batch2/`) is
+the benchmark for craftsmanship, silhouette, believable salvage construction, functional storytelling, upgrade
+integration and performance efficiency. It is not a look to copy. Every vessel has its own identity, construction logic,
+history and personality: different solutions to survival in the same world.
+
 ## 12. The world, reforged (Phase 2, Nov 2026)
 
 The vessel rules (§11) apply to everything that floats, stands or is found. From the Phase 2 build

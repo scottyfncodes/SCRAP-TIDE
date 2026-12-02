@@ -1,6 +1,9 @@
 {
   "about": "SHA-256 of every shipped source asset (git-tracked .blend under creative/, models in public/models). Checked by `node scripts/source-integrity.mjs verify` in npm test. After an intentional rebuild: `node scripts/source-integrity.mjs update <path>`.",
   "files": {
+    "creative/3d-cast/captain/source/tb_c1_captain.blend": "2d400ad53f6a3dc12b2a2400b75f2481829dda30449ee1b1ef4a7cac5fb9e818",
+    "creative/3d-cast/juno/source/tb_c1_juno.blend": "91b158d0d8ed4597f9b1a6d2b59e60b65df4efc9eab34653a8c9b2ff57a6b803",
+    "creative/3d-cast/tomas/source/tb_c1_tomas.blend": "5f00e9fb5a5ba3231588684c9ea8e795f4adcf3f12b655ee541326a682e4ccb6",
     "creative/3d-characters/anim-pass/tb_crew_defender_cheer.blend": "06590c0f666649a3d76a81cfb24073cd4a7855f14f73726c3ce0d7b873790b1b",
     "creative/3d-characters/anim-pass/tb_crew_fisher_cheer.blend": "75e5b4116cf673eebfb2bcbd61c342c0bfeb3d4979f9c62c13772f6c2e172326",
     "creative/3d-characters/anim-pass/tb_crew_lookout_cheer.blend": "8bd06b1fb4ddbca245a90b3f86407895aaf532347317cd4276f9d993642a8053",
@@ -95,6 +98,9 @@
     "public/models/tb_atoll_kit.glb": "aa28d04a07d988222fb29cadd03c3d21a9d6dfad4c51b02d3b7c1224742d0bf4",
     "public/models/tb_balloon.glb": "3f7f6512ba22b09c4db7b6e25511e0d177f72aed9c58b0e0a92ca0eb8aae7216",
     "public/models/tb_boat_kit.glb": "f1c1920093bc670ed4c507f698fccdb2dedee190536c2a77109a8079436fbdbe",
+    "public/models/tb_c1_captain.glb": "0ea13df22b600884912b166bc8fc290eeddfe8e900d7035d74c9e2a5fe60a49a",
+    "public/models/tb_c1_juno.glb": "35c457e9e6818c943b52be4fad751a099069f9011fed9336c1b257f2fe9d5be0",
+    "public/models/tb_c1_tomas.glb": "127067d37db7a5b304fd34fd6e59aa117359069dd83c6e789ec1e5c5b4859fad",
     "public/models/tb_captain.glb": "b9af41a8505f645c6ae20711db7ce70341ae1617d6cc6246a5fda7b5bd8ed458",
     "public/models/tb_coast_kit.glb": "f91ed779b84b3bb6a444b99aaa5df280ec14cd66e0b5d8c644b2c75dcd94f4af",
     "public/models/tb_coastal_sloop.glb": "115ffc141e3e00f50cb31291df7a9bd90e65a6b89c94291abcdd859a7c607b58",

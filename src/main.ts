@@ -37,6 +37,13 @@ async function boot() {
   (window as any).__game = game;
   await game.init();
   (window as any).__loadReport = loadReport;
+  if (game.store.dev === 'perf') {
+    // the device performance baseline (src/game/perfRun.ts): starts on its own once play has begun and the cast is in
+    const [{ runPerfTour }, { UPGRADES }] = await Promise.all([import('./game/perfRun'), import('./data/ship')]);
+    const ready = () => game.started && !!game.captain.char;
+    const go = () => (ready() ? void runPerfTour(game, UPGRADES.map((u) => u.id)) : setTimeout(go, 500));
+    go();
+  }
   if (game.store.sandbox) {
     // ?ship= preview or ?exp= experiment link: say so, so nobody mistakes it for their real save
     const { EXPERIMENTS } = await import('./state/experiments');

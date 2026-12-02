@@ -26,3 +26,17 @@ Open `report.html` in a browser (the evidence boards are in `screens/`). In shor
 
 Captures: the build from `main` at iPhone 13 portrait, rendered without a GPU, with the camera, clock and boat pinned
 in place as in `scripts/batch3-shots.mjs`.
+
+## Device performance check (D10)
+
+Software metrics are not mobile validation; a real-device check is an outstanding acceptance requirement for every batch.
+It is automated down to one link:
+
+1. On the phone, open **https://scraptide.vercel.app/?dev=perf** (add `&cast=c1` to measure the redesigned cast).
+2. Tap SET SAIL and leave the phone still with the screen on. The tour takes about a minute and a half: every vessel
+   at the harbour approach, the widest camera, Driftholm and Turtle Atoll on foot, the raiders, a storm.
+3. Tap COPY RESULTS and paste them into the chat, or screenshot the card.
+
+It is a sandbox visit (nothing is saved). The same tour runs headless for draw calls and triangles:
+`node scripts/perf-baseline.mjs dist <out> [cast=c1]` (or a live URL in place of `dist`).
+

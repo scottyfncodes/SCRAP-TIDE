@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { merge, vcMat, toonGradient, weather, paint } from './materials';
 import { CHARACTER_FORM, FORM_SHADE, FORM_SHADED_CHARACTERS, WORLD_PALETTE, PLASTIC_ACCENTS, isFormShaded, type FormShadeParams } from './style';
+import { pagePreviewCast } from '../state/preview';
 
 export const MODEL_FILES = [
   'tb_tower_glass',
@@ -103,6 +104,14 @@ export const CREW_FILES = ['mechanic', 'navigator', 'salvager', 'fisher', 'looko
  * (docs/reforged/phase3/); the earlier tb_captain and tb_raider stay on disk as history and are no longer fetched.
  */
 export const CHARACTER_FILES = ['tb_jury_captain', 'tb_npc_trader', 'tb_npc_elder', 'tb_npc_dockhand', 'tb_jury_raider'] as const;
+/**
+ * C1 (docs/visual-audit/, STYLE-GUIDE §14): the redesigned cast, built in creative/3d-cast. A ?cast=c1 visit swaps them in
+ * for the people they replace. They are authored at their true size, so they are drawn at scale 1 (`trueScale`).
+ */
+export const C1_FILES = { captain: 'tb_c1_captain', fisher: 'tb_c1_tomas', mechanic: 'tb_c1_juno' } as const;
+const castC1 = () => pagePreviewCast() === 'c1';
+/** The captain's model for this visit. */
+export const captainFile = () => (castC1() ? C1_FILES.captain : 'tb_jury_captain');
 
 const gltfs = new Map<string, GLTF>();
 const partCache = new Map<string, { geo: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } | null>();
@@ -171,7 +180,7 @@ export function loadCrew() {
   if (!crewPromise) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // (the Rustfang raiders ride wave runners: their model comes with the cast, whoever owns one)
-    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...[...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES].map((n) => loadOne(loader, n))]).then(() => undefined);
+    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...[...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES, ...(castC1() ? Object.values(C1_FILES) : [])].map((n) => loadOne(loader, n))]).then(() => undefined);
   }
   return crewPromise;
 }
@@ -615,7 +624,8 @@ export const gltfOf = (file: string) => gltfs.get(file) ?? null;
 export const CAST_SCALE = 1.08;
 /** A rigged crew member (MeshCraft survivor, Mixamo-named bones) with its own mixer and actions. */
 export function crewModel(role: string) {
-  return characterModel(`tb_crew_${role}`);
+  const c1 = castC1() ? (C1_FILES as Record<string, string>)[role] : undefined;
+  return characterModel(c1 ?? `tb_crew_${role}`);
 }
 
 const formShaded = new WeakSet<THREE.BufferGeometry>();
@@ -626,10 +636,11 @@ export function characterModel(file: string): Character | null {
   if (!g) return null;
   const root = SkeletonUtils.clone(g.scene);
   mergeSkinned(root);
-  const shapeByLight = FORM_SHADED_CHARACTERS.includes(file) || file.startsWith('tb_jury_');
+  const shapeByLight = FORM_SHADED_CHARACTERS.includes(file) || file.startsWith('tb_jury_') || file.startsWith('tb_c1_');
   // the accent colours on the 5.5-head cast (Jury-Rigged captain and raiders; the crew and townsfolk since Phase 3, Batch 3)
   // are sun-faded plastic: they fade, never rust
-  const plastic = /^tb_(jury_|crew_|npc_)/.test(file);
+  const plastic = /^tb_(jury_|crew_|npc_|c1_)/.test(file);
+  root.userData.trueScale = file.startsWith('tb_c1_');
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;

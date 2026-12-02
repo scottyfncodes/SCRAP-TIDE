@@ -14,6 +14,21 @@
   "attribution": null,
   "source": "Procedural Blender/MeshCraft models made for this project (creative/3d-drowned, creative/3d-characters; docs/drowned-world/PRODUCTION-REPORT.md)"
  },
+ "tb_c1_captain.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
+ },
+ "tb_c1_juno.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
+ },
+ "tb_c1_tomas.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
+ },
  "tb_captain.glb": {
   "license": "LicenseRef-Project-Owned",
   "attribution": null,
