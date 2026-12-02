@@ -39,9 +39,16 @@ async function boot() {
   (window as any).__loadReport = loadReport;
   if (game.store.dev === 'perf') {
     // the device performance baseline (src/game/perfRun.ts): starts on its own once play has begun and the cast is in
+    // &diag=1: the D10 diagnostic tour (src/game/perfDiag.ts, docs/perf/D10.md) instead of the baseline tour
+    const diag = new URLSearchParams(location.search).get('diag') === '1';
     const [{ runPerfTour }, { UPGRADES }] = await Promise.all([import('./game/perfRun'), import('./data/ship')]);
     const ready = () => game.started && !!game.captain.char;
-    const go = () => (ready() ? void runPerfTour(game, UPGRADES.map((u) => u.id)) : setTimeout(go, 500));
+    const run = async () => {
+      const ids = UPGRADES.map((u) => u.id);
+      if (diag) (await import('./game/perfDiag')).runDiagTour(game, ids);
+      else runPerfTour(game, ids);
+    };
+    const go = () => (ready() ? void run() : setTimeout(go, 500));
     go();
   }
   if (game.store.sandbox) {
