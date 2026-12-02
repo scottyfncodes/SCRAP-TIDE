@@ -1,5 +1,8 @@
 # Visual modernisation audit (December 2026)
 
+**Approved (2 December):** the revised direction, roadmap and decisions D7–D11. C0 (the captain on the pier's planks) is built;
+C1 and Batches 3–6 wait on the Salt Barge review.
+
 **Revision 2 (2 December):** the audit is accepted. The North Star (Waterworld meets Mad Max) and the new rules for
 people, islands and sea events are in the style guide (§0, §14–16). The revised 13-step roadmap, the pipeline
 constraints, decisions D7–D11 and the next step (C0) are in `report.html`, under "Revision 2" and "Revised roadmap".

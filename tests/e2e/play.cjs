@@ -396,6 +396,25 @@ const check = (name, ok, detail = '') => {
     JSON.stringify({ away, aboard, ...mark }));
   await g(() => { const G = window.__game; G.mode = 'sail'; });
 
+  // ── C0 (docs/visual-audit/): on Driftholm's pier the captain stands on the planks, not on the sand beneath them
+  await g(() => { const G = window.__game; G.ui.closePanel(); G.mode = 'foot'; Object.assign(G.foot, { x: 0, z: 232, heading: Math.PI, vel: 0, speed: 0, landX: 0, landZ: 232 }); G.camYaw = Math.PI; });
+  await joy(0, 1);
+  await playFor(5);
+  await joy(0, 0);
+  await playFor(0.6);
+  const onPier = await g(() => { const G = window.__game; const d = G.env.decks[0]; return { z: +G.foot.z.toFixed(2), feet: +(G.captain.root.position.y + 0.02).toFixed(3), deck: d.y, onDeck: G.foot.z >= d.z0 && G.foot.z <= d.z1 && Math.abs(G.foot.x) <= d.x1 }; });
+  // then try to walk off its side into the shallows: the edge holds
+  await g(() => { const G = window.__game; G.foot.heading = Math.PI / 2; G.camYaw = Math.PI / 2; });
+  await joy(0, 1);
+  await playFor(1.5);
+  await joy(0, 0);
+  await playFor(0.4);
+  const atEdge = await g(() => { const G = window.__game; const d = G.env.decks[0]; return { x: +G.foot.x.toFixed(2), feet: +(G.captain.root.position.y + 0.02).toFixed(3), x1: d.x1 }; });
+  check('walking from the beach out along Driftholm\'s pier, the captain\'s feet stay on its planks (within 3 cm)',
+    onPier.onDeck && onPier.z < 214 && Math.abs(onPier.feet - onPier.deck) < 0.03, JSON.stringify(onPier));
+  check('the pier\'s edge holds: the captain does not step off it into the shallows', atEdge.x <= atEdge.x1 + 1e-6 && Math.abs(atEdge.feet - onPier.deck) < 0.03, JSON.stringify(atEdge));
+  await g(() => { const G = window.__game; G.mode = 'sail'; });
+
   // ── Maps & Charts: real two-finger pinch and a drag on the world chart; the game must not react underneath
   {
     await g(() => window.__game.ui.openPanel('maps', 'world'));

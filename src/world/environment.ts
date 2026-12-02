@@ -10,6 +10,7 @@ import { Shanty } from './shanty';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
 import { measuring } from '../state/dev';
 import { inkWorld } from './hero';
+import { harborDecks, harborShoreZ, PIER_DECK_Y, PIER_FINGERS, type Deck } from './decks';
 
 export interface Collider { x: number; z: number; r: number }
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
@@ -17,6 +18,11 @@ export interface Rect { x0: number; x1: number; z0: number; z1: number }
 export class Environment {
   colliders: Collider[] = [];
   boatRects: Rect[] = [];
+  /** planks the captain walks on (Driftholm's pier and fingers): `decks.ts` groundAt / canWalk */
+  decks: Deck[] = [];
+  /** what stands on those planks (bollards, lamps, barrels, crates, the bath, the pots, dockside folk): the walk steps
+   * round them. Kept apart from `colliders`, which also steer where pickups spawn */
+  deckColliders: Collider[] = [];
   animators: ((t: number, dt: number) => void)[] = [];
   pierTip = new THREE.Vector3();
   npcs: THREE.Object3D[] = [];
@@ -338,13 +344,7 @@ export class Environment {
     const geos: THREE.BufferGeometry[] = [];
     const sway: THREE.BufferGeometry[] = [];
     // find shoreline along x = 0
-    let shoreZ = 230;
-    for (let z = 160; z < 300; z += 0.5) {
-      if (heightAt(0, z) > 0.6) {
-        shoreZ = z;
-        break;
-      }
-    }
+    const shoreZ = harborShoreZ();
     const glows: THREE.BufferGeometry[] = [];
     const kit = (file: string, node: string, x: number, y: number, z: number, ry = 0, sc = 1, rz = 0) => {
       const k = kitGeo(file, node, x, y, z, ry, sc, rz);
@@ -363,14 +363,15 @@ export class Environment {
     };
     const pierEnd = WORLD.harborDock.endZ;
     const pierStart = shoreZ + 6;
-    const deckY = 1.3;
+    const deckY = PIER_DECK_Y;
+    this.decks = harborDecks(shoreZ);
     // mismatched decking: bleached boards, a darker plank, the odd steel plate laid over a hole
     const plank = '#a2927a';
     const plank2 = '#7d6a52';
     // Driftholm's pier, built from the GITCRAFT coast kit's 4 m pier sections (planks, stringers, braced pilings, a
     // tyre fender); the code-built planks and pilings below are the fallback if the kit failed to load
     const pierKit = kitGeo('tb_coast_kit', 'pier_section', 0, deckY, 0) !== null;
-    const fingers = [{ z: 186, dir: -1, len: 16 }, { z: 196, dir: 1, len: 18 }];
+    const fingers = PIER_FINGERS;
     if (pierKit) {
       for (let z = pierEnd + 2; z - 2 < pierStart; z += 4) kit('tb_coast_kit', 'pier_section', 0, deckY, z, rng.next() < 0.5 ? 0 : Math.PI);
       for (const f of fingers) for (let x = 2.5 + 2; x - 2 < f.len; x += 4) kit('tb_coast_kit', 'finger_section', f.dir * x, deckY, f.z, f.dir > 0 ? 0 : Math.PI);
@@ -396,6 +397,7 @@ export class Environment {
     // bollards, barrels, crates, lamps on pier
     for (let z = pierEnd + 2; z < pierStart; z += 9) {
       if (!kit('tb_coast_kit', 'bollard', 2.2, deckY + 0.1, z, rng.range(0, 6))) geos.push(paint(xf(new THREE.CylinderGeometry(0.22, 0.3, 0.6, 8), 2.2, deckY + 0.4, z), '#3b3b3b'));
+      this.deckColliders.push({ x: 2.2, z, r: 0.3 }, { x: -2.2, z: z + 3, r: 0.2 });
       // the dock lamp's head hangs out over the deck and glows at night
       if (!kit('tb_coast_kit', 'pier_lamp', -2.2, deckY + 0.1, z + 3)) {
         geos.push(paint(xf(new THREE.CylinderGeometry(0.08, 0.1, 3, 6), -2.2, deckY + 1.6, z + 3), '#2f2f2f'));
@@ -405,10 +407,12 @@ export class Environment {
     for (let i = 0; i < 6; i++) {
       const bx = rng.range(-1.8, 1.8), bz = pierStart - 3 - i * 4.5 + rng.range(-1, 1), ry = rng.range(0, 3);
       if (!kit('tb_coast_kit', 'barrel', bx, deckY + 0.1, bz, ry, 0.8)) geos.push(xf(P.barrel(), bx, deckY + 0.1, bz, 0, ry, 0, 0.8));
+      this.deckColliders.push({ x: bx, z: bz, r: 0.55 });
     }
     for (let i = 0; i < 4; i++) {
       const sc = rng.range(0.8, 1.1), cx = rng.range(-1.5, 1.5), cz = pierStart - 6 - i * 7, ry = rng.range(0, 1);
       if (!kit('tb_coast_kit', 'cargo_crate', cx, deckY + 0.1, cz, ry, 1.2 * sc)) geos.push(xf(P.crate(sc), cx, deckY + 0.1, cz, 0, ry, 0));
+      this.deckColliders.push({ x: cx, z: cz, r: 0.75 * sc });
     }
 
     // the services live in salvaged containers and patchwork shacks, each with a hand-painted board
@@ -550,6 +554,7 @@ export class Environment {
     for (let i = 0; i < 4; i++) {
       const npc = new THREE.Mesh(P.person(rng, rng.pick(['#7a4a36', '#3d4248', '#56685c', '#8a7a52']), rng.next() > 0.5 ? '#2b1d14' : null), vcMat());
       npc.position.set(rng.range(-1.5, 1.5), deckY + 0.1, pierStart - 8 - i * 9);
+      this.deckColliders.push({ x: npc.position.x, z: npc.position.z, r: 0.4 });
       npc.rotation.y = rng.range(0, Math.PI * 2);
       this.scene.add(npc);
       this.npcs.push(npc);
@@ -610,8 +615,10 @@ export class Environment {
     // the pier: a bath for a lifeboat on the east side, trolley lobster pots on the west edge
     const bt = bathtubLifeboat(k, 1);
     k.place(bt, 1.9, deckY + 0.1, pierEnd + 14, 0);
+    this.deckColliders.push({ x: 1.9, z: pierEnd + 14, r: 0.9 });
     const tp = trolleyPots(k);
     k.place(tp, -1.55, deckY + 0.11, pierEnd + 23, 0);
+    this.deckColliders.push({ x: -1.55, z: pierEnd + 23, r: 0.8 });
     geos.push(...k.geos);
     glows.push(...k.glows);
     if (measuring()) this.probe = { stackBase: new THREE.Vector3(sx, sy, sz), stackTop: new THREE.Vector3(sx, sy + st.height, sz), town };

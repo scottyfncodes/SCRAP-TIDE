@@ -26,9 +26,12 @@ left as it is on purpose, and none widens Phase 3's scope.
 - **Rooftop Hollow and Rig Helios have no townsfolk figures**, and no portrait character has a figure of their own.
   Named NPCs and settlement population are a separate future worldbuilding initiative.
 
-## The captain sinks into Driftholm's pier deck on foot
+## ~~The captain sinks into Driftholm's pier deck on foot~~
 
-**Status: open, scheduled as C0 (`docs/visual-audit/`).** On foot, the captain's height follows the terrain only
+**Status: fixed in C0.** The pier and its fingers are walkable decks (`src/world/decks.ts`). The captain boards them from the
+beach at the pier root, stands on the planks (1.41 m) and steps round what stands on them; the edges hold. Off the
+pier, walking is exactly as before (`tests/decks.test.ts`, and an end-to-end walk in `tests/e2e/play.cjs`). Before/after:
+`docs/visual-audit/screens/c0_pier_before-after.jpg`. What was seen: On foot, the captain's height follows the terrain only
 (`src/game/game.ts`, the `captain.root.position.set(f.x, Math.max(h, -0.75) - 0.02, f.z)` line in the on-foot update),
 never the pier or raft decks above it. The walk limit only blocks water deeper than 0.7 m, so the shallows under the
 pier root are walkable, and there the deck boards cut the captain off at the waist while the townsfolk stand on the deck
