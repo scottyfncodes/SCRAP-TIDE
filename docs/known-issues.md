@@ -26,6 +26,23 @@ left as it is on purpose, and none widens Phase 3's scope.
 - **Rooftop Hollow and Rig Helios have no townsfolk figures**, and no portrait character has a figure of their own.
   Named NPCs and settlement population are a separate future worldbuilding initiative.
 
+## ~~The captain sinks into Driftholm's pier deck on foot~~
+
+**Status: fixed in C0.** The pier and its fingers are walkable decks (`src/world/decks.ts`). The captain boards them from the
+beach at the pier root, stands on the planks (1.41 m) and steps round what stands on them; the edges hold. Off the
+pier, walking is exactly as before (`tests/decks.test.ts`, and an end-to-end walk in `tests/e2e/play.cjs`). Before/after:
+`docs/visual-audit/screens/c0_pier_before-after.jpg`. What was seen: On foot, the captain's height follows the terrain only
+(`src/game/game.ts`, the `captain.root.position.set(f.x, Math.max(h, -0.75) - 0.02, f.z)` line in the on-foot update),
+never the pier or raft decks above it. The walk limit only blocks water deeper than 0.7 m, so the shallows under the
+pier root are walkable, and there the deck boards cut the captain off at the waist while the townsfolk stand on the deck
+(`docs/visual-audit/screens/pier_clip.jpg`). Seen in a pinned capture at the pier root; a walk there from the beach in
+a playthrough is the first check of the fix.
+
+## On foot, the walking control is the vessel's steering wheel
+
+**Status: open, scheduled in B4.** The HUD stick is one control (`src/ui/ui.ts`, the `.stick` built from `wheelSVG`),
+so ashore the captain walks with the vessel's wheel; on the skiff that is an eight-spoke ship's wheel.
+
 ## World chart: a pinch can zoom less than the fingers moved
 
 **Status: fixed (Phase 2 closeout). The one CI shortfall that raised it is not explained; see below.**

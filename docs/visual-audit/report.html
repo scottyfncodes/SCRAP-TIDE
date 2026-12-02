@@ -1,0 +1,344 @@
+<title>SCRAP TIDE visual audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an audit read by the person who directs the game
+   IDEA the game's own salvage survey sheet: abyss plate header, bleached-sand report pages, status stamped like crate stencils
+   PICTURE completion by category: one bar per asset category, done / scheduled / unscheduled, the finding as title
+   COLOUR abyss blue #10384A ground for the header, sand paper body, sea glass = done, sun gold = scheduled, oxide rust = unscheduled gap
+   TYPE Saira Condensed 800 display + Saira text (the game's own family)
+   LAYOUT laptop: header band with verdict left, completion chart right; phone: verdict, chart, then sections */
+:root{color-scheme:light dark;--bg:light-dark(#f4ecd9,#0b1d26);--paper:light-dark(#fbf6ea,#10272f);--ink:light-dark(#14242b,#e8e0cc);--mute:light-dark(#5a6468,#a9b2b0);--rule:light-dark(#d9cbaa,#24414b);--abyss:#10384A;--abyss2:#081C26;--glass:#168D9C;--gold:#E5C65E;--rust:#A04D30;--sand:#D7B87B;--grey:light-dark(#b9b2a2,#4a5a60)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Saira Condensed",Saira,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.2vw,34px);font-weight:800;margin-bottom:14px}
+h3{font-size:21px;font-weight:600;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:76ch}
+li{margin-bottom:6px}
+a{color:var(--glass)}
+code{font-size:.88em;background:color-mix(in srgb,var(--rule) 45%,transparent);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.head{background:var(--abyss);color:#eee5cf;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+.head .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.head p{color:#d8d0bb}
+.verdict{font-size:19px;line-height:1.45;color:#fff;margin:16px 0}
+.base{border-left:3px solid var(--glass);padding:8px 12px;background:#0d3040;font-size:15px;margin-top:18px}
+.base b{color:var(--gold)}
+.chart{background:var(--abyss2);border-radius:6px;padding:18px}
+.chart h3{margin:0 0 4px;color:#fff;font-size:20px}
+.chart .sub{font-size:14px;color:#a9b8b8;margin-bottom:14px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:7px 0;font-size:14px;color:#e8e0cc}
+.track{height:16px;background:#1d3a46;border-radius:2px;display:flex;overflow:hidden}
+.track i{display:block;height:100%}
+.d{background:var(--glass)}.s{background:var(--gold)}
+.pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#c9c2ae;margin-top:12px}
+.key span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:var(--c)}
+.total{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #24414b;color:#e8e0cc;font-size:14px}
+.total b{font-family:"Saira Condensed";font-size:30px;color:#fff;display:block;line-height:1}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px}
+.card h3{margin-top:0}
+figure{margin:18px 0 26px}
+figure img{width:100%;border-radius:4px;display:block;background:#10384A}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:90ch}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:3px;white-space:nowrap;color:#10202a}
+.t-full{background:#6fc0c6}.t-part{background:var(--gold)}.t-leg{background:#d98a6c}.t-ret{background:#a9c9a0}.t-sch{background:#b9c7e8}.t-ni{background:var(--grey)}
+.vis{font-size:12px;font-weight:600;color:var(--glass);white-space:nowrap}.cod{font-size:12px;font-weight:600;color:var(--rust);white-space:nowrap}
+.scroll{overflow-x:auto;margin:10px 0 18px;border:1px solid var(--rule);border-radius:6px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-family:"Saira Condensed";font-size:15px;font-weight:600;background:color-mix(in srgb,var(--rule) 40%,var(--paper));position:sticky;top:0}
+tr.grp td{background:color-mix(in srgb,var(--abyss) 12%,var(--paper));font-family:"Saira Condensed";font-weight:800;font-size:16px}
+.inv td:first-child{font-weight:600;min-width:9em}
+.inv td{min-width:8em}
+.inv td.n{min-width:5.5em}
+.pri{border-left:5px solid var(--c);padding-left:16px;margin:26px 0}
+.pri>h3{margin-top:0}
+.batch{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;margin:12px 0}
+.batch h4{font-family:"Saira Condensed";font-size:19px;margin:0 0 6px}
+.batch dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+.batch dt{font-weight:600;color:var(--mute)}
+.batch dd{margin:0}
+.seq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px;padding:0;list-style:none}
+.seq li{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:6px 10px;font-size:14px;margin:0}
+.seq li b{font-family:"Saira Condensed";font-size:16px}
+.seq li.new{border-color:var(--rust)}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.head .grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 8px}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute)}.stack tr.grp td{display:block}.stack tr.grp td::before{content:none}.batch dl{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em}}
+</style>
+
+<header class="band head">
+ <div class="wrap grid">
+  <div>
+   <h1>The characters are the weakest recurring element of SCRAP TIDE</h1>
+   <p class="verdict">You are right. The boats were rebuilt to the Reforged standard: found objects, built for the gameplay camera. The cast was not. It is the November 3 body generator with its proportions warped and some costume pieces swapped. Against the Trimaran it reads as small, dark, stiff mannequins. Two areas were never on any roadmap and are as weak or weaker: the islands on foot and the sea effects.</p>
+   <p>The game is about <b>66 %</b> visually modernised. Finishing Batches 3–6 as planned brings it to about <b>75 %</b>. The other quarter is not scheduled anywhere: characters, island ground, effects, clouds and the rogue wave. Your 2 December response accepted this audit and set the direction. The revised plan is below: <b>Salt Barge review, then C0, then the C1 character direction slice</b>.</p>
+   <div class="base"><b>Baseline done.</b> PR #104 passed every check (unit, build, end-to-end, wake, turn) and is merged as <code>ea0c040</code>. Vercel production is READY at <a href="https://scraptide.vercel.app">scraptide.vercel.app</a>, and its live game bundle contains the new BACK TO BOAT action. Main's own post-merge CI run on <code>ea0c040</code> also passed.</div>
+  </div>
+  <div class="chart" id="chart">
+   <h3>What is left, by category</h3>
+   <div class="sub">Share of each category that meets the approved standard today, plus what Batches 3–6 would add. The rest is unscheduled.</div>
+   <div id="bars"></div>
+   <div class="key"><span style="--c:#168D9C">Meets today</span><span style="--c:#E5C65E">Covered by Batches 3–6</span><span style="--c:#1d3a46">Unscheduled gap</span></div>
+   <div class="total"><div><b>66 %</b>today</div><div><b>75 %</b>after Batches 3–6</div><div><b>25 %</b>unscheduled</div></div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="revision" style="background:var(--paper);border-bottom:1px solid var(--rule)"><div class="wrap">
+ <h2>Revision 2: your direction, assessed and planned</h2>
+ <p>On 2 December you accepted this audit and set the North Star: <b>Waterworld meets Mad Max</b>, governing every asset, with the Reforged Scrap Trimaran as the benchmark. It is now written into the style guide as <b>§0 North Star</b>, <b>§14 People</b> (questions P1–P6), <b>§15 Islands</b> (I1–I5) and <b>§16 Sea events and effects</b>. Every asset now has to pass one test: <i>does this belong in a world where Waterworld meets Mad Max?</i></p>
+ <div class="cols">
+  <div class="card"><h3>Where I agree</h3><ul>
+   <li><b>C1 is a redesign.</b> Each person gets their own build script and proportions. The old generator is history, not a base. Only the 22-bone rig, skinning and clip helpers are shared, because the gait, the helm IK and every clip depend on them.</li>
+   <li><b>Captain, Tomas and Juno</b> are a better trio than the trader. They give three builds (a planted skipper in a life vest, a stooped old trawlerman, a lean mechanic) and three occupations. They also exercise every hard technical case: the helm IK, a long prop, and bare arms with goggles.</li>
+   <li><b>W0 on Turtle Atoll</b> is the right island and the right risk. It is the first island the story sends you to (the bottle and the first chart). Its clue ("between the grinning skull and the two sisters") depends on the skull rock and the twin palms staying the clearest shapes, which is why §15 I5 exists.</li>
+   <li><b>The rogue wave</b> can be redesigned freely. Its mesh is purely visual and the hit is computed from data, so the approved ocean is never touched.</li>
+   <li><b>The percentage</b> becomes a project-management metric, reported per batch and never an acceptance criterion.</li>
+  </ul></div>
+  <div class="card"><h3>Adjustments I recommend</h3><ol>
+   <li><b>Crew roster portraits move from B4 to C1 and C2.</b> They must show the redesigned people. C1 draws its three as part of the design, which also checks P6 continuity.</li>
+   <li><b>B4 takes the Ironwake's HUD wheel from B3</b>, so every wheel and the new walking control ship and are phone-tested as one family. B3 loses that item.</li>
+   <li><b>B4 keeps the words, icons and sail skins</b> from the original plan (cheap and already designed) unless you prefer them in B6 (D9).</li>
+   <li><b>Scope moves, no duplicates:</b> the rogue wave leaves B5 for E1, and Mara's rangefinder leaves B5 for C2. The drone's model stays in B5 and its ram impact comes from E1, so E1 after B5 is right.</li>
+   <li><b>Inside C1, a concept-and-blockout checkpoint</b> before rigging and clips: silhouettes, cut-plate turnarounds and blockouts at gameplay distance. A silhouette is cheap to change at blockout and expensive after skinning. I'd send it as a progress link, not an extra gate (D11).</li>
+   <li><b>W0 depends only on C1</b> (the new captain should be in its captures). It can move ahead of C2 if C2's review runs long. I kept your order.</li>
+  </ol></div>
+  <div class="card"><h3>Concerns, plainly</h3><ul>
+   <li><b>There are no device numbers.</b> Phase 3's Batches 2–5 were never measured on a phone, and characters and island compositions both add cost. I recommend a one-time iPhone baseline before C1 (frame time at the skiff's helm near Driftholm, Driftholm on foot, Turtle Atoll on foot) using <code>docs/jury-rigged/IPHONE-CHECKLIST.md</code>. It needs your phone (D10).</li>
+   <li><b>The "captain stands tallest" test</b> fights varied builds. I recommend the captain be findable by a unique silhouette instead (D8).</li>
+   <li><b>New proportions re-solve the helm.</b> C1 must re-pass the helm probe on all four vessels (the Barge measures 0.000 m today). B3 then builds the Ironwake's helm station against the new captain, which is another reason C1 comes first.</li>
+   <li><b>Tests encode the old generator</b> (<code>batch3.test.ts</code> requires its JURY table and a 1.4–1.6 m height). They will be rewritten as new contracts (rig, clips, budgets, silhouette and value at gameplay distance), not loosened.</li>
+  </ul></div>
+ </div>
+ <h3>Pipeline constraints checked against the direction</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Constraint</th><th>Effect</th><th>Plan</th></tr></thead><tbody>
+  <tr><td data-l="Constraint">Blender is not installed in this container (MeshCraft and ForgeCraft show only their status tools)</td><td data-l="Effect">No 3D production until it is</td><td data-l="Plan">Run <code>install-3d.sh</code> at the start of C1 (a few minutes); the vessels' pipeline then applies unchanged</td></tr>
+  <tr><td data-l="Constraint">22-bone Mixamo rig shared by the gait retune, helm IK, every clip and raider crew batching</td><td data-l="Effect">Bone names and hierarchy are fixed; proportions are not</td><td data-l="Plan">Each person's rig is built from their own joints; clips retarget by name; Hips translations scale with hip height, as they already do</td></tr>
+  <tr><td data-l="Constraint">One material, vertex colours, no textures</td><td data-l="Effect">"Weathered materials" can't come from texture maps</td><td data-l="Plan">Authored construction colours (patches, panels, bleached shoulders), <code>weather()</code> for grime, form shading, and split normals for cut-plate hard edges (no draw cost)</td></tr>
+  <tr><td data-l="Constraint">Weathering is procedural and pinned to the model for movers</td><td data-l="Effect">Fine: grime rides with the body; no per-garment stain painting beyond vertex colours</td><td data-l="Plan">Style guide §14.3 separates construction (authored) from grime (shader)</td></tr>
+  <tr><td data-l="Constraint">≤ 400–420 KB per character, quantised</td><td data-l="Effect">Enough for about 7k skinned triangles and several clips</td><td data-l="Plan">Same mobile pass (<code>optimize_char.mjs</code>)</td></tr>
+  <tr><td data-l="Constraint">Island statics merge into one lit, one glow and one sway draw per island</td><td data-l="Effect">Compositions cost triangles, not draw calls</td><td data-l="Plan">W0 proposes a per-island triangle budget from measurement; a test holds collider clearance around caches, finds and dig spots</td></tr>
+  <tr><td data-l="Constraint">Approved ocean; the rogue wave is a separate mesh</td><td data-l="Effect">The redesign can't displace the sea surface</td><td data-l="Plan">A sculpted, animated crest mesh in the ocean's palette, with foam flipbooks and spray particles; check transparency sorting against the ocean</td></tr>
+  <tr><td data-l="Constraint">Only software rendering here</td><td data-l="Effect">Draw calls and triangles are real; frame times are not</td><td data-l="Plan">The device baseline (D10), then a device check at the C1, W0 and B6 gates</td></tr>
+ </tbody></table></div>
+ <h3>Decisions (all approved, 2 December)</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Decision</th><th>Outcome</th></tr></thead><tbody>
+  <tr><td data-l="#">D7</td><td data-l="Decision">In C3, give Pip, Marlo, Wren and Odessa their own figures, matching their portraits, in place of the generic townsfolk rotation</td><td data-l="Outcome">Approved</td></tr>
+  <tr><td data-l="#">D8</td><td data-l="Decision">Replace "the captain stands tallest" with "the captain has a silhouette no one else shares"</td><td data-l="Outcome">Approved</td></tr>
+  <tr><td data-l="#">D9</td><td data-l="Decision">B4 keeps the words, icons and sail skins from the original plan</td><td data-l="Outcome">Approved: kept in B4</td></tr>
+  <tr><td data-l="#">D10</td><td data-l="Decision">A one-time iPhone performance baseline before C1</td><td data-l="Outcome">Approved, automated: the captures and draw, triangle and heap measurements run headless; the phone is needed only for frame times, in one consolidated session, and no other work waits on it</td></tr>
+  <tr><td data-l="#">D11</td><td data-l="Decision">C1's blockout checkpoint is a progress link, not a gate</td><td data-l="Outcome">Approved: the blockout link comes before any substantial rigging effort; the C1 gate stays</td></tr>
+ </tbody></table></div>
+ <div class="base" style="background:var(--abyss);color:#eee5cf"><b>Approved 2 December. C0, the grounding fix, is built</b> (see "What the game looks like today"). C1 waits on the Salt Barge review. When it starts, Blender is installed and the reproducible asset-production workflow is documented, and the blockout progress link comes before any substantial rigging.</div>
+</div></section>
+
+<main>
+<section class="band"><div class="wrap">
+ <h2>Executive summary</h2>
+ <div class="cols">
+  <div class="card"><h3>Overall status</h3><p>The ocean, the skiff, the Trimaran, the gear kit, finds and flotsam, the settlement signatures, the HUD panels and the title screen are on the standard. The Salt Barge is built and awaiting your review. The Ironwake's rig and two of the four HUD wheels are scheduled. Everything the player <em>is</em> (the captain, the crew, the townsfolk) and most of what the player <em>walks on and sees happen</em> (island ground, effects, events, sky) were not part of the Reforged initiative.</p></div>
+  <div class="card"><h3>Your observation about the characters</h3><p>Correct. An earlier audit rated the cast <b>Meets</b>. That verdict was about costume vocabulary ("no tricorn, no pirate"), not visual quality. At the closest zoom, the Trimaran has rivets, lamps and benches, and her three crew read as dark sticks with mitten hands. At the default sailing camera a crew member is about 20–45 px tall with a face of about 4–9 px. The 1 cm eye blobs and 3.4 cm mouth box the generator sculpts cannot show at that size. The 2D portraits already show the personality the 3D cast lacks.</p></div>
+  <div class="card"><h3>Biggest inconsistencies, as a player sees them</h3><ol><li>Crew and captain beside the rebuilt hulls: every sailing frame.</li><li>The skiff's eight-spoke ship's wheel: every frame of the first hours, and <b>also the walking control on foot</b> (Batch 4 did not plan for that).</li><li>The islands on foot: bare faceted sand slopes with a palm and one debris pile.</li><li>The captain sinking waist-deep into Driftholm's pier deck.</li><li>The Ironwake's gaff and cream canvas sail (Batch 3).</li><li>The rogue wave: a flat turquoise slab across the horizon.</li></ol></div>
+  <div class="card"><h3>Most important overlooked assets</h3><ul><li>The whole cast (12 models), their idles and deck behaviour</li><li>Island terrain and ground detail at the on-foot camera</li><li>The rogue wave, the harpoon (a line flash), rams (no effect at all)</li><li>Sphere-blob clouds</li><li>Crew roster faces: platform emoji on off-palette discs</li><li>The wreck salvage site hull: the same scrap boat Batch 5 replaces at the pier</li></ul><p class="note">None of these is in Batches 3–6.</p></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>What the game looks like today</h2>
+ <p>Fresh captures of the build from <code>main</code>, iPhone 13 portrait, rendered without a GPU (software rendering). The camera, clock and boat were pinned in place, as the project's own capture scripts do. <span class="vis">Visually verified</span> marks a finding seen in these frames; <span class="cod">Code-based</span> marks one read from the source only.</p>
+ <figure><img src="screens/aboard_close.jpg" alt="Crew on the skiff, Trimaran and Ironwake at closest zoom" loading="lazy"><figcaption><span class="vis">Visually verified</span> Closest zoom on the skiff, the Trimaran and the Ironwake. The hulls carry rivets, lashings, lamps and benches. The people are flat-coloured tubes, often in navy or brown that sits on navy and brown decks. Two of them hold a symmetric "Y" cheer with straight arms. The captain is a sun-hat and life-vest silhouette, the one figure that reads.</figcaption></figure>
+ <figure><img src="screens/sailing_default.jpg" alt="Default sailing camera on all four vessels" loading="lazy"><figcaption><span class="vis">Visually verified</span> The default sailing camera (zoom 1, every vessel). The boat is the subject. The crew are 20–45 px specks: their only read is colour (Tomas's yellow, Kai's and Ines's orange). Faces, hands and props do not survive.</figcaption></figure>
+ <figure><img src="screens/portraits.jpg" alt="The eight cut-plate portraits" loading="lazy"><img src="screens/cast_lineup.jpg" alt="The 3D cast line-up" loading="lazy" style="margin-top:8px"><figcaption>Top: the eight harbour portraits (cut-plate style) are bold, faceted and expressive, and each is readable at 56 px. Bottom: the nine 3D crew and townsfolk after Phase 3, Batch 3. They share one body, a 0.2 m sphere head and the same idle, so they read as a uniform row of mannequins. None of the eight portrait characters has a 3D figure.</figcaption></figure>
+ <figure><img src="screens/pier_clip.jpg" alt="The captain sunk into the pier deck" loading="lazy"><figcaption><span class="vis">Visually verified</span> At Driftholm's pier root the captain stands on the ground under the deck, so the boards cut them off at the waist. A townsperson in the same frame stands on the deck. Cause: on foot, the captain's height follows the terrain only (<code>src/game/game.ts:3264</code>). I verified the frame, and that the walk limit only blocks water deeper than 0.7 m. I did not walk there from the beach in a playthrough.</figcaption></figure>
+ <figure><img src="screens/c0_pier_before-after.jpg" alt="C0: the same walk onto the pier before and after the fix" loading="lazy"><figcaption><span class="vis">C0, verified</span> The same walk from the beach out along the pier (5 s at full stick), before and after C0. Before, the captain ends 1.66 m under the planks: invisible, with the camera at deck level. After, they walk on the planks among the barrels and townsfolk (feet at 1.41 m, the deck surface).</figcaption></figure>
+ <figure><img src="screens/islands_foot.jpg" alt="Turtle Atoll on foot" loading="lazy"><figcaption><span class="vis">Visually verified</span> Turtle Atoll on foot (noon, closest zoom, dusk). The terrain is a code-built heightfield coloured only by height, with no textures and little ground detail near the captain. The clouds are flattened spheres that read as lens shapes. This is the emptiest place in the game, and it is where digging happens.</figcaption></figure>
+ <figure><img src="screens/wave_island.jpg" alt="Rogue wave event and island from the sea" loading="lazy"><figcaption><span class="vis">Visually verified</span> Left: the rogue wave is a 90 m flat slab with a white lip, built from a plane and a cylinder (<code>seaEvents.ts</code>). No batch covers it. Right: the same island from the sea reads well, because the dead palms, the skull rock and the rocks carry it.</figcaption></figure>
+ <figure><img src="screens/wheels.jpg" alt="HUD wheels: skiff at sea, skiff wheel on foot, Trimaran bus wheel" loading="lazy"><figcaption><span class="vis">Visually verified</span> The skiff's ship's wheel at sea (Batch 4), the same wheel as the walking control on foot (one control, <code>ui.ts:254</code>; not in Batch 4), and the Trimaran's bus wheel (done in Batch 1).</figcaption></figure>
+</div></section>
+
+<section class="band" style="background:var(--paper);border-block:1px solid var(--rule)"><div class="wrap">
+ <h2>Character assessment</h2>
+ <div class="cols">
+  <div><h3>How they are built</h3><ul>
+   <li><b>One generator, before Reforged.</b> <code>creative/3d-characters/scripts/survivors.py</code> builds all 12 from one parametric anatomical body: lofted torso rings, tube limbs, a sculpted sphere skull, ears, 1.1 cm eye-white blobs, box brows and a box mouth. It dates from the 3 November Waterworld pass. The Reforged pipeline that made the boats started on 28 November.</li>
+   <li><b>"Jury-Rigged" is a warp, not a redesign.</b> The 5.5-head look is <code>jury_warp</code>: the 7.3-head body with bones rescaled (legs ×0.74, head ×1.14, hands ×1.38). Phase 3, Batches 2–3 promoted those models and swapped costume pieces (a sail-brim hat, a life vest, a hard hat, trawl floats).</li>
+   <li><b>Measured.</b> 1.47–1.55 m tall, about 4.5–5.6 heads counting hats, 5.3–7.0 k triangles, one draw call each, 244–356 KB. The budgets are healthy. The issue is how the triangles are spent.</li>
+   <li><b>The tests check structure, not looks.</b> <code>tests/batch3.test.ts</code> asserts a JURY table entry exists, there are 22 joints, the height is 1.4–1.6 m and the file is within budget. Phase 3's trader close-up board (<code>batch3_trader_detail.jpg</code>) does not show the trader at all.</li>
+  </ul></div>
+  <div><h3>How they read</h3><ul>
+   <li><b>Silhouette.</b> Only the captain's sail-brim hat, Mara's hard hat and Tomas's sou'wester break the head line. The rest are a narrow column, the same in front view and from behind.</li>
+   <li><b>Value.</b> Most outfits are navy, brown or charcoal over dark decks, which breaks the style guide's own §2 rule ("a clearly light area near the face").</li>
+   <li><b>Face.</b> Detail is spent on anatomy (sockets, cheekbones, irises) that is 4–30 px on screen. The portraits use bold planes for brow, nose and beard. The 3D faces do not.</li>
+   <li><b>Hands and props.</b> Mitten hands; props are thin rods (gaff, harpoon, spyglass) that vanish at gameplay distance, so the "one signature piece from their job" rule fails in game.</li>
+   <li><b>Motion.</b> The captain's procedural gait and helm IK are good. The crew only stand on Idle and play one cheer; their Walk, Interact and Attack clips are never used. Townsfolk stand on Idle with a random gesture and never move. Boarding and going ashore are a 460 ms fade.</li>
+   <li><b>Scale.</b> Correct against the hulls (a 1.6 m person beside a 2.6 m bus). The weakness is graphic weight, not size: enlarging them would only break the boats.</li>
+  </ul></div>
+ </div>
+ <h3>Recommended direction: people start from what they wear and carry</h3>
+ <p>Apply the vessel rules (style guide §11) to people instead of adding realism or polygons. Keep every approved costume idea, rig, clip and budget, and rebuild the construction:</p>
+ <div class="cols">
+  <div class="card"><h3>1 · Read at 40 px</h3><p>One big, light, distinct shape at the top of every person: hat, hood, helmet, pack or float cord, about 1.3–1.5× today's. Run the settlements' black-fill test: fill each figure with black at the default camera and you should still be able to name them.</p></div>
+  <div class="card"><h3>2 · Found kit doing a job</h3><p>Two or three recognisable pre-flood objects per person, chunky enough to survive the camera: Tomas's trawl floats and waders, Mara's rangefinder and survey tripod (absorbs Batch 5's spyglass item), Juno's welding mask, Bram's dive tank. Props about a quarter thicker than life, like the gear kit.</p></div>
+  <div class="card"><h3>3 · Cut-plate faces and bodies</h3><p>Adopt the portrait language in 3D: flat brow, nose and beard planes, eyes as single dark shapes, broader hands. Limbs about 1.25–1.4× today's thickness, a wider stance, about 5 heads. Stylised adults, not chibi.</p></div>
+  <div class="card"><h3>4 · Colour and value blocking</h3><p>About 70 % one found colour per person, one sun-faded accent, and a light area at the face or shoulders against dark decks. The plastic-accent budget and green and gold bans apply unchanged.</p></div>
+  <div class="card"><h3>5 · Personality in the idle</h3><p>Each person gets their own idle on the same rig (Tomas leans on the gaff, Kai sweeps with binoculars, Juno wipes a wrench) and reacts on deck using the clips that already exist. No new gameplay.</p></div>
+  <div class="card"><h3>6 · The portraits are the spec</h3><p>The cut-plate portraits are the approved character art. A 3D figure should be recognisably the same person, so 2D and 3D become one cast.</p></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Visual inventory</h2>
+ <p>Each row gives an asset or family as it exists today, with nothing invented. Status uses your six classes. <span class="vis">V</span> = verified in the captures above; <span class="cod">C</span> = from the code or the project's own boards. Impact is how noticeable it is in normal play.</p>
+ <div class="scroll"><table class="inv stack"><thead><tr><th>Asset or family</th><th>Implementation today</th><th>Status</th><th>Deficiencies</th><th>Recommended</th><th>Impact</th><th>Complexity</th><th>Batch</th><th>Evidence</th></tr></thead><tbody id="inv"></tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--paper);border-block:1px solid var(--rule)"><div class="wrap">
+ <h2>Revised roadmap</h2>
+ <p>Your order, with dependencies checked. Track prefixes: <b>C</b> characters, <b>W</b> world, <b>E</b> effects; B3–B6 keep their numbers. Each batch is one PR through the established pipeline (MeshCraft <code>run_script</code> → <code>three-web-toon</code> → validate → engine check). Each comes with iPhone 13 captures at noon, dusk, night and storm, matched before/after boards, green CI, a merge and a live link. No batch changes stats, ids, prices, saves, handling, the ocean, the camera or physics. Batches 3–6 stay paused until their turn.</p>
+ <ol class="seq">
+  <li>1 · <b>Salt Barge</b> review (yours)</li><li class="new">2 · <b>C0</b> grounding</li><li class="new">3 · <b>C1</b> Captain, Tomas, Juno</li><li>4 · <b>B4</b> wheels, walking, words</li><li class="new">5 · <b>C2</b> crew</li><li class="new">6 · <b>W0</b> Turtle Atoll</li><li class="new">7 · <b>W1</b> islands</li><li>8 · <b>B3</b> Ironwake</li><li>9 · <b>B5</b> other boats</li><li class="new">10 · <b>E1</b> events and effects</li><li class="new">11 · <b>C3</b> townsfolk</li><li class="new">12 · <b>W2</b> sky and polish</li><li>13 · <b>B6</b> closeout</li>
+ </ol>
+ <p class="note">Gates: you approve the Barge, C1 and W0 before their tracks expand. Each batch's acceptance applies the six criteria you set: artistic cohesion, gameplay-distance readability, environmental storytelling, distinct character and vessel identities, mobile performance, and consistency across lighting and weather.</p>
+ <div id="road"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>What changed from the original Batches 3–6</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>Batch</th><th>Status</th><th>Change</th></tr></thead><tbody>
+  <tr><td data-l="Batch">2 · Salt Barge</td><td data-l="Status">Built, awaiting your review</td><td data-l="Change">Nothing found against it in these captures. Its approval settles the template for everything after it.</td></tr>
+  <tr><td data-l="Batch">3 · Ironwake</td><td data-l="Status">Paused; step 8</td><td data-l="Change">Loses her HUD wheel to B4. Gains: crew on deck at the new standard in her acceptance, and the helm built against the redesigned captain.</td></tr>
+  <tr><td data-l="Batch">4 · Wheels and words</td><td data-l="Status">Paused; step 4</td><td data-l="Change">Gains the Ironwake's wheel and an on-foot walking control that is not a steering wheel. Crew roster portraits move to C1 and C2. Words, icons and sail skins stay (D9).</td></tr>
+  <tr><td data-l="Batch">5 · Other boats and the drone</td><td data-l="Status">Paused; step 9</td><td data-l="Change">Gains the wreck salvage site hull, from the same generator as the pier boats. The rogue wave moves to E1 and Mara's rangefinder to C2.</td></tr>
+  <tr><td data-l="Batch">6 · Closeout</td><td data-l="Status">Paused; step 13</td><td data-l="Change">Judged against the North Star across the whole game: the cast beside the fleet, every island on foot, every sea event, and a recorded real-device check.</td></tr>
+  <tr><td data-l="Batch">Phase 3, Batches 2–3 (cast)</td><td data-l="Status">Reopened</td><td data-l="Change">Replaced by C1–C3. The earlier GLBs stay on disk as history, as the old captain does today.</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band" style="background:var(--paper);border-block:1px solid var(--rule)"><div class="wrap">
+ <h2>Visual completion estimate</h2>
+ <div class="cols">
+  <div><h3>Method</h3><ol>
+   <li>Each asset family in the inventory is scored: Fully Modernized or Intentionally Retained = 1, Partial = 0.5, Legacy = 0. A Scheduled family is scored by its state today and shown separately as "covered by Batches 3–6". The Salt Barge counts 0.9 while it awaits review.</li>
+   <li>A category's score is the mean of its families.</li>
+   <li>Categories are weighted by how much of a normal session they are on screen. Weights were estimated from the game loop (sail, salvage, dock, go ashore and dig) and from how often each category filled the 41 captures. They are a judgement, stated so you can change them.</li>
+   <li>Not-implemented items with no plan (figures for named NPCs, townsfolk at the Hollow and Helios, marine life) are not counted, so the estimate never rewards inventing scope.</li>
+  </ol><p class="note"><b>A project-management metric, not a measure of quality</b> (your 2 December direction): it tracks progress between batches. Acceptance is decided by the six criteria in the roadmap. Sensitivity: moving 5 weight points between any two categories moves the total by at most ±2.5. A fair range is 62–70 %.</p></div>
+  <div class="scroll" style="align-self:start"><table><thead><tr><th>Category</th><th>Weight</th><th>Today</th><th>After 3–6</th></tr></thead><tbody id="est"></tbody></table></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>How this was done, and its limits</h2>
+ <div class="cols">
+  <div><ul>
+   <li>Read the art direction, the brand, the six-batch plan (<code>docs/reforged/reopened</code>), Phases 2–3, known issues, the character generator and the loaders. Dated every model from its MeshCraft logs (the git history is shallow).</li>
+   <li>Captured 41 frames from the current build at iPhone 13 portrait: four vessels at default and closest zoom, the helm, Driftholm on foot, Turtle Atoll on foot and from the sea, walking, the title screen, noon and dusk, and three sea events.</li>
+   <li>Measured every character file: height, head share, triangles, clips and size.</li>
+  </ul></div>
+  <div><ul>
+   <li><b>Not visually verified:</b> the rival and the creature (both too far from the camera in their frames; code-based), Rustfang raiders in my frames (I used Phase 3's own boards), night and storm, digging (my pinned pose was overridden by the game) and the interiors (there are none).</li>
+   <li>An early on-foot frame looked crouched. A skeleton probe showed the captain standing (hips 0.79 m, head 1.24 m); the crouch was the pier clipping above. I left out anything I could not separate from how the capture script drives the game.</li>
+   <li>Software rendering: draw calls and triangles are real, frame times are not. Nothing here is a device measurement. The tests passing says nothing about art quality.</li>
+  </ul></div>
+ </div>
+ <p class="note">Investigation and planning only. No code, assets, gameplay or infrastructure were changed, and no implementation PR was opened. Revision 2 updated this report, the style guide (§0, §14–16) and the roadmap. Batches 3–6 remain paused.</p>
+</div></section>
+</main>
+
+<script>
+{
+const cats=[
+ ['Player vessels and rigs',20,85,100],
+ ['HUD, menus and icons',15,70,85],
+ ['Characters',15,45,46],
+ ['Ocean, sky and light',12,80,80],
+ ['Settlements and landmarks',10,90,90],
+ ['Islands on foot',8,40,40],
+ ['Finds and interactables',7,65,65],
+ ['Other boats and events',7,43,86],
+ ['Effects',6,45,45]];
+document.getElementById('bars').innerHTML=cats.map(([n,w,a,b])=>`<div class="bar"><span>${n}</span><span class="track"><i class="d" style="width:${a}%"></i><i class="s" style="width:${b-a}%"></i></span><span class="pct">${a}%</span></div>`).join('');
+const tw=cats.reduce((s,c)=>s+c[1],0),t1=cats.reduce((s,c)=>s+c[1]*c[2],0)/tw,t2=cats.reduce((s,c)=>s+c[1]*c[3],0)/tw;
+document.getElementById('est').innerHTML=cats.map(([n,w,a,b])=>`<tr><td>${n}</td><td>${w}</td><td>${a} %</td><td>${b} %</td></tr>`).join('')+`<tr><td><b>Weighted total</b></td><td>${tw}</td><td><b>${t1.toFixed(0)} %</b></td><td><b>${t2.toFixed(0)} %</b></td></tr>`;
+
+const S={F:['t-full','Fully Modernized'],P:['t-part','Partial'],L:['t-leg','Legacy'],R:['t-ret','Retained'],S:['t-sch','Scheduled'],N:['t-ni','Not implemented']};
+const V='<span class="vis">V</span>',C='<span class="cod">C</span>';
+const inv=[
+ ['Characters and creatures'],
+ ['Captain','tb_jury_captain.glb: 3 Nov body, proportion warp, sail-brim hat and life vest (Phase 3 B2); procedural gait, helm IK, Dig and Cheer clips','P','Reads only as hat and vest; face sculpt invisible at 9–30 px; mitten hands; clips through pier decks on foot','C1 redesign (§14); C0 grounding fix','High','Medium','C0, C1',V+' deckclose, foot_pier, island_turtle_foot; survivors.py 227, 330, 840'],
+ ['Crew (6)','tb_crew_*.glb, same generator; costume swaps in Phase 3 B3; Idle and Cheer only on deck','P','Dark narrow columns on dark decks; thin props vanish; identical idle; stiff Y cheer; Walk, Interact and Attack unused','Redesign per §14: Tomas and Juno in C1, the rest in C2','High','Medium–High','C1, C2',V+' aboard_close, sailing_default; shipModel.ts 2099'],
+ ['Driftholm townsfolk (3 models, 8 placements)','tb_npc_trader, elder, dockhand cycled by index; Idle plus a random gesture','P','Three bodies stand for eight portrait characters; never move; generic','C3: the four Driftholm portrait characters as figures (D7), the same spec','Medium','Medium','C3',V+' foot_pier; environment.ts 651–689'],
+ ['Rustfang raiders','tb_jury_raider.glb astride runners; Idle and Attack','P','Read acceptably at speed; same generator and face issues','C3 refresh with the cast, low priority','Low–Med','Low','C3',C+' Phase 3 batch2_rider_detail'],
+ ['Wildlife: gulls and crab','tb_finds_kit gull and crab, animated in code','R','Fine at their scale','Keep','Low','none','none',V+' gulls in sky frames; sky.ts 233'],
+ ['The creature event','Five half-spheres and a cone','S','Primitive, and fantasy','The naval drone (approved)','Medium','Medium','B5',C+' seaEvents.ts 342'],
+ ['Character animation','Procedural captain gait and helm IK; townsfolk and crew static; boarding is a fade','P','Crew and townsfolk lifeless; teleport boarding','Own idles and deck reactions; boarding left as is (P3)','Medium','Medium','C1–C3',C+' gait.ts, environment.ts 674, game.ts 2428'],
+ ['Boats and maritime'],
+ ['Patchwork Skiff','tb_patchwork_skiff.glb, Reforged benchmark','F','Sail and mast clearance fixed in #104','Keep','—','—','done',V+' deckclose_skiff'],
+ ['Scrap Trimaran','tb_scrap_trimaran.glb, Batch 1','F','none seen','Keep (benchmark)','—','—','done',V+' deckclose_trimaran'],
+ ['Salt Barge','tb_salt_barge.glb, Batch 2','S','Awaiting your review','Review','High','—','B2',V+' deckclose_barge'],
+ ['Ironwake','Hulls Meet; timber gaff and cream canvas; legacy tb_upg_* set','S','Rig reads "sailing cat"','Turbine-blade wing (approved)','High (endgame)','High','B3',V+' sail_ironwake'],
+ ['Gear kit and fittings','tb_gear_kit, tb_fittings_kit','F','none','Keep','—','—','done',V],
+ ['Pier boats, wreck-site hull','tb_outpost_kit scrap_boat (3 Nov) cloned','S','Generic "boat with scrap on it"; the wreck site reuses it','The B5 generator, the wreck site included','Medium','Medium','B5',C+' environment.ts 524, wrecks.ts 89'],
+ ['Rival scavenger','scrap_boat plus a code pole and a red plane sail','S','Primitive sail','Delivery-van rival (approved)','Low–Med','Low','B5',C+' seaEvents.ts 319'],
+ ['Rustfang Jawboats and the Toll','Code-built Kit (jury.ts)','F','none','Keep','—','—','done',C+' Phase 3 B2 boards'],
+ ['Shipwrecks, drowned towers, landmarks','Drowned kits and tb_landmark_kit (Phase 2 B3)','R','Tanker wreck is 528 triangles, but reads as a silhouette at range','Keep','Low','—','none',V+' sail frames'],
+ ['Docks and the pier','tb_coast_kit pier furniture, code deck','R','Captain does not stand on the deck','C0 grounding fix','Medium','Low','C0',V+' pier_clip'],
+ ['Islands and environment'],
+ ['Island terrain and shorelines','Code heightfield coloured by height; no textures','L','Bare faceted slopes on foot; no ground detail near the captain','W0 slice on Turtle Atoll, then W1: storytelling compositions (§15), half-buried pre-flood objects, colour breakup','High (on foot)','Medium–High','W0, W1',V+' islands_foot; environment.ts 47'],
+ ['Rocks, palms, scrub, driftwood','tb_coast_kit (5 Nov)','R','Read well from the sea; sparse on foot','Part of the W0 and W1 compositions','Low–Med','Low','W0, W1',V+' island_turtle_sea'],
+ ['Living plants and gardens','tb_flora_kit (3 Nov); box planters in code','P','Box planters are primitive','Planters from found objects (tyres, bathtubs)','Low','Low','W2',C+' game.ts 1230'],
+ ['Settlements and signatures','Shanty generator and kits; signatures (Phase 3 B4)','F','none','Keep','—','—','done',V+' title, foot_pier'],
+ ['Shop signs','Canvas text on an unlit plane','P','Unlit: does not follow dusk and night grading','Light it with the toon material','Low','Low','W2',C+' environment.ts 643'],
+ ['Cave mouth and waterfall','Code primitives; a scrolling plane','L','Placeholder-looking up close','Rebuild','Low','Low','W2',C+' environment.ts 247, 309'],
+ ['Interiors','None (shops are UI sheets)','N','—','Out of scope','—','—','none',C],
+ ['Ocean, wakes, underwater','Approved ocean shader; wake ribbon; no underwater','R','The approved ocean is benchmark-grade','Preserve','—','—','approved',V],
+ ['Clouds and storm decks','Merged flattened spheres','L','Read as lens or saucer blobs in on-foot frames','Flat-bottomed layered decks, same draw budget','Medium','Low–Med','W2',V+' islands_foot; sky.ts 94'],
+ ['Sky dome, horizon, light, shadows','Shader dome, fog, sun shadow map (±40 m)','R','No shadow on the water (ocean approved)','Keep','—','—','none',V],
+ ['Interactive objects'],
+ ['Caches, bottles, flotsam, barrels and crates','tb_finds_kit, tb_flotsam_kit, tb_debris_kit (Phase 2 B1)','F','none','Keep','—','—','done',C+' Phase 2 boards'],
+ ['Dig mound, dig hole, island crate','5 Nov kit and two circle discs','P','Generic','With the W0 and W1 compositions','Low','Low','W0, W1',C+' fx.ts 316'],
+ ['Wreck beacons, plant halos','Additive cylinder or ring','R','Readable markers; consistent with the HUD','Keep','Low','—','none',C+' wrecks.ts, fx.ts 388'],
+ ['Wave Runner crash crate','Plain box','L','Primitive','A found crate from the finds kit','Low','Low','W2',C+' vehicles.ts 327'],
+ ['Trophies and icons','Phase 3; Trawler Flag skull icon and lens icon pending','S','Skull flag','As planned','Low','Low','B4',C],
+ ['Effects and presentation'],
+ ['Rogue wave','Plane and cylinder slab','L','The most primitive large object on screen when it happens','Sculpted crest, turbulent water, foam and spray (§16); same timing and collision','Medium','Medium','E1',V+' event_rogue_wave'],
+ ['Splash, spray, dust, sparkle','Point particles; five Studio flipbooks','P','Points read as dots; dig dust is generic','Flipbook splash and dust as standard; the unused authored sheets in creative/effects first','Medium','Low–Med','E1',C+' fx.ts 25, flipfx.ts 9'],
+ ['Harpoon and ram','Harpoon is a 0.35 s line flash; ram has no visual','L','No projectile, no tether, no impact','A visible bolt and line; a splinter or spark burst on ram','Medium','Low','E1',C+' raiders.ts 56, 263'],
+ ['Fire, flare and smoke','Cone and cylinder flare; smoke flipbook','P','Primitive flare','Flare stack and drum-stove fire (§16)','Low','Low','E1',C+' game.ts 1278'],
+ ['HUD panels, map, title, portraits','Reforged HUD; charts; cut-plate portraits; title','F','none','Keep','—','—','done',V+' all frames'],
+ ['HUD helm control','Per-vessel SVG wheel; the same control walks on foot','P','Skiff and Ironwake ship\'s wheels; vessel wheel used ashore','B4: every remaining wheel (the Ironwake\'s moved from B3) and an on-foot control','High','Low','B4',V+' wheels'],
+ ['Crew roster faces','Platform emoji on saturated discs (#b26bff, #4aa3ff)','L','Off-palette; clashes with the portraits','Cut-plate portraits drawn with each redesign','Medium','Low','C1, C2',C+' data/crew.ts 16'],
+ ['Quest marker and prompts','SVG waypoint; HUD action buttons','R','none','Keep','—','—','none',V],
+ ['Transitions','460 ms fade for ashore and board','R','Functional','Keep; a row-out is optional P3','Low','Medium','none',C+' ui.ts 867']];
+document.getElementById('inv').innerHTML=inv.map(r=>r.length===1?`<tr class="grp"><td colspan="9">${r[0]}</td></tr>`:`<tr><td data-l="Asset">${r[0]}</td><td data-l="Today">${r[1]}</td><td data-l="Status"><span class="tag ${S[r[2]][0]}">${S[r[2]][1]}</span></td><td data-l="Deficiencies">${r[3]}</td><td data-l="Recommended">${r[4]}</td><td data-l="Impact" class="n">${r[5]}</td><td data-l="Complexity" class="n">${r[6]}</td><td data-l="Batch" class="n">${r[7]}</td><td data-l="Evidence">${r[8]}</td></tr>`).join('');
+
+const P=[
+ ['Steps 1–3 · Foundation and the character gate','#A04D30',[
+  ['C0 · The captain stands on decks','On foot, height follows the pier and raft decks, not only the terrain beneath them: Driftholm\'s pier and rafts, and any walkable deck.','None. It can run during the Barge review','One height lookup per frame against the existing boat rectangles; no new draws','Walking onto and off the pier root; raft edges and stairs; colliders unchanged','A walk from the beach onto the pier root keeps the feet within 3 cm of the deck; an end-to-end check; beaches unchanged'],
+  ['C1 · Character direction slice: the Captain, Tomas and Juno','A genuine redesign under §14. Each person gets their own build script, proportions, posture and kit: the captain\'s sail-brim hat and life-jacket armour rethought as a skipper\'s working gear; Tomas as a stooped trawlerman in waders and oilskin under a cord of trawl floats; Juno as a lean mechanic with a welding mask, a tool roll and a car battery on a strap. Layered, improvised clothing as geometry; strong colour blocking. <b>Checkpoint:</b> cut-plate silhouettes, turnarounds and roster portraits, then blockouts captured in game at every vessel\'s default and closest zoom. <b>Production:</b> the 22-bone rig, Walk, Dig, Sit and Cheer kept, and an idle of their own each (the captain scanning the horizon, Tomas checking a line, Juno wiping and turning a wrench).','The Barge approved; Blender installed; ideally the device baseline (D10)','≤ 7k triangles, one draw, ≤ 400 KB each (today 5.3–7.0k and 244–356 KB); matched frames on all four vessels and at Driftholm','The helm hand on all four vessels (helm probe); the gait retune; the Dig shovel socket on the right hand; crew stations; cheer skinning; the rewritten test contracts','P1–P6 pass at the default sailing camera, the closest zoom and on foot; the black-fill test; a ≥ 15 % value step at the face; noon, dusk, night and storm; recognisably the people in their portraits; <b>your approval</b> before C2'],
+  ['B4 · Wheels, walking control and words','The skiff\'s pickup wheel and the Ironwake\'s lorry wheel (the Trimaran\'s and the Barge\'s exist); an on-foot movement control that is not a steering wheel; the words, icons and sail skins from the original Batch 4; the vocabulary test extended to all of <code>src/</code>.','None technically; after C1 by your order','SVG only','Turn readability on a phone; touch targets (<code>check:hud</code>); the stick code unchanged','As the original Batch 4, plus: ashore, the control shows no steering wheel; all four wheels read their turn at arm\'s length on a phone']]],
+ ['Steps 5–7 · The cast and the islands','#E5C65E',[
+  ['C2 · The crew','Kai, Mara (with her rangefinder, from B5), Bram and Ines redesigned on the approved C1 language; Tomas and Juno already done. Roster portraits for all six replace the emoji faces. Own idles and deck reactions from the existing clips.','C1 approved','As C1, per model; no increase at the Phase 3 Batch 3 deck frames','Crew stations on all four vessels (<code>batch3-shots</code>): nobody clips a cabin, machine or rail','P1–P6 per person; the line-up beside the fleet reads as one cast and one world'],
+  ['W0 · Island direction slice: Turtle Atoll','One pre-flood story for the island, chosen from two or three concepts on a board. Three to five intentional vignettes (half-buried objects, rusted machinery, washed-up debris, signage, nets and rope, signs of earlier scavengers, vegetation where water collects), terrain colour breakup, the dig mound refreshed. Matched before/after captures from the sea and on foot.','C1 (the new captain in the captures)','Merged into the island\'s static batch: no new draws; a triangle budget proposed from measurement','The chart clue (skull rock, twin palms) stays the clearest; the bottle, caches, the Belly cave and dig spots stay clear; landing and walking paths; the first-voyage end-to-end run','I1–I5; the blur test; no loss of readability from the sea at 160 m; <b>your approval</b> before W1'],
+  ['W1 · The islands','W0\'s method on every other island, each with its own pre-flood story, so no two islands repeat. Split by region if the PR grows past one review.','W0 approved','Per-island budgets from W0; the on-foot frame within its measured envelope','Every island\'s quest finds, caches and clue landmarks; colliders','I1–I5 per island; matched captures per island']]],
+ ['Steps 8–10 · Vessels, other boats and effects','#168D9C',[
+  ['B3 · Ironwake','As planned (the turbine-blade wing, Bailey-panel crossbeams, the crane-cab wheelhouse), less her HUD wheel (now B4).','C2 (crew on deck), B4','As planned','As planned; the helm against the redesigned captain','As planned, plus her crew captured on deck'],
+  ['B5 · Other boats, the drone and the wreck site','The pier-boat generator, the rival\'s delivery van, the naval drone, and the wreck salvage site\'s hull from the same generator.','None','As planned','Footprints and colliders; wreck-site salvage behaviour unchanged','As planned, plus the wreck site captured in a dive'],
+  ['E1 · Sea events and effects','The rogue wave redesigned (§16: a sculpted crest, turbulent water, foam and spray, a sense of scale, the same timing and collision); a harpoon bolt and line; ram impacts, including the drone\'s; dig throw; splash and dust as flipbooks; flare and smoke.','B5 (the drone\'s ram)','Flipbooks on the existing billboard shader; the wave is one mesh as today; measured at matched frames','The wake check stays green; the event timing and hit tests; transparency against the ocean','The rogue wave captured at 150, 80 and 30 m with no flat slab; every effect mid-play at noon and dusk']]],
+ ['Steps 11–13 · Townsfolk, polish and closeout','#7d8c8e',[
+  ['C3 · Townsfolk and the remaining characters','The trader, elder and dockhand, and figures for Pip, Marlo, Wren and Odessa (D7), on the cast language; the Rustfang raiders refreshed; a short idle loop each.','C1, C2','The same eight placements, one skinned draw each','Driftholm frame cost; the raiders astride their runners (helm poser)','Each named character recognisable from their portrait at the on-foot camera'],
+  ['W2 · Sky and environmental polish','Layered flat-bottomed clouds; shop signs lit by the toon material; planters from found objects; the cave mouth and waterfall; the runner\'s crash crate.','None','The same cloud draws','Storm grading; signs at night','Matched frames at noon, dusk, night and storm'],
+  ['B6 · Comprehensive visual closeout','The whole game against the North Star: the fleet and the cast, every island on foot, every sea event, the title to the endgame; a full regression pass; a recorded real-device check; the roadmap reconciled.','Everything above','Device frame times recorded','A full regression','The six acceptance criteria you set, judged on matched frames, not on a finished checklist']]]];
+document.getElementById('road').innerHTML=P.map(([h,c,bs])=>`<div class="pri" style="--c:${c}"><h3>${h}</h3>${bs.map(b=>`<div class="batch"><h4>${b[0]}</h4><dl><dt>Scope</dt><dd>${b[1]}</dd><dt>Depends on</dt><dd>${b[2]}</dd><dt>Performance</dt><dd>${b[3]}</dd><dt>Regression risk</dt><dd>${b[4]}</dd><dt>Acceptance</dt><dd>${b[5]}</dd></dl></div>`).join('')}</div>`).join('');
+}
+</script>

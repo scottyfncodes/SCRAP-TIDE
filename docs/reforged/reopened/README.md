@@ -6,6 +6,11 @@
 and quality benchmark for the remaining batches (`batch1/README.md`). **Batch 2 (the Salt Barge) is built** and awaiting
 visual review (`batch2/README.md`). Batches 3–6 are paused, each pending its own review.
 
+**Sequencing superseded (2 December 2026).** The visual audit (`docs/visual-audit/`) reorders the remaining work
+around the Waterworld-meets-Mad-Max North Star (style guide §0, §14–16): Barge review → C0 → C1 → B4 → C2 → W0 → W1
+→ B3 → B5 → E1 → C3 → W2 → B6. B3 loses the Ironwake's HUD wheel to B4; B5 gains the wreck-site hull and loses the
+rogue wave (to E1) and Mara's rangefinder (to C2). The batch scopes in §7 below otherwise stand.
+
 Phase 3 closed every item on the Reforged roadmap except the three vessel rebuilds, which were retired under the
 vessel freeze. That met the roadmap, but not what the roadmap was for. The Patchwork Skiff showed what SCRAP TIDE
 looks like when it stops being a pirate game with post-apocalyptic decoration. The test now is whether the whole game

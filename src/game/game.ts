@@ -16,6 +16,7 @@ import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
 import { Environment } from '../world/environment';
 import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../world/terrain';
+import { canWalk, deckAt, groundAt, WADE_DEPTH } from '../world/decks';
 import { swayUniforms } from '../world/materials';
 import { pagePreviewShip, pagePreviewUpgrades } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
@@ -2551,6 +2552,7 @@ export class Game implements GameAPI {
 
   private dig() {
     if (this.digBusy > 0) return;
+    if (deckAt(this.env.decks, this.foot.x, this.foot.z)) return this.say('deck', 'Planks underfoot. Dig on the sand.');
     const h0 = heightAt(this.foot.x, this.foot.z);
     if (h0 < 0.25) return this.say('wet', 'Too wet to dig here. Try drier sand.');
     this.digBusy = 0.75;
@@ -3231,25 +3233,38 @@ export class Game implements GameAPI {
     if (f.vel > 0) {
       let nx = f.x + Math.sin(f.heading) * f.vel * dt;
       let nz = f.z + Math.cos(f.heading) * f.vel * dt;
-      // stay out of deep water
-      if (heightAt(nx, nz) < -0.7) {
-        if (heightAt(nx, f.z) >= -0.7) nz = f.z;
-        else if (heightAt(f.x, nz) >= -0.7) nx = f.x;
+      // stay out of deep water, and on the pier's planks once aboard them: its edges hold, and it is boarded from the
+      // beach at its root, never climbed out of the sea (world/decks.ts)
+      const decks = this.env.decks;
+      const ok = (x: number, z: number) => canWalk(decks, f.x, f.z, x, z);
+      if (!ok(nx, nz)) {
+        if (ok(nx, f.z)) nz = f.z;
+        else if (ok(f.x, nz)) nx = f.x;
         else {
+          const deep = !deckAt(decks, nx, nz) && heightAt(nx, nz) < -WADE_DEPTH;
           nx = f.x;
           nz = f.z;
-          if (target > 0) this.say('water', 'Too deep to wade. Head back to your boat to sail.', 4);
+          if (target > 0 && deep) this.say('water', 'Too deep to wade. Head back to your boat to sail.', 4);
         }
       }
-      // rocks, walls and huts push back
-      for (const c of this.env.colliders) {
-        const dx = nx - c.x, dz = nz - c.z;
-        const d = Math.hypot(dx, dz);
-        const min = c.r + 0.45;
-        if (d < min && d > 0.0001) {
-          nx = c.x + (dx / d) * min;
-          nz = c.z + (dz / d) * min;
+      // rocks, walls and huts push back, and on the pier its barrels, crates, bollards and people
+      const onDeck = !!deckAt(decks, nx, nz);
+      for (const list of [this.env.colliders, this.env.deckColliders]) {
+        if (list === this.env.deckColliders && !onDeck) break;
+        for (const c of list) {
+          const dx = nx - c.x, dz = nz - c.z;
+          const d = Math.hypot(dx, dz);
+          const min = c.r + 0.45;
+          if (d < min && d > 0.0001) {
+            nx = c.x + (dx / d) * min;
+            nz = c.z + (dz / d) * min;
+          }
         }
+      }
+      // a push never shoves the captain off the pier's edge or into deep water
+      if (!ok(nx, nz)) {
+        nx = f.x;
+        nz = f.z;
       }
       f.x = nx;
       f.z = nz;
@@ -3260,7 +3275,8 @@ export class Game implements GameAPI {
     f.speed += (covered - f.speed) * (1 - Math.exp(-dt * 20));
     const moving = f.speed > 0.15;
     this.digBusy -= dt;
-    const h = heightAt(f.x, f.z);
+    // the feet on the planks over the pier (not the sand under it), else on the ground
+    const h = groundAt(this.env.decks, f.x, f.z);
     this.captain.root.position.set(f.x, Math.max(h, -0.75) - 0.02, f.z);
     this.captain.root.rotation.set(0, f.heading, 0); // on land: no boat motion to ride
     if (this.captain.pose !== 'dig' && this.captain.pose !== 'cheer') this.captain.pose = moving ? 'walk' : 'idle';
@@ -3372,7 +3388,7 @@ export class Game implements GameAPI {
       // on foot (art-direction pass): a lower, closer camera than at sea. The old 0.42 rad pitch at 10 m filled the
       // lower half of a portrait screen with bare sand; now the captain sits in the lower third and the look-at point
       // rides ahead of and above them, so the horizon and the next point of interest stay in frame.
-      target.set(this.foot.x, heightAt(this.foot.x, this.foot.z) + 1.4, this.foot.z);
+      target.set(this.foot.x, groundAt(this.env.decks, this.foot.x, this.foot.z) + 1.4, this.foot.z);
       dist = 8.6 * this.zoom;
       pitch = clamp(this.camPitch * 0.68, 0.22, 0.8);
       footLook = true;
