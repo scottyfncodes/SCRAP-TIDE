@@ -413,7 +413,9 @@ const check = (name, ok, detail = '') => {
   check('walking from the beach out along Driftholm\'s pier, the captain\'s feet stay on its planks (within 3 cm)',
     onPier.onDeck && onPier.z < 214 && Math.abs(onPier.feet - onPier.deck) < 0.03, JSON.stringify(onPier));
   check('the pier\'s edge holds: the captain does not step off it into the shallows', atEdge.x <= atEdge.x1 + 1e-6 && Math.abs(atEdge.feet - onPier.deck) < 0.03, JSON.stringify(atEdge));
-  await g(() => { const G = window.__game; G.mode = 'sail'; });
+  // back aboard as board() leaves it: the camera behind the boat (at sea it only re-centres once she is moving, so a
+  // camera left turned toward the town would make every later stationary test render the heavier view)
+  await g(() => { const G = window.__game; G.mode = 'sail'; G.camYaw = G.boat.heading; });
 
   // ── Maps & Charts: real two-finger pinch and a drag on the world chart; the game must not react underneath
   {
