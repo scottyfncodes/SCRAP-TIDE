@@ -16,7 +16,8 @@ type Ablation =
   | 'raiders_hidden' // raiders and their runners not drawn; their AI and poses still run
   | 'raiders_paused' // raiders drawn, their AI, poses and mixers not run
   | 'rain_off' // the rain sheets and rain streaks not drawn
-  | 'storm_decks_off'; // the storm clouds not drawn
+  | 'storm_decks_off' // the storm clouds not drawn
+  | 'stormwall_off'; // the Stormwall's ring of blended cloud columns not drawn
 
 interface Step {
   stop: string;
@@ -38,8 +39,8 @@ export const DIAG_PLAN: Step[] = [
   { stop: 'ironwake_wide', ablation: 'base', label: 'ironwake wide' },
   { stop: 'driftholm_foot', ablation: 'base', label: 'driftholm on foot', ms: 8000 },
   { stop: 'turtle_foot', ablation: 'base', label: 'turtle atoll on foot', ms: 8000 },
-  ...(['base', 'raiders_hidden', 'raiders_paused', 'shadow_pass_off', 'base'] as Ablation[]).map((a, i) => ({ stop: 'raiders', ablation: a, label: `raiders ${i === 4 ? 'base again' : a}` })),
-  ...(['base', 'rain_off', 'storm_decks_off', 'sails_hidden', 'shadow_pass_off', 'base'] as Ablation[]).map((a, i) => ({ stop: 'storm', ablation: a, label: `storm ${i === 5 ? 'base again' : a}` })),
+  ...(['base', 'raiders_hidden', 'raiders_paused', 'stormwall_off', 'shadow_pass_off', 'base'] as Ablation[]).map((a, i, all) => ({ stop: 'raiders', ablation: a, label: `raiders ${i === all.length - 1 ? 'base again' : a}` })),
+  ...(['base', 'rain_off', 'storm_decks_off', 'stormwall_off', 'sails_hidden', 'shadow_pass_off', 'base'] as Ablation[]).map((a, i, all) => ({ stop: 'storm', ablation: a, label: `storm ${i === all.length - 1 ? 'base again' : a}` })),
   { stop: 'barge', ablation: 'base', label: 'barge (control, end)' },
 ];
 
@@ -105,16 +106,22 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
       for (const l of g.flip.rain ?? []) hide(l.mesh);
     }
     if (ab === 'storm_decks_off') for (const m of g.sky.stormDecks ?? []) hide(m);
+    if (ab === 'stormwall_off') for (const m of wall) hide(m);
     const a = performance.now();
     rnd(s, c);
     cpuFrame += performance.now() - a;
   };
   let sails: { visible: boolean; material: unknown }[] = []; // collected once per ablation, not every frame
+  let wall: { visible: boolean }[] = [];
   let pausedUpdate: unknown = null;
   const unblended: { m: { transparent: boolean; needsUpdate: boolean }; t: boolean }[] = [];
   const apply = (a: Ablation) => {
     ab = a;
     if (a === 'sails_hidden') sails = sailMeshes();
+    if (a === 'stormwall_off') {
+      wall = [];
+      g.scene.traverse((o: { material?: unknown; visible: boolean }) => o.material === g.sky.wallMat && wall.push(o));
+    }
     if (a === 'shadow_pass_off') g.renderer.shadowMap.autoUpdate = false;
     if (a === 'raiders_paused') {
       pausedUpdate = g.raiders.update;
