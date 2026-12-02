@@ -62,6 +62,17 @@ export function previewVehicleUpgrades(search: string): string[] | null {
   return out.length ? out : null;
 }
 
+/**
+ * `?cast=c1` (C1, docs/visual-audit/): the redesigned Captain, Tomas and Juno stand in for today's, for review in the
+ * running game. Visual only: the save, the crew and every stat are untouched, so it combines with any other link.
+ */
+export function previewCast(search: string): 'c1' | null {
+  return new URLSearchParams(search).get('cast')?.trim().toLowerCase() === 'c1' ? 'c1' : null;
+}
+export function pagePreviewCast(): 'c1' | null {
+  return typeof location === 'undefined' ? null : previewCast(location.search);
+}
+
 /** The vehicle a ?vehicle= link asks to start in (null outside such a preview). */
 export function pagePreviewVehicle(): 'runner' | 'balloon' | null {
   if (typeof location === 'undefined') return null;

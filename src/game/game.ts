@@ -10,7 +10,7 @@ import { Ocean } from '../world/ocean';
 import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
-import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf } from '../world/assets';
+import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, captainFile } from '../world/assets';
 import { oceanState } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
@@ -328,9 +328,9 @@ export class Game implements GameAPI {
 
   /** The scavenger cast has streamed in: the captain, the townsfolk and the raider crews come alive. */
   private onCharacters() {
-    const cap = characterModel('tb_jury_captain');
+    const cap = characterModel(captainFile());
     if (cap) {
-      this.captain.useCharacter(cap, true);
+      this.captain.useCharacter(cap, true, cap.root.userData.trueScale ? 1 : undefined);
       heroize(cap.root, OUTLINE.captain);
       this.captain.onStep = (side, run) => this.footfall(side, run);
     }

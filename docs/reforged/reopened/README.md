@@ -6,6 +6,12 @@
 and quality benchmark for the remaining batches (`batch1/README.md`). **Batch 2 (the Salt Barge) is built** and awaiting
 visual review (`batch2/README.md`). Batches 3–6 are paused, each pending its own review.
 
+**Salt Barge approved (2 December 2026)** as the vessel quality benchmark: a standard, not a template (style guide §11).
+**B6 closeout backlog:** (1) mute two or three upgrade colours on her fully fitted deck toward her black and red;
+(2) more value contrast, or another found colour, on the fore billboard skin so the two gantries read as two from the
+quarter. Neither delays production. **Outstanding acceptance requirement for every batch:** a real-device performance
+check (software metrics are not mobile validation).
+
 **Sequencing superseded (2 December 2026).** The visual audit (`docs/visual-audit/`) reorders the remaining work
 around the Waterworld-meets-Mad-Max North Star (style guide §0, §14–16): Barge review → C0 → C1 → B4 → C2 → W0 → W1
 → B3 → B5 → E1 → C3 → W2 → B6. B3 loses the Ironwake's HUD wheel to B4; B5 gains the wreck-site hull and loses the

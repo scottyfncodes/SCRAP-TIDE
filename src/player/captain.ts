@@ -57,7 +57,7 @@ export class Captain {
   private gaits: { walk: GaitParams; run: GaitParams } = { walk: WALK, run: RUN };
 
   /** `stylised`: the Jury-Rigged 5.5-head captain (docs/jury-rigged), a touch larger so the hero keeps presence. */
-  useCharacter(c: Character, stylised = false) {
+  useCharacter(c: Character, stylised = false, scale?: number) {
     this.char = c;
     this.body.visible = false;
     this.charY = c.root.position.y;
@@ -65,7 +65,7 @@ export class Captain {
     this.rider = rider.ok ? rider : null;
     const poser = new HelmPoser(c.root); // read from the bind pose, before any clip plays
     this.poser = poser.ok ? poser : null;
-    c.root.scale.setScalar(stylised ? 1.16 : 1.08);
+    c.root.scale.setScalar(scale ?? (stylised ? 1.16 : 1.08));
     this.root.add(c.root);
     // a salvaged shovel in the right hand, shown while digging
     const hand = c.root.getObjectByName('mixamorigRightHand');

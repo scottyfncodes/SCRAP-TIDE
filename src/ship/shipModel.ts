@@ -2103,7 +2103,7 @@ export function buildShip(store: Store): ShipParts {
     if (!c) return;
     c.root.position.set(spot[0], rf ? spot[2] ?? rf.floor : dy - (vessel === 'dinghy' ? 0.1 : 0), spot[1]);
     c.root.rotation.y = i % 2 ? -0.6 : 0.6;
-    c.root.scale.setScalar((vessel === 'dinghy' ? 0.85 : 1) * CAST_SCALE);
+    c.root.scale.setScalar((vessel === 'dinghy' ? 0.85 : 1) * (c.root.userData.trueScale ? 1 : CAST_SCALE));
     group.add(c.root);
     const idle = c.actions.Idle ?? Object.values(c.actions)[0];
     if (idle) {
