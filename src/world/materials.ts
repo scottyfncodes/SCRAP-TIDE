@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LIGHT_RAMP, LIGHT_RAMP_FILTER, WEAR, PLASTIC } from './style';
 import { measuring } from '../state/dev';
+import { markShared } from './lifecycle';
 
 let gradient: THREE.DataTexture | null = null;
 export function toonGradient() {
@@ -17,6 +18,7 @@ export function toonGradient() {
   gradient.minFilter = LIGHT_RAMP_FILTER;
   gradient.magFilter = LIGHT_RAMP_FILTER;
   gradient.needsUpdate = true;
+  markShared(gradient);
   return gradient;
 }
 
@@ -29,6 +31,7 @@ export function vcMat(opts: { emissive?: number; side?: THREE.Side; sway?: boole
     m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient(), side: opts.side ?? THREE.FrontSide });
     if (opts.emissive) m.emissive = new THREE.Color(opts.emissive);
     weather(m, opts.weather ?? 1, !!opts.sway, !!opts.accent);
+    markShared(m);
     cache.set(key, m);
   }
   return m;

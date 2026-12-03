@@ -20,6 +20,7 @@ import type { Game } from './game';
 import { runnerStats } from '../data/ship';
 import { item } from '../data/items';
 import { sceneModel, loadModelFiles, modelRequested } from '../world/assets';
+import { releaseDetached } from '../world/lifecycle';
 import { heightAt } from '../world/terrain';
 import { WORLD, SALVAGE_SITES } from '../data/world';
 import { TIER_COLOR, tierRank, tierOf } from '../data/loot';
@@ -157,6 +158,9 @@ export class Vehicles {
   /** Mount the docked runner and the stowed balloon on the boat (called after every rebuild of the ship). */
   mount() {
     const g = this.g;
+    // the ones they replace (on this ship when a model arrives, on the retired one after a rebuild) are released once
+    // the new ones are aboard (D10 B1)
+    const replaced = [this.dockedRunner, this.stowedBalloon].filter((o): o is THREE.Object3D => !!o);
     for (const o of [this.dockedRunner, this.stowedBalloon]) o?.parent?.remove(o);
     this.dockedRunner = this.stowedBalloon = null;
     const spots = stowSpots(g.store.data.vessel, g.ship.beam);
@@ -174,6 +178,7 @@ export class Vehicles {
       this.stowedBalloon = o;
       o.visible = this.active !== 'balloon';
     }
+    for (const o of replaced) releaseDetached(o, g.scene);
   }
 
   /** The GITCRAFT model, or a code-built stand-in if the file failed to load. */
@@ -305,7 +310,10 @@ export class Vehicles {
 
   private dock() {
     const g = this.g;
-    if (this.runnerObj) g.scene.remove(this.runnerObj);
+    if (this.runnerObj) {
+      g.scene.remove(this.runnerObj);
+      releaseDetached(this.runnerObj, g.scene); // built for this ride (D10 B1)
+    }
     this.runnerObj = null;
     this.active = null;
     this.homing = false;
@@ -372,7 +380,10 @@ export class Vehicles {
     const g = this.g;
     if (this.active !== 'balloon') return;
     if (this.lifting) this.deliverLift();
-    if (this.balloonObj) g.scene.remove(this.balloonObj);
+    if (this.balloonObj) {
+      g.scene.remove(this.balloonObj);
+      releaseDetached(this.balloonObj, g.scene); // built for this flight (D10 B1)
+    }
     this.balloonObj = null;
     this.active = null;
     this.burning = false;

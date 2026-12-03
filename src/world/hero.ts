@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { weather } from './materials';
 import { OUTLINE } from './style';
+import { isShared, markShared } from './lifecycle';
 
 /** Rim colour, driven by the atmosphere each frame (strongest when the sun is low). */
 export const heroRim = { value: new THREE.Color(0, 0, 0) };
@@ -59,6 +60,8 @@ function heroMaterial(src: THREE.Material): THREE.Material {
       );
   };
   c.customProgramCacheKey = () => `hero-${src.userData.weather ? 1 : 0}`;
+  // a hero copy of a cached material is reused by every later build: it is as shared as its source
+  if (isShared(src)) markShared(c);
   heroCache.set(src, c);
   return c;
 }
@@ -82,6 +85,7 @@ function outlineMaterial(width: number) {
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( uInk, opacity );');
   };
   m.customProgramCacheKey = () => 'hero-outline';
+  markShared(m);
   outlineMats.set(key, m);
   return m;
 }
@@ -123,6 +127,8 @@ function withSmoothNormals(g: THREE.BufferGeometry): THREE.BufferGeometry {
   for (const gr of g.groups) s.addGroup(gr.start, gr.count, gr.materialIndex);
   s.boundingSphere = g.boundingSphere;
   s.boundingBox = g.boundingBox;
+  // the shell reuses the source's vertex buffers; when the source is cached, so is the shell
+  if (isShared(g)) markShared(s);
   smoothCache.set(g, s);
   return s;
 }
@@ -213,6 +219,7 @@ function worldInkMaterial() {
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( mix(uInk * 1.15, fogColor * 0.62, vInkFar * 0.7), opacity );');
   };
   m.customProgramCacheKey = () => 'world-ink';
+  markShared(m);
   worldInkMat = m;
   return m;
 }

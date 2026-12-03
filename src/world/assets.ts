@@ -11,6 +11,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { merge, vcMat, toonGradient, weather, paint } from './materials';
 import { CHARACTER_FORM, FORM_SHADE, FORM_SHADED_CHARACTERS, WORLD_PALETTE, PLASTIC_ACCENTS, isFormShaded, type FormShadeParams } from './style';
 import { pagePreviewCast } from '../state/preview';
+import { markShared, markTreeShared } from './lifecycle';
 
 export const MODEL_FILES = [
   'tb_tower_glass',
@@ -119,7 +120,7 @@ export const loadReport: { file: string; ok: boolean; ms: number; bytes?: number
 
 let glowMaterial: THREE.MeshBasicMaterial | null = null;
 export function glowMat() {
-  if (!glowMaterial) glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: true });
+  if (!glowMaterial) markShared((glowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: true })));
   return glowMaterial;
 }
 
@@ -131,6 +132,7 @@ async function loadOne(loader: GLTFLoader, name: string) {
   const t0 = performance.now();
   try {
     const g = await loader.loadAsync(url(name));
+    markTreeShared(g.scene); // the source scene: clones share its geometry, and it is never released
     gltfs.set(name, g);
     loadReport.push({ file: name, ok: true, ms: Math.round(performance.now() - t0) });
   } catch (e) {
@@ -251,6 +253,7 @@ export function part(file: string, name: string, inFile = false) {
   });
   const out = { geo: solid.length ? merge(solid) : new THREE.BufferGeometry(), glow: glow.length ? merge(glow) : null };
   if (solid.length && isFormShaded(file, name)) formShade(out.geo);
+  markShared(out.geo, out.glow);
   partCache.set(key, out);
   return out;
 }
@@ -428,6 +431,7 @@ export function tintModel(root: THREE.Object3D, colors: Record<string, Tint>) {
       }
       g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
       geo = g;
+      markShared(geo);
       tintCache.set(key, geo);
     }
     m.geometry = geo;
@@ -469,6 +473,7 @@ export function cullModel(root: THREE.Object3D, material: string, tag: string, c
         g.setAttribute(name, new THREE.BufferAttribute(out, attr.itemSize));
       }
       geo = g;
+      markShared(geo);
       tintCache.set(key, geo);
     }
     m.geometry = geo;
@@ -549,6 +554,7 @@ export function offsetModel(root: THREE.Object3D, material: string, delta: THREE
       }
       geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
       geo.computeBoundingSphere();
+      markShared(geo);
       tintCache.set(key, geo);
     }
     m.geometry = geo;
@@ -655,6 +661,7 @@ export function characterModel(file: string): Character | null {
     let tm = acc ? juryMats.get(src) : skinMats.get(src);
     if (!tm) {
       tm = weather(new THREE.MeshToonMaterial({ vertexColors: !!m.geometry.attributes.color, color: m.geometry.attributes.color ? 0xffffff : src.color, gradientMap: toonGradient() }), 0.45, false, acc);
+      markShared(tm);
       (acc ? juryMats : skinMats).set(src, tm);
     }
     m.material = tm;
