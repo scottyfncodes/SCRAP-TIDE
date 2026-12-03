@@ -41,6 +41,7 @@ async function boot() {
     // the device performance baseline (src/game/perfRun.ts): starts on its own once play has begun and the cast is in
     // &diag=1: the D10 diagnostic tour (src/game/perfDiag.ts, docs/perf/D10.md) instead of the baseline tour
     // &diag=2: the D10 focused diagnostic (src/game/perfFocus.ts); its &phase=hot re-check starts on its own
+    // &diag=3: the D10 B3 device A/B test of the render optimizations (src/game/perfAB.ts)
     const qs = new URLSearchParams(location.search);
     const diag = qs.get('diag');
     const hot = diag === '2' && qs.get('phase') === 'hot';
@@ -50,6 +51,7 @@ async function boot() {
       const ids = UPGRADES.map((u) => u.id);
       if (diag === '1') (await import('./game/perfDiag')).runDiagTour(game, ids);
       else if (diag === '2') (await import('./game/perfFocus')).runFocusTour(game, ids, hot ? 'hot' : 'main');
+      else if (diag === '3') (await import('./game/perfAB')).runABTour(game, ids);
       else runPerfTour(game, ids);
     };
     // no second tap: the title's Set Sail / Continue Voyage is pressed for you, so the re-check measures while still warm
@@ -82,6 +84,20 @@ async function boot() {
         : `Previewing the ${VESSELS[game.store.preview].name}. Nothing from this visit is saved.`;
     document.body.append(tag);
     document.body.classList.add('sandbox'); // the tag takes the STEER label's place under the wheel
+  }
+  const { renderOptPlan } = await import('./world/renderOpt');
+  if (renderOptPlan().switchable && game.store.dev !== 'perf') {
+    // `?opt=` (src/world/renderOpt.ts): say which rendering path this visit is on, so a side-by-side is never ambiguous;
+    // on a preview visit it joins the preview tag, elsewhere it sits small in the corner
+    const on = [...renderOptPlan().on];
+    const label = `OPT · ${on.length === 3 ? 'ALL' : on.length ? on.join('+').toUpperCase() : 'NONE'}`;
+    const preview = document.querySelector('.preview-tag');
+    if (preview) preview.textContent += ` · ${label}`;
+    else {
+      const tag = Object.assign(document.createElement('div'), { textContent: label });
+      tag.style.cssText = 'position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:60;font:600 9px/1 system-ui;letter-spacing:.06em;color:#eee5cf;opacity:.55;pointer-events:none';
+      document.body.append(tag);
+    }
   }
   loading.classList.add('done');
   setTimeout(() => loading.remove(), 900);

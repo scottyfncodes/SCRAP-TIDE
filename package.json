@@ -10,6 +10,7 @@
     "test": "vitest run",
     "check:visual": "node scripts/visual-check.mjs",
     "check:turn": "node scripts/turn-check.mjs",
+    "check:render-opt": "node scripts/render-opt-check.mjs dist render-opt-check",
     "sim": "node tests/sim/run-sims.mjs",
     "bot": "node tests/e2e/playtest-bot.mjs",
     "evidence:report": "node tests/sim/report.mjs",

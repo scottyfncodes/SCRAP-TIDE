@@ -425,6 +425,84 @@ void main() {
 }
 `;
 
+/**
+ * D10 B2 item 1 (src/world/renderOpt.ts, docs/perf/D10.md §17): the sea shader with the work skipped wherever its
+ * result is exactly zero, derived from the shipped `frag` above (which stays untouched as the A/B control) by exact
+ * edits, each of which must apply once. Every guard only skips a term where the shipped code multiplies it by zero,
+ * mixes it in at weight zero or takes the max of it with zero against a value already >= 0:
+ *  1 past the fog's far edge the shipped tail mixes everything to exactly the fog colour (fog = smoothstep(...) = 1).
+ *    The test sits after the chop texture reads, so every texture read keeps the shipped control flow (and the same
+ *    implicit derivatives for its mip level).
+ *  2 silt: weight 1 - smoothstep(0, 4, depth) = 0 from depth 4.     3 caustics: 1 - smoothstep(0.5, 6, depth) = 0 from 6.
+ *  4 the oil film: mixed in at oil * 0.85, so nothing without oil.  5 whitecap lace: scaled by the crest, 0 off crests.
+ *  6 the wake loop: only inside the box round every live wake point, grown by the loop's own reach (d > w * 1.3 skips a
+ *    piece), computed on the CPU each frame (wakeBox); outside it every piece is skipped and wk stays 0.
+ *  7 wake lace: scaled by wk.   8 hull-collar churn: scaled by the collar.   9 spindrift: smoothstep(2, 6, depth) = 0 to 2.
+ */
+export function leanOceanFrag(src: string): string {
+  let s = src;
+  const swap = (a: string, b: string) => {
+    if (s.split(a).length !== 2) throw new Error(`leanOceanFrag: the shipped sea shader changed (${a.trim().slice(0, 48)}…)`);
+    s = s.replace(a, b);
+  };
+  // 1
+  swap('  vec3 Nflat = normalize(vN);\n', '  vec3 Nflat = normalize(vN);\n  if (length(cameraPosition - vWorld) >= uFogFar) {\n    gl_FragColor = vec4(uFogColor, 1.0);\n    #include <colorspace_fragment>\n    return;\n  }\n');
+  // 2, 3
+  swap('  col = mix(col, vec3(0.24, 0.22, 0.15), (1.0 - smoothstep(0.0, 4.0, depth))', '  if (depth < 4.0) col = mix(col, vec3(0.24, 0.22, 0.15), (1.0 - smoothstep(0.0, 4.0, depth))');
+  swap('  float cs = caustic(p, t) * (1.0 - smoothstep(0.5, 6.0, depth));\n  col += cs * vec3(0.08, 0.16, 0.14) * (1.0 - uNight * 0.8);\n', '  if (depth < 6.0) {\n  float cs = caustic(p, t) * (1.0 - smoothstep(0.5, 6.0, depth));\n  col += cs * vec3(0.08, 0.16, 0.14) * (1.0 - uNight * 0.8);\n  }\n');
+  // 4
+  swap('  float film = ', '  if (oil > 0.0) {\n  float film = ');
+  swap('  // reflections\n', '  }\n  // reflections\n');
+  // 5
+  swap(
+    '  float lace = smoothstep(0.32, 0.78, noise(p * 2.3 + vec2(t * 0.9, t * 0.4)) * 0.7 + noise(p * 6.1 - t * 0.5) * 0.3);\n  foam = max(foam, smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35) * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));\n',
+    '  float crest = smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35);\n  if (crest > 0.0) {\n  float lace = smoothstep(0.32, 0.78, noise(p * 2.3 + vec2(t * 0.9, t * 0.4)) * 0.7 + noise(p * 6.1 - t * 0.5) * 0.3);\n  foam = max(foam, crest * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));\n  }\n'
+  );
+  // 6
+  swap('uniform vec2 uWakeShape;', 'uniform vec4 uWakeBox;   // D10: x0, z0, x1, z1 round every live wake point and its reach (Ocean.wakeBox)\nuniform vec2 uWakeShape;');
+  swap('  float wk = 0.0;\n', '  float wk = 0.0;\n  if (all(greaterThan(p, uWakeBox.xy)) && all(lessThan(p, uWakeBox.zw))) {\n');
+  swap('  // torn lace: dense where the wake is strong', '  }\n  // torn lace: dense where the wake is strong');
+  // 7
+  swap(
+    '  float lace2 = noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.55 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.45;\n  float softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);\n',
+    '  float softFoam = 0.0;\n  if (wk > 0.0) {\n  float lace2 = noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.55 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.45;\n  softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);\n  }\n'
+  );
+  // 8
+  swap(
+    '    float churn = noise(p * 3.1 + vec2(t * 1.3, -t * 0.9)) * 0.55 + noise(p * 8.5 - vec2(t * 1.7, t * 0.6)) * 0.45;\n    float c = collar * (0.55 + bow * 0.7 + uHullSize.w * 0.15);\n    softFoam = max(softFoam, c * smoothstep(0.32, 0.72, churn + c * 0.45 - 0.15));\n',
+    '    if (collar > 0.0) {\n    float churn = noise(p * 3.1 + vec2(t * 1.3, -t * 0.9)) * 0.55 + noise(p * 8.5 - vec2(t * 1.7, t * 0.6)) * 0.45;\n    float c = collar * (0.55 + bow * 0.7 + uHullSize.w * 0.15);\n    softFoam = max(softFoam, c * smoothstep(0.32, 0.72, churn + c * 0.45 - 0.15));\n    }\n'
+  );
+  // 9
+  swap(
+    '  float streaks = smoothstep(0.78, 0.96, noise(vec2(along * 0.025 - t * 0.12, across * 0.55)) * 0.8 + noise(p * 0.4) * 0.2);\n  foam = max(foam, streaks * (0.35 + uStorm * 0.6) * smoothstep(2.0, 6.0, depth));\n',
+    '  if (depth > 2.0) {\n  float streaks = smoothstep(0.78, 0.96, noise(vec2(along * 0.025 - t * 0.12, across * 0.55)) * 0.8 + noise(p * 0.4) * 0.2);\n  foam = max(foam, streaks * (0.35 + uStorm * 0.6) * smoothstep(2.0, 6.0, depth));\n  }\n'
+  );
+  return s;
+}
+export const OCEAN_FRAG = frag;
+
+/**
+ * The lean shader's wake box: every point the wake loop can reach. Each piece of the ribbon runs between two live
+ * points and reaches w * 1.3 from its centre line, with w growing with age, largest at one of its ends; so the box of
+ * the live points grown by the largest end reach (plus a centimetre for float rounding) holds every pixel the loop can
+ * touch. No live points: an empty box (the loop is skipped everywhere, as every piece would be).
+ */
+export function wakeBox(points: readonly THREE.Vector4[], hullSize: THREE.Vector4, wakeShape: THREE.Vector2, out: THREE.Vector4) {
+  const base = Math.max(0.55, (hullSize.y + hullSize.z) * 0.75);
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, reach = 0;
+  for (const a of points)
+    if (a.w > 0) {
+      x0 = Math.min(x0, a.x);
+      z0 = Math.min(z0, a.y);
+      x1 = Math.max(x1, a.x);
+      z1 = Math.max(z1, a.y);
+      reach = Math.max(reach, (base + a.z * 0.55) * wakeShape.x * 1.3);
+    }
+  if (x0 > x1) return out.set(1e9, 1e9, -1e9, -1e9);
+  const m = reach + 0.01;
+  return out.set(x0 - m, z0 - m, x1 + m, z1 + m);
+}
+
 // Waterline foam round every solid thing in the sea, drawn on the exact outline the hull collides with
 // (src/world/hazards.ts): a crisp scum line where steel meets water, lace lapping a couple of metres out from it,
 // riding the same swell as the sea. It brightens as your boat comes close, so you can read the gap you are threading.
@@ -554,6 +632,7 @@ export class Ocean {
       transparent: true,
       depthWrite: false,
     });
+    this.shippedMat = mat;
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.renderOrder = 1;
     this.mesh.frustumCulled = false;
@@ -639,6 +718,24 @@ export class Ocean {
     const w = this.wake[this.wakeHead];
     w.set(x, z, 0, strength);
     this.wakeHead = (this.wakeHead + 1) % WAKE_N;
+  }
+  /** The shipped sea material (the A/B control) and the lean one (D10 B2 item 1), made on first use. */
+  private shippedMat: THREE.ShaderMaterial;
+  private leanMat: THREE.ShaderMaterial | null = null;
+  /** Draw the sea with the lean shader (identical pixels, less work) or the shipped one (src/world/renderOpt.ts). */
+  optimize(on: boolean) {
+    if (on && !this.leanMat) {
+      const box = { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) };
+      const m = this.shippedMat;
+      // the same uniform objects as the shipped material (one update drives both), plus the wake box
+      this.leanMat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uWakeBox: box }, vertexShader: m.vertexShader, fragmentShader: leanOceanFrag(m.fragmentShader), transparent: true, depthWrite: false });
+      const u = this.uniforms;
+      // at draw time, after everything this frame has set the wake, the hull and the wake shape
+      this.mesh.onBeforeRender = (_r, _s, _c, _g, mat) => {
+        if (mat === this.leanMat) wakeBox(u.uWake.value, u.uHullSize.value, u.uWakeShape.value, box.value);
+      };
+    }
+    this.mesh.material = on ? this.leanMat! : this.shippedMat;
   }
   private stern = new THREE.Vector4();
   private sternFresh = false;
