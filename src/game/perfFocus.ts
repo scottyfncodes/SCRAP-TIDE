@@ -28,7 +28,9 @@ export const FOCUS_PLAN: Window[] = [
 /** On a fresh page, straight after the main run, while the phone is still warm. */
 export const HOT_PLAN: Window[] = [1, 2].map((k) => ({ part: 'hotReload' as const, stop: 'barge', ms: 10000, label: `hot reload barge ${k * 10 - 10}-${k * 10}s` }));
 
-const KEY = 'scraptide.d10.focus'; // sessionStorage only: carries the main run's rows across the reload, never the save
+// carries the main run's rows across the reload, never the save: sessionStorage, and the tab's window.name as a fallback
+// (it survives a same-tab navigation even where storage is blocked)
+const KEY = 'scraptide.d10.focus';
 const VESSEL_FILE = { dinghy: 'tb_patchwork_skiff', sloop: 'tb_scrap_trimaran', brig: 'tb_salt_barge', ironwake: 'tb_ironwake' } as const;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const nextFrame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -44,19 +46,38 @@ const q = (xs: number[], p: number) => {
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const store = {
   get(): unknown {
+    let v: unknown = null;
     try {
-      return JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+      v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     } catch {
-      return null;
+      /* fall through to window.name */
     }
+    if (!v && window.name.startsWith(`${KEY}:`)) {
+      try {
+        v = JSON.parse(window.name.slice(KEY.length + 1));
+      } catch {
+        /* nothing carried */
+      }
+    }
+    if (window.name.startsWith(`${KEY}:`)) window.name = '';
+    return v;
   },
   set(v: unknown) {
+    const json = JSON.stringify(v);
+    let ok = false;
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(v));
-      return true;
+      sessionStorage.setItem(KEY, json);
+      ok = true;
     } catch {
-      return false;
+      /* try window.name */
     }
+    try {
+      window.name = `${KEY}:${json}`;
+      ok = true;
+    } catch {
+      /* neither */
+    }
+    return ok;
   },
 };
 
@@ -235,7 +256,11 @@ export async function runFocusTour(g: any, allUpgrades: string[], phase: 'main' 
     onTimeMs: ON_TIME_MS,
   };
   const prev = phase === 'hot' ? (store.get() as { device: unknown; rows: unknown[] } | null) : null;
-  const out = phase === 'hot' ? { kind: 'd10-focus', main: prev ?? 'not found (sessionStorage unavailable)', hot: { device, rows } } : { kind: 'd10-focus', main: { device, rows } };
+  // the copy always says what is missing, so a result without step 2 can never pass for a complete one
+  const out =
+    phase === 'hot'
+      ? { kind: 'd10-focus', main: prev ?? 'NOT CARRIED OVER: copy the first page\u2019s results separately', hot: { device, rows } }
+      : { kind: 'd10-focus', main: { device, rows }, hot: 'NOT RUN: this copy is the main run only. Tap STEP 2, then copy from the second page (it carries both)' };
   const saved = phase === 'main' ? store.set(out.main) : false;
   const all = phase === 'hot' && prev ? [...(prev.rows as Record<string, unknown>[]), ...rows] : rows;
   say(`SCRAP TIDE D10 focused diagnostic: ${phase === 'hot' ? 'done' : 'main run done'}\n${device.viewport} · ${device.gpu} · GPU timers ${device.gpuTimerQueries}\nfps · on-time % · p95 frame ms · p95 CPU ms · window\n\n${all.map(line).join('\n')}\n`);
@@ -246,12 +271,15 @@ export async function runFocusTour(g: any, allUpgrades: string[], phase: 'main' 
     b.onclick = on;
     return b;
   };
-  const copy = btn('COPY RESULTS', '#E5C65E', () => navigator.clipboard?.writeText(JSON.stringify(out)).then(() => (copy.textContent = 'COPIED'), () => (copy.textContent = 'COPY FAILED: screenshot this instead')));
+  const label = phase === 'main' ? 'COPY MAIN RUN ONLY (step 2 not run)' : prev ? 'COPY RESULTS (both runs)' : 'COPY RESULTS (step 2 only: copy the first page too)';
+  const copy = btn(label, phase === 'main' ? '#9aa7ad' : '#E5C65E', () => navigator.clipboard?.writeText(JSON.stringify(out)).then(() => (copy.textContent = 'COPIED'), () => (copy.textContent = 'COPY FAILED: screenshot this instead')));
   panel.prepend(copy);
-  if (phase === 'main' && saved) {
+  if (phase === 'main') {
+    // always offered: if the results could not be stored for the next page, say so instead of hiding the step
     const u = new URL(location.href);
     u.searchParams.set('phase', 'hot');
-    panel.prepend(btn('STEP 2: RELOAD AND RE-CHECK (tap now, while warm)', '#7fd3dc', () => location.assign(u.toString())));
+    const text = saved ? 'STEP 2: RELOAD AND RE-CHECK (tap now, while warm)' : 'STEP 2 (copy first: this browser could not carry the results over)';
+    panel.prepend(btn(text, '#7fd3dc', () => location.assign(u.toString())));
   }
   (window as unknown as { __perf: unknown }).__perf = out;
   return out;
