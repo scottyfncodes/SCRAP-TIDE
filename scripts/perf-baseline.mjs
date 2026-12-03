@@ -43,10 +43,10 @@ await page.waitForFunction(() => window.__game?.ship, null, { timeout: 240000 })
 await page.getByText('SET SAIL').click({ timeout: 120000 }).catch(() => {});
 let r = await page.waitForFunction(() => window.__perf, null, { timeout: 1800000, polling: 1000 }).then((h) => h.jsonValue());
 // the focused diagnostic (diag=2): press STEP 2 as the phone user would (a fresh page, same tab) and collect both runs
-if (r.kind === 'd10-focus' && !r.hot) {
+if (r.kind === 'd10-focus' && typeof r.hot !== 'object') {
   await page.getByText(/STEP 2/).click({ timeout: 60000 });
   await page.waitForURL(/phase=hot/, { timeout: 60000 });
-  await page.waitForFunction(() => window.__perf?.hot, null, { timeout: 1800000, polling: 1000 });
+  await page.waitForFunction(() => typeof window.__perf?.hot === 'object', null, { timeout: 1800000, polling: 1000 });
   r = await page.evaluate(() => window.__perf); // the combined result: both runs
 }
 await page.screenshot({ path: `${outDir}/perf-panel.png` });

@@ -56,6 +56,16 @@ async function boot() {
     if (hot) [...document.querySelectorAll<HTMLElement>('button.act')].find((x) => /set sail|continue voyage/i.test(x.textContent ?? ''))?.click();
     const go = () => (ready() ? void run() : setTimeout(go, 500));
     go();
+    // if the press did not take (a different title screen), ask for it rather than wait silently
+    if (hot)
+      setTimeout(() => {
+        if (game.started) return;
+        const note = Object.assign(document.createElement('div'), { textContent: 'STEP 2: tap Set Sail or Continue Voyage to start the re-check' });
+        note.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:#7fd3dc;color:#10202a;font:600 14px system-ui;padding:10px 12px;border-radius:8px;pointer-events:none';
+        document.body.append(note);
+        const gone = () => (game.started ? note.remove() : setTimeout(gone, 300));
+        gone();
+      }, 4000);
   }
   if (game.store.sandbox) {
     // ?ship= preview or ?exp= experiment link: say so, so nobody mistakes it for their real save
