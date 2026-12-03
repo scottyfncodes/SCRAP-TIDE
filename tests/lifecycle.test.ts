@@ -1,4 +1,4 @@
-// D10 B1 (docs/perf/D10.md §12): replacing a ship frees what the old one owned alone, and nothing a cache or the live
+// D10 B1 (docs/perf/D10.md §13): replacing a ship frees what the old one owned alone, and nothing a cache or the live
 // scene still uses. These are the rules src/world/lifecycle.ts must keep; the browser check (scripts/lifecycle-check.mjs)
 // measures the plateau over repeated vessel changes in the real game.
 import { describe, expect, it } from 'vitest';

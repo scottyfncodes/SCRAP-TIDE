@@ -1,4 +1,4 @@
-// D10 B1 (docs/perf/D10.md §12): does the GPU resource count reach a plateau over repeated vessel changes? Opens the
+// D10 B1 (docs/perf/D10.md §13): does the GPU resource count reach a plateau over repeated vessel changes? Opens the
 // built game at iPhone 13 portrait, cycles the four vessels as found and fully fitted (each change is a rebuildShip(),
 // the path a purchase, an upgrade or a crew change takes) for several rounds, and records three.js's own resource counts
 // after each change. The first round loads every model; from the second on, a leak-free build holds the same count at

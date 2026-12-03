@@ -1,4 +1,4 @@
-// GPU resource lifecycle (D10 B1, docs/perf/D10.md §12). three.js frees a geometry, material or texture's GPU memory
+// GPU resource lifecycle (D10 B1, docs/perf/D10.md §13). three.js frees a geometry, material or texture's GPU memory
 // only when `dispose()` is called; until this module, nothing ever was. Every ship rebuild (a vessel change, a bought
 // upgrade, a crew change, a lazily loaded model) left the old ship's buffers, canvas textures and crew bone textures on
 // the GPU.
