@@ -1,6 +1,7 @@
 // SCRAP TIDE core: rendering loop, sailing and motoring, weather and hull, salvage, crew, raiders,
 // settlements, going ashore, digging, treasure, the first voyage and the Captain's Log.
 import { heroize, updateHeroLight, inkScale } from '../world/hero';
+import { releaseDetached } from '../world/lifecycle';
 import { gradeUniforms } from '../world/materials';
 import { OUTLINE } from '../world/style';
 import * as THREE from 'three';
@@ -182,6 +183,8 @@ export class Game implements GameAPI {
   private sideTimer = 0;
   private steerTime = 0;
   private shoreCache: { x: number; z: number } | null = null;
+  /** Replaced ships, released after the next frame is drawn (rebuildShip). */
+  private retired: THREE.Object3D[] = [];
   private shoreTimer = 0;
   private islandTimer = 0;
   private saveTimer = 0;
@@ -309,6 +312,7 @@ export class Game implements GameAPI {
       // pinch and pan keep the GPU on a phone
       if (!this.ui.mapOpen || (frame++ & 1) === 0) {
         this.renderer.render(this.scene, this.camera);
+        for (const o of this.retired.splice(0)) releaseDetached(o, this.scene);
         if (APPLE_TOUCH && now - edgeAt > 400) {
           edgeAt = now;
           this.matchPageEdges();
@@ -544,12 +548,17 @@ export class Game implements GameAPI {
   }
 
   rebuildShip() {
-    if (this.ship) this.shipRoot.remove(this.ship.group);
+    const old = this.ship;
+    if (old) this.shipRoot.remove(old.group);
     this.ship = buildShip(this.store);
     // rim light and soft form, no ink (style.ts OUTLINE: stylized, not cartoon-outlined)
     for (const c of this.ship.crew) heroize(c.root, OUTLINE.crew);
     heroize(this.ship.group, OUTLINE.hull);
     this.shipRoot.add(this.ship.group);
+    // free what the old ship owned alone (D10 B1, src/world/lifecycle.ts): its own geometry, canvas textures, materials and
+    // crew skeletons; cached and still-visible resources are kept. Not until the new ship has been drawn once: its
+    // materials then hold the shader programs the old ones shared, so a rebuild never recompiles a shader.
+    if (old) this.retired.push(old.group);
     this.ui?.setWheel(this.store.data.vessel); // the helm wheel matches the boat
     this.camDist = this.store.data.vessel === 'ironwake' ? 30 : this.store.data.vessel === 'brig' ? 27 : this.store.data.vessel === 'sloop' ? 24 : 15;
     const st = this.store.stats;
