@@ -295,7 +295,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
       distribution: Object.fromEntries(BUCKETS.map(([name, hi], i) => [name, dts.filter((x) => x <= hi && (i === 0 || x > BUCKETS[i - 1][1])).length])),
       onTimePct: r1((dts.filter((x) => x <= ON_TIME_MS).length / n) * 100),
       pacingOffPct: r1((dts.filter((x) => Math.abs(x - p50) > 4).length / n) * 100),
-      hitches: { over50ms: hitches, over100ms: dts.filter((x) => x > 100).length, perMinute: r1(hitches / (secs / 60)) },
+      hitches: { over50ms: hitches, over100ms: dts.filter((x) => x > 100).length, perMinute: r1(hitches / (secs / 60)), pctOfFrames: r1((hitches / n) * 100) },
       cpuMs: { p50: r1(q(cpus, 0.5)), p95: r1(q(cpus, 0.95)) },
       drawsAllPasses: Math.round(mean(draws)),
       trianglesAllPasses: Math.round(mean(tris)),
@@ -321,7 +321,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
     configure('shipped');
     if (w.length < 4) return null;
     const [A1, B1, B2, A2] = w;
-    const pick = (x: Win) => ({ actualAvgFps: x.actualAvgFps, medianDerivedFps: x.medianDerivedFps, p95: x.frameMs.p95, p99: x.frameMs.p99, onTimePct: x.onTimePct, hitchesPerMin: x.hitches.perMinute, cpuP50: x.cpuMs.p50 });
+    const pick = (x: Win) => ({ actualAvgFps: x.actualAvgFps, medianDerivedFps: x.medianDerivedFps, p95: x.frameMs.p95, p99: x.frameMs.p99, onTimePct: x.onTimePct, hitchesPerMin: x.hitches.perMinute, hitchPct: x.hitches.pctOfFrames, cpuP50: x.cpuMs.p50 });
     const keys = Object.keys(pick(A1)) as (keyof ReturnType<typeof pick>)[];
     const higherBetter = new Set(['actualAvgFps', 'medianDerivedFps', 'onTimePct']);
     const compare = Object.fromEntries(
@@ -485,7 +485,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
     fps: 'actualAvgFps = frames ÷ seconds in the window (what was delivered, every hitch included). medianDerivedFps = 1000 ÷ the median frame time (the typical frame; hitches do not move it). They differ when frame times are uneven.',
     abba: 'A-B-B-A cancels a linear drift across a block (A1→A2), not a nonlinear one such as a clock step part-way through. A difference smaller than the block’s own A1→A2 drift is inconclusive. Nothing here confirms or rules out thermal throttling.',
     control: 'A is the shipped rendering path: the shipped sea and sky materials, and lit materials compiled without the point-light switch (the same GLSL as shipped after preprocessing). B adds only the optimization named.',
-    hitches: `hitch = a frame over ${HITCH_MS} ms (3+ refreshes missed at 60 Hz). refreshEstimate = the 5th-percentile frame time (about 16.7 at 60 Hz, 8.3 at 120 Hz).`,
+    hitches: `hitch = a frame over ${HITCH_MS} ms (3+ refreshes missed at 60 Hz). hitches.perMinute counts slow frames per minute; hitches.pctOfFrames (hitchPct) is their share of all frames. When most frames are slow, a faster path delivers more frames and so more slow frames per minute: judge that case by hitchPct and the P95. refreshEstimate = the 5th-percentile frame time (about 16.7 at 60 Hz, 8.3 at 120 Hz).`,
     gpuTime: 'GPU timer queries are not exposed by Safari; frame times and CPU times are what can be measured here.',
   };
   const results: Record<string, unknown> = {};
@@ -495,7 +495,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
   let currentTest = '';
   const exportAll = () => ({
     kind: 'd10-b3-ab',
-    status: state === 'complete' ? 'COMPLETE: every test ran' : stopped() ? `INCOMPLETE: stopped by hand during "${current}"` : `INCOMPLETE: still running ("${current}")`,
+    status: state === 'complete' ? 'COMPLETE: every test ran' : stopped() ? `INCOMPLETE: stopped by hand during ${currentTest || "the wrap-up"}` : `INCOMPLETE: still running ("${current}")`,
     device,
     notes,
     tests: AB_PLAN.map((t) => ({
@@ -512,7 +512,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
     const l = results['abba-all-late'] as { compare: Record<string, { A: number; B: number; delta: number }> } | undefined;
     if (!e || !l) return 'NOT AVAILABLE: needs both the early and the late all-three blocks';
     return Object.fromEntries(
-      ['actualAvgFps', 'medianDerivedFps', 'p95', 'onTimePct', 'hitchesPerMin', 'cpuP50'].map((k) => [k, { shippedEarly: e.compare[k].A, shippedLate: l.compare[k].A, optimizedEarly: e.compare[k].B, optimizedLate: l.compare[k].B, gainEarly: e.compare[k].delta, gainLate: l.compare[k].delta }])
+      ['actualAvgFps', 'medianDerivedFps', 'p95', 'onTimePct', 'hitchesPerMin', 'hitchPct', 'cpuP50'].map((k) => [k, { shippedEarly: e.compare[k].A, shippedLate: l.compare[k].A, optimizedEarly: e.compare[k].B, optimizedLate: l.compare[k].B, gainEarly: e.compare[k].delta, gainLate: l.compare[k].delta }])
     );
   }
   const copyBtn = btn('COPY ALL RESULTS', '#E5C65E', () => {
@@ -552,7 +552,7 @@ export async function runABTour(g: any, allUpgrades: string[]) {
     if (t.kind === 'resources') return `${t.id}: ${String(r.plateau).split(':')[0]}`;
     if (t.kind !== 'abba') return `${t.id}: done`;
     const c = (r as { compare: Record<string, { A: number; B: number; reads: string }> }).compare;
-    return `${t.id}: avg ${c.actualAvgFps.A}→${c.actualAvgFps.B} · med ${c.medianDerivedFps.A}→${c.medianDerivedFps.B} · p95 ${c.p95.A}→${c.p95.B} ms · hitch/min ${c.hitchesPerMin.A}→${c.hitchesPerMin.B} · ${String(r.decision).split(':')[0]}`;
+    return `${t.id}: avg ${c.actualAvgFps.A}→${c.actualAvgFps.B} · med ${c.medianDerivedFps.A}→${c.medianDerivedFps.B} · p95 ${c.p95.A}→${c.p95.B} ms · hitches ${c.hitchPct.A}→${c.hitchPct.B}% of frames · ${String(r.decision).split(':')[0]}`;
   };
 
   for (const t of AB_PLAN) {
