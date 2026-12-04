@@ -61,7 +61,9 @@ jobs:
 
   render-opt:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # the pixel check renders 13 scenes and two 16-step sweeps in software: about 60 minutes on a hosted runner, so 75
+    # left almost no margin (docs/perf/D10.md §19)
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

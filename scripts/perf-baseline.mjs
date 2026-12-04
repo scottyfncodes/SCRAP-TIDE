@@ -4,6 +4,7 @@
 // same link gives the real frame times.
 //
 //   node scripts/perf-baseline.mjs <built dist folder | https://… URL> <output folder> [extra query, e.g. "cast=c1" or "diag=1&cast=c1"]
+// "diag=4" follows the production-selection test through its cold-start reloads (§20).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -48,6 +49,24 @@ if (r.kind === 'd10-focus' && typeof r.hot !== 'object') {
   await page.waitForURL(/phase=hot/, { timeout: 60000 });
   await page.waitForFunction(() => typeof window.__perf?.hot === 'object', null, { timeout: 1800000, polling: 1000 });
   r = await page.evaluate(() => window.__perf); // the combined result: both runs
+}
+// the production-selection test (diag=4, docs/perf/D10.md §20): the warm page reloads itself into the cold starts; the
+// last one carries everything
+if (r.kind === 'd10-abc' && !r.coldStarts?.rows && /^COMPLETE/.test(r.status)) {
+  await page.waitForURL(/phase=cold/, { timeout: 120000 });
+  await page.waitForFunction(() => /COMPLETE|stopped/.test(window.__perf?.status ?? '') && window.__perf?.coldStarts?.rows, null, { timeout: 1800000, polling: 1000 });
+  r = await page.evaluate(() => window.__perf);
+}
+if (r.kind === 'd10-abc') {
+  await page.screenshot({ path: `${outDir}/perf-panel.png` });
+  writeFileSync(`${outDir}/perf.json`, JSON.stringify(r, null, 2));
+  const warm = typeof r.warm === 'object' ? r.warm : r;
+  console.log(`${r.status}\n${warm.summary?.recommendation}`);
+  for (const [k, v] of Object.entries(warm.summary?.perScene ?? {})) console.log(`${k.padEnd(8)} B/A ${v.oceanVsShipped}\n         C/A ${v.allVsShipped}\n         C/B ${v.allVsOcean}`);
+  for (const x of r.coldStarts?.rows ?? []) console.log(`cold ${x.step} ${x.cond} ${x.config.padEnd(8)} init ${x.navToInitMs} ms  links ${x.totals.programsLinked}  blocked in compile ${x.totals.blockedInCompileMs} ms  linking frames ${x.totals.inFramesThatLinkedMs} ms  worst ${x.totals.worstFrameMs} ms`);
+  await browser.close();
+  server?.close();
+  process.exit(0);
 }
 await page.screenshot({ path: `${outDir}/perf-panel.png` });
 writeFileSync(`${outDir}/perf.json`, JSON.stringify(r, null, 2));

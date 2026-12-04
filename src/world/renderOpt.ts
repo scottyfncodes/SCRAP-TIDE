@@ -9,6 +9,9 @@
 //   ?opt=all  ?opt=ocean,stars  ?opt=lights ...   start with those on; switchable in-session (window.__renderOpt)
 //   ?opt=none                                    the shipped path, switchable in-session (the visual check uses it)
 //   ?dev=perf&diag=3                             the B3 device A/B test (src/game/perfAB.ts); starts on the shipped path
+//   ?dev=perf&diag=4                             the production-selection A/B/C test (perfAB.ts); starts on the shipped
+//   ?dev=perf&diag=4&phase=cold                  path; its cold-start reloads start on their `?opt=` as production would
+//                                                (none: not switchable, the shipped path exactly)
 import * as THREE from 'three';
 
 export const OPTS = ['ocean', 'lights', 'stars'] as const;
@@ -21,10 +24,11 @@ export interface OptPlan {
   on: Set<Opt>;
 }
 
-/** What a query string asks for. Unknown names are ignored; the B3 test always starts on the shipped path. */
+/** What a query string asks for. Unknown names are ignored; the warm device tests always start on the shipped path. */
 export function parseOpt(search: string): OptPlan {
   const qs = new URLSearchParams(search);
-  const b3 = qs.get('dev')?.trim().toLowerCase() === 'perf' && qs.get('diag') === '3';
+  const diag = qs.get('diag');
+  const b3 = qs.get('dev')?.trim().toLowerCase() === 'perf' && (diag === '3' || (diag === '4' && qs.get('phase') !== 'cold'));
   const raw = qs.get('opt');
   const on = new Set<Opt>();
   if (raw === null && !b3) return { switchable: false, on };
