@@ -64,7 +64,8 @@ export interface Pair {
   p95NoWorse: number;
   p95NoBetter: number;
   medianFpsPct: number;
-  rangeFpsPct: [number, number];
+  /** smallest and largest per-block change, % (null with no valid block) */
+  rangeFpsPct: [number, number] | null;
   medianP95Ms: number;
   signP: number;
   verdict: 'BETTER' | 'WORSE' | 'NO PROVEN DIFFERENCE' | 'INCOMPLETE';
@@ -96,7 +97,8 @@ export function comparePair(blocks: WinStat[][], from: Cond, to: Cond, expected 
     p95NoWorse,
     p95NoBetter,
     medianFpsPct: r1(median(fpsPct)),
-    rangeFpsPct: [r1(Math.min(...fpsPct, 0)), r1(Math.max(...fpsPct, 0))],
+    // the per-block extremes; never padded with 0, so a gain in every block shows its true smallest gain
+    rangeFpsPct: n ? [r1(Math.min(...fpsPct)), r1(Math.max(...fpsPct))] : null,
     medianP95Ms: r1(median(p95Ms)),
     signP: Math.round(signTestP(fpsUp, fpsUp + fpsDown) * 1000) / 1000,
     verdict,
