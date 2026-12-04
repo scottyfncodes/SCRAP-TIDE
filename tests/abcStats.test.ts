@@ -44,6 +44,13 @@ describe('a pair of conditions', () => {
   it('one block the other way is no proven difference, however large the rest', () => {
     expect(comparePair(run((c, b) => (c === 'B' ? (b === 2 ? 34 : 50) : 35)), 'A', 'B').verdict).toBe('NO PROVEN DIFFERENCE');
   });
+  it('reports the true per-block range: an all-positive gain does not show a minimum of 0', () => {
+    const r = comparePair(run((c, b) => (c === 'B' ? 40 + b : 35)), 'A', 'B');
+    expect(r.rangeFpsPct).toEqual([14.3, 28.6]);
+    const down = comparePair(run((c, b) => (c === 'C' ? 30 - b : 35)), 'A', 'C');
+    expect(down.rangeFpsPct).toEqual([-28.6, -14.3]);
+    expect(comparePair([], 'A', 'B').rangeFpsPct).toBeNull();
+  });
   it('is WORSE when every block is slower and no P95 is better', () => {
     expect(comparePair(run((c) => (c === 'C' ? 33 : 35)), 'B', 'C').verdict).toBe('WORSE');
   });
