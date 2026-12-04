@@ -65,6 +65,7 @@ import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, 
 import { DEV, measuring } from '../state/dev';
 import { TOLL, jawboat } from '../world/jury';
 import { guardFrame } from '../core/crashGuard';
+import { initRenderOpt, renderOptPlan, applyStartOpts, setOpt, optState, lightVariantMismatches, type Opt } from '../world/renderOpt';
 
 type Mode = 'sail' | 'foot';
 
@@ -206,6 +207,8 @@ export class Game implements GameAPI {
   private tripSaid: TripPhase = 'calm';
 
   constructor(private canvas: HTMLCanvasElement, private progress: (p: number, msg: string) => Promise<void>) {
+    // D10 render optimizations (src/world/renderOpt.ts): before anything compiles; a visit without `?opt=` is untouched
+    initRenderOpt();
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -261,6 +264,11 @@ export class Game implements GameAPI {
     for (const sx of [-1, 1]) this.drowned.addSolidCircle(TOLL.x + sx * 6 * Math.cos(TOLL.ry), TOLL.z - sx * 6 * Math.sin(TOLL.ry), 2.4);
     await this.progress(0.74, 'Brewing storms…');
     this.sky = new Sky(this.scene, this.atmo);
+    if (renderOptPlan().switchable) {
+      applyStartOpts(this);
+      // switching hooks for the B3 test and scripts/render-opt-check.mjs (`?opt=` visits only)
+      (window as unknown as { __renderOpt: unknown }).__renderOpt = { state: optState, set: (o: Opt, on: boolean) => setOpt(this, o, on), mismatches: () => lightVariantMismatches(this.scene), THREE };
+    }
     this.atmo.onThunder = (d) => setTimeout(() => audio.thunder(1 - d * 0.6), d * 1400);
     this.salvage = new Salvage(this);
     this.wrecks = new Wrecks(this);

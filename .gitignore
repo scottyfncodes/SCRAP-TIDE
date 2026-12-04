@@ -4,6 +4,7 @@ dist
 .vercel
 *.blend1
 visual-check
+render-opt-check
 e2e-out
 /gitcraft-out
 creative/ocean/gitcraft-out/*_flipbook.png

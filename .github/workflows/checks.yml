@@ -4,6 +4,8 @@ name: Checks
 # (tests/e2e/play.cjs on the built game), the wake visual check (npm run check:visual) and the turn check
 # (npm run check:turn). Screenshots from both
 # browser runs, including the noon/dusk/night shots of each vessel, are uploaded as the "screenshots" artifact.
+# In parallel, the render optimizations' pixel check (npm run check:render-opt, docs/perf/D10.md §17): its frames and
+# results are uploaded as the "render-opt-check" artifact.
 on:
   pull_request:
   push:
@@ -54,5 +56,34 @@ jobs:
           path: |
             visual-check/
             e2e-out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  render-opt:
+    runs-on: ubuntu-latest
+    # the pixel check renders 13 scenes and two 16-step sweeps in software: about 60 minutes on a hosted runner, so 75
+    # left almost no margin (docs/perf/D10.md §19)
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Playwright + Chromium (not a project dependency; CI only)
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Render optimizations change no pixels (ocean, stars; lights within compiler rounding)
+        run: npm run check:render-opt
+      - name: Upload frames and results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: render-opt-check
+          path: render-opt-check/
           if-no-files-found: ignore
           retention-days: 14

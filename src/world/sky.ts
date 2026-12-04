@@ -57,6 +57,19 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+/**
+ * D10 B2 item 3 (src/world/renderOpt.ts, docs/perf/D10.md §17): the dome without the star field's work while the
+ * shipped shader multiplies it by zero: st = ... * uNight * (1 - uStorm) is exactly 0 by day (night is clamped to 0)
+ * and at uStorm = 1, so the stars add vec3(0). The test reads two uniforms: every pixel of the draw takes the same
+ * branch. Derived from the shipped `domeFrag` (the A/B control, untouched); the edit must apply exactly once.
+ */
+export function leanDomeFrag(src: string): string {
+  const stars = '  // stars\n  vec3 q = floor(d * 260.0);\n  float st = step(0.9965, hash(q)) * smoothstep(0.05, 0.4, h) * uNight * (1.0 - uStorm);\n  c += vec3(st) * (0.6 + 0.4 * sin(uTime * 3.0 + hash(q) * 40.0));\n';
+  if (src.split(stars).length !== 2) throw new Error('leanDomeFrag: the shipped sky shader changed');
+  return src.replace(stars, `  if (uNight != 0.0 && uStorm != 1.0) {\n${stars}  }\n`);
+}
+export const DOME_FRAG = domeFrag;
+
 export class Sky {
   group = new THREE.Group();
   private dome: THREE.Mesh;
@@ -86,6 +99,7 @@ export class Sky {
       uTime: { value: 0 },
     };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(3200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.domeU, vertexShader: domeVert, fragmentShader: domeFrag }));
+    this.domeShipped = this.dome.material as THREE.ShaderMaterial;
     this.dome.renderOrder = -10;
     this.group.add(this.dome);
 
@@ -275,6 +289,15 @@ export class Sky {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     this.bolt.geometry = g;
     this.boltLife = 0.35;
+  }
+
+  private domeShipped: THREE.ShaderMaterial;
+  private domeLean: THREE.ShaderMaterial | null = null;
+  /** Draw the dome without the star field's zero work (identical pixels) or the shipped way (src/world/renderOpt.ts). */
+  optimize(on: boolean) {
+    const m = this.domeShipped;
+    if (on && !this.domeLean) this.domeLean = new THREE.ShaderMaterial({ side: m.side, depthWrite: m.depthWrite, fog: m.fog, uniforms: this.domeU, vertexShader: m.vertexShader, fragmentShader: leanDomeFrag(m.fragmentShader) });
+    this.dome.material = on ? this.domeLean! : m;
   }
 
   update(t: number, dt: number, focus: THREE.Vector3) {
