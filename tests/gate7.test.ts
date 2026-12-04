@@ -66,13 +66,17 @@ describe('non-regression against the shipped renderer', () => {
     const shipped = absolute(base);
     const ocean = absolute(base.map((r) => (r.stop === 'barge' ? row('barge', 60, 30, 9) : r)));
     const n = nonRegression(shipped, ocean);
-    expect(n.ironwakeWideOnly).toMatch(/^NO REGRESSION/);
+    expect(n.ironwakeWideOnly).toMatch(/^NO REGRESSION: .*\(8: /);
     expect(n.rows.find((x) => x.stop === 'barge')).toMatchObject({ movedBelowThreshold: false, criteriaNewlyMissed: ['cpu'] });
   });
   it('is no regression when no passing stop fails, and reports deltas', () => {
     const n = nonRegression(absolute(passing()), absolute(passing().map((r) => ({ ...r, frame: { p95: r.frame.p95 - 2 } }))));
     expect(n.everyVesselWide).toMatch(/^NO REGRESSION/);
     expect(n.rows[0].delta).toEqual({ onTimePct: 0, p95Ms: -2, cpuP95Ms: 0 });
+  });
+  it('says so when shipped passes no stop, rather than reporting a clean pass', () => {
+    const failing = () => GATE_STOPS.map((s) => row(s.id, 10, 60, 5));
+    expect(nonRegression(absolute(failing()), absolute(failing())).ironwakeWideOnly).toMatch(/^NOTHING TO TEST/);
   });
   it('cannot clear a stop that one run did not measure validly', () => {
     const ocean = absolute(passing().map((r) => (r.stop === 'storm' ? { ...r, valid: false } : r)));

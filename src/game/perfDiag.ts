@@ -112,6 +112,7 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
   const panel = document.createElement('div');
   panel.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:rgba(8,28,38,.93);color:#eee5cf;font:11px/1.35 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:8px;max-height:84vh;overflow:auto;white-space:pre';
   const text = document.createElement('div');
+  text.style.whiteSpace = 'pre-wrap'; // verdict lines wrap on a phone; the per-stop columns are short enough not to
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;white-space:normal';
   panel.append(bar, text);

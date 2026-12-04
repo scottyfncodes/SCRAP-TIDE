@@ -122,7 +122,11 @@ export function nonRegression(shipped: StopVerdict[], ocean: StopVerdict[]) {
     const moved = xs.filter((x) => x.movedBelowThreshold).map((x) => x.stop);
     if (moved.length) return `REGRESSION: ocean moves ${moved.join(', ')} below threshold`;
     if (blind.length) return `INCOMPLETE: not comparable at ${blind.join(', ')}`;
-    return 'NO REGRESSION: no stop that meets §7 on shipped misses it with ocean';
+    const tested = xs.filter((x) => x.shippedMeets).map((x) => x.stop);
+    // §7's batch rule can only catch a stop the shipped renderer passes; say how many that was, so an empty test is
+    // never read as a clean bill
+    if (!tested.length) return 'NOTHING TO TEST: shipped meets §7 at no stop, so no stop can be moved below threshold; see the per-stop deltas';
+    return `NO REGRESSION: every stop that meets §7 on shipped also meets it with ocean (${tested.length}: ${tested.join(', ')})`;
   };
   return { ironwakeWideOnly: verdict(rows.filter((x) => !x.reading)), everyVesselWide: verdict(rows), rows };
 }
