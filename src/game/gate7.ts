@@ -5,29 +5,36 @@
 //   1. ABSOLUTE COMPLIANCE: does each §7 stop meet its thresholds on this run?
 //   2. NON-REGRESSION: comparing an ocean run with a shipped run, does any stop that meets its thresholds on the shipped
 //      renderer miss them with ocean? §7: "A batch that moves any stop below threshold is not accepted until fixed."
-// The thresholds below are §7's, copied, not reinterpreted.
+//
+// The numerical thresholds are §7's, copied unchanged. Owner rulings of 4 December (§22): every vessel's widest camera
+// is a §7 stop; the heavy stops' "never two consecutive missed refreshes" is a criterion of its own.
 
 export type StopClass = 'everyday' | 'heavy';
+
+/** 60 Hz, the basis of §7's numbers */
+export const REFRESH_MS = 1000 / 60;
+/**
+ * A frame that missed two consecutive refreshes lasted three or more: longer than 2.25 refreshes (37.5 ms), the same
+ * quarter-refresh tolerance §7's on-time bound uses (20.8 ms = 1.25 refreshes).
+ */
+export const TWO_MISSED_MS = 37.5;
+
 export const GATE = {
   everyday: { onTimePctMin: 90, p95MsMax: 25 },
-  heavy: { onTimePctMin: 75, p95MsMax: 34 },
+  heavy: { onTimePctMin: 75, p95MsMax: 34, framesMissingTwoRefreshesMax: 0 },
   cpuP95MsMax: 8,
 } as const;
 
-/**
- * The §7 stops and their class. Everyday: every vessel at the harbour approach and the widest camera, both on-foot
- * places; heavy: raiders, storm. The `*_wide` stops for the skiff, Trimaran and barge are measured too, because §7's
- * "the widest camera" can be read as every vessel's; their class and whether they count is the owner's reading.
- */
-export const GATE_STOPS: { id: string; cls: StopClass; reading?: 'every-vessel-wide' }[] = [
+/** The §7 stops. Everyday: every vessel at the harbour approach and at its widest camera, both on-foot places. */
+export const GATE_STOPS: { id: string; cls: StopClass }[] = [
   { id: 'skiff', cls: 'everyday' },
   { id: 'trimaran', cls: 'everyday' },
   { id: 'barge', cls: 'everyday' },
   { id: 'ironwake', cls: 'everyday' },
+  { id: 'skiff_wide', cls: 'everyday' },
+  { id: 'trimaran_wide', cls: 'everyday' },
+  { id: 'barge_wide', cls: 'everyday' },
   { id: 'ironwake_wide', cls: 'everyday' },
-  { id: 'skiff_wide', cls: 'everyday', reading: 'every-vessel-wide' },
-  { id: 'trimaran_wide', cls: 'everyday', reading: 'every-vessel-wide' },
-  { id: 'barge_wide', cls: 'everyday', reading: 'every-vessel-wide' },
   { id: 'driftholm_foot', cls: 'everyday' },
   { id: 'turtle_foot', cls: 'everyday' },
   { id: 'raiders', cls: 'heavy' },
@@ -41,92 +48,113 @@ export interface DiagRow {
   frames: number;
   valid?: boolean;
   buckets: { onTime: number };
+  /** frames longer than TWO_MISSED_MS */
+  framesMissingTwoRefreshes: number;
   frame: { p95: number };
   cpu: { p95: number };
 }
 
+type Criterion = 'onTime' | 'p95' | 'cpu' | 'twoMissed';
 export interface StopVerdict {
   stop: string;
   cls: StopClass;
-  reading?: string;
   measured: boolean;
   valid: boolean;
-  /** exact, from the frame counts (not the rounded display figure) */
+  /** exact, from the frame counts (not a rounded display figure) */
   onTimePct: number | null;
   p95Ms: number | null;
   cpuP95Ms: number | null;
+  framesMissingTwoRefreshes: number | null;
+  /** per criterion: met, missed, or null (no valid measurement; twoMissed is null at everyday stops, not a criterion) */
   onTime: boolean | null;
   p95: boolean | null;
   cpu: boolean | null;
-  /** all three criteria met */
+  twoMissed: boolean | null;
+  /** every criterion of its class met */
   meets: boolean | null;
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /**
- * Absolute compliance, stop by stop. Each stop is judged on its first unablated row, the one measured before any
- * ablation touched that scene (the barge's is the start-of-run control). A row taken while the page was hidden is
- * invalid and gives no verdict.
+ * Absolute compliance, stop by stop, each judged on its first unablated window (the barge's is the start-of-run
+ * control). A window taken while the page was hidden is invalid and gives no verdict.
  */
 export function absolute(rows: DiagRow[]): StopVerdict[] {
-  return GATE_STOPS.map(({ id, cls, reading }) => {
+  return GATE_STOPS.map(({ id, cls }) => {
     const r = rows.find((x) => x.stop === id && x.ablation === 'base');
-    const t = GATE[cls];
-    if (!r || !r.frames) return { stop: id, cls, reading, measured: false, valid: false, onTimePct: null, p95Ms: null, cpuP95Ms: null, onTime: null, p95: null, cpu: null, meets: null };
+    if (!r || !r.frames) return { stop: id, cls, measured: false, valid: false, onTimePct: null, p95Ms: null, cpuP95Ms: null, framesMissingTwoRefreshes: null, onTime: null, p95: null, cpu: null, twoMissed: null, meets: null };
     const valid = r.valid !== false;
+    const t = GATE[cls];
     const onTimePct = r2((r.buckets.onTime / r.frames) * 100);
-    const onTime = valid ? onTimePct >= t.onTimePctMin : null;
-    const p95 = valid ? r.frame.p95 <= t.p95MsMax : null;
-    const cpu = valid ? r.cpu.p95 <= GATE.cpuP95MsMax : null;
-    return { stop: id, cls, reading, measured: true, valid, onTimePct, p95Ms: r.frame.p95, cpuP95Ms: r.cpu.p95, onTime, p95, cpu, meets: valid ? !!(onTime && p95 && cpu) : null };
+    const v = (ok: boolean) => (valid ? ok : null);
+    const onTime = v(onTimePct >= t.onTimePctMin);
+    const p95 = v(r.frame.p95 <= t.p95MsMax);
+    const cpu = v(r.cpu.p95 <= GATE.cpuP95MsMax);
+    const twoMissed = cls === 'heavy' ? v(r.framesMissingTwoRefreshes <= GATE.heavy.framesMissingTwoRefreshesMax) : null;
+    const meets = valid ? !!(onTime && p95 && cpu && (cls !== 'heavy' || twoMissed)) : null;
+    return { stop: id, cls, measured: true, valid, onTimePct, p95Ms: r.frame.p95, cpuP95Ms: r.cpu.p95, framesMissingTwoRefreshes: r.framesMissingTwoRefreshes, onTime, p95, cpu, twoMissed, meets };
   });
 }
 
-/** One line for the whole run: which stops meet §7 and which do not, per reading of "the widest camera". */
+/** One line for the whole run. */
 export function absoluteSummary(v: StopVerdict[]) {
-  const core = v.filter((x) => !x.reading);
-  const line = (xs: StopVerdict[]) => {
-    const missing = xs.filter((x) => !x.measured || !x.valid).map((x) => x.stop);
-    const fail = xs.filter((x) => x.meets === false).map((x) => x.stop);
-    if (missing.length) return `INCOMPLETE: no valid measurement for ${missing.join(', ')}`;
-    return fail.length ? `DOES NOT MEET §7 at: ${fail.join(', ')}` : 'MEETS §7 at every stop';
-  };
-  return { ironwakeWideOnly: line(core), everyVesselWide: line(v) };
+  const missing = v.filter((x) => !x.measured || !x.valid).map((x) => x.stop);
+  const fail = v.filter((x) => x.meets === false).map((x) => x.stop);
+  if (missing.length) return `INCOMPLETE: no valid measurement for ${missing.join(', ')}${fail.length ? `; does not meet §7 at ${fail.join(', ')}` : ''}`;
+  return fail.length ? `DOES NOT MEET §7 at ${fail.length} of ${v.length} stops: ${fail.join(', ')}` : `MEETS §7 at all ${v.length} stops`;
 }
+
+// per metric, which direction is better
+const METRICS = {
+  onTimePct: 'higher',
+  p95Ms: 'lower',
+  cpuP95Ms: 'lower',
+  framesMissingTwoRefreshes: 'lower',
+} as const;
+type Metric = keyof typeof METRICS;
 
 /**
  * Non-regression of the ocean run against the shipped run, in §7's words: a stop that meets its thresholds on shipped
- * and misses them with ocean has been moved below threshold. Criterion-level changes (a stop already below threshold
- * that newly misses another criterion) are listed separately as information; they are not §7's test.
+ * and misses them with ocean has been moved below threshold. The rule can only catch a stop shipped passes: if shipped
+ * passes none, the result is INCONCLUSIVE, never a pass. Per-stop, per-metric deltas (ocean − shipped) are always
+ * reported, each marked improved, deteriorated or unchanged, so improvement and deterioration can be judged on their own.
  */
 export function nonRegression(shipped: StopVerdict[], ocean: StopVerdict[]) {
   const rows = shipped.map((s) => {
     const o = ocean.find((x) => x.stop === s.stop)!;
     const comparable = s.valid && o.valid;
-    const movedBelow = comparable && s.meets === true && o.meets === false;
-    const newlyMissed = comparable ? (['onTime', 'p95', 'cpu'] as const).filter((k) => s[k] === true && o[k] === false) : [];
-    return {
-      stop: s.stop,
-      reading: s.reading,
-      comparable,
-      shippedMeets: s.meets,
-      oceanMeets: o.meets,
-      movedBelowThreshold: comparable ? movedBelow : null,
-      criteriaNewlyMissed: newlyMissed,
-      delta: comparable ? { onTimePct: r2(o.onTimePct! - s.onTimePct!), p95Ms: r2(o.p95Ms! - s.p95Ms!), cpuP95Ms: r2(o.cpuP95Ms! - s.cpuP95Ms!) } : null,
-    };
+    const criteriaNewlyMissed = comparable ? (['onTime', 'p95', 'cpu', 'twoMissed'] as Criterion[]).filter((k) => s[k] === true && o[k] === false) : [];
+    const deltas = comparable
+      ? Object.fromEntries(
+          (Object.keys(METRICS) as Metric[]).map((m) => {
+            const d = r2((o[m] as number) - (s[m] as number));
+            const better = METRICS[m] === 'higher' ? d > 0 : d < 0;
+            return [m, { shipped: s[m], ocean: o[m], delta: d, reads: d === 0 ? 'unchanged' : better ? 'improved' : 'deteriorated' }];
+          })
+        )
+      : null;
+    return { stop: s.stop, cls: s.cls, comparable, shippedMeets: s.meets, oceanMeets: o.meets, movedBelowThreshold: comparable ? s.meets === true && o.meets === false : null, criteriaNewlyMissed, deltas };
   });
-  const verdict = (xs: typeof rows) => {
-    const blind = xs.filter((x) => !x.comparable).map((x) => x.stop);
-    const moved = xs.filter((x) => x.movedBelowThreshold).map((x) => x.stop);
-    if (moved.length) return `REGRESSION: ocean moves ${moved.join(', ')} below threshold`;
-    if (blind.length) return `INCOMPLETE: not comparable at ${blind.join(', ')}`;
-    const tested = xs.filter((x) => x.shippedMeets).map((x) => x.stop);
-    // §7's batch rule can only catch a stop the shipped renderer passes; say how many that was, so an empty test is
-    // never read as a clean bill
-    if (!tested.length) return 'NOTHING TO TEST: shipped meets §7 at no stop, so no stop can be moved below threshold; see the per-stop deltas';
-    return `NO REGRESSION: every stop that meets §7 on shipped also meets it with ocean (${tested.length}: ${tested.join(', ')})`;
-  };
-  return { ironwakeWideOnly: verdict(rows.filter((x) => !x.reading)), everyVesselWide: verdict(rows), rows };
+  const blind = rows.filter((x) => !x.comparable).map((x) => x.stop);
+  const moved = rows.filter((x) => x.movedBelowThreshold).map((x) => x.stop);
+  const tested = rows.filter((x) => x.comparable && x.shippedMeets).map((x) => x.stop);
+  const verdict = moved.length
+    ? `REGRESSION: ocean moves ${moved.join(', ')} below threshold`
+    : blind.length
+      ? `INCOMPLETE: not comparable at ${blind.join(', ')}`
+      : !tested.length
+        ? 'INCONCLUSIVE (NOTHING TO TEST): shipped meets §7 at no stop, so §7’s rule cannot be applied; judge from the per-metric deltas'
+        : tested.length < rows.length
+          ? `NO REGRESSION at the ${tested.length} stops shipped passes (${tested.join(', ')}); the other ${rows.length - tested.length} are below threshold on both and are judged from the deltas`
+          : 'NO REGRESSION: every stop meets §7 on shipped and with ocean';
+  // per metric across stops: how many improved, deteriorated, unchanged
+  const byMetric = Object.fromEntries(
+    (Object.keys(METRICS) as Metric[]).map((m) => {
+      const c = { improved: [] as string[], deteriorated: [] as string[], unchanged: [] as string[] };
+      for (const r of rows) if (r.deltas) c[r.deltas[m].reads as keyof typeof c].push(r.stop);
+      return [m, { better: METRICS[m], improved: c.improved.length, deteriorated: c.deteriorated.length, unchanged: c.unchanged.length, deterioratedAt: c.deteriorated }];
+    })
+  );
+  return { verdict, byMetric, rows };
 }

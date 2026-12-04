@@ -7,11 +7,11 @@
 import { hasModel, loadReport } from '../world/assets';
 import { PERF_TOUR, type Stop } from './perfRun';
 import { renderOptPlan, optState } from '../world/renderOpt';
-import { absolute, absoluteSummary, nonRegression, GATE, type StopVerdict } from './gate7';
+import { absolute, absoluteSummary, nonRegression, GATE, TWO_MISSED_MS, type StopVerdict } from './gate7';
 
-// §7 lists "every vessel at the harbour approach and the widest camera". The tour has always measured the widest
-// camera on the Ironwake alone; these measure it on the other three vessels too, so either reading of §7 is answered by
-// one run (docs/perf/D10.md §22). Same place and camera as ironwake_wide.
+// §7: "every vessel at the harbour approach and the widest camera". The tour measured the widest camera on the Ironwake
+// alone; every vessel's widest camera is a §7 stop (owner ruling, docs/perf/D10.md §22). Same place and camera as
+// ironwake_wide.
 const WIDE_STOPS: Stop[] = (['skiff', 'trimaran', 'barge'] as const).map((id) => {
   const s = PERF_TOUR.find((x) => x.id === id)!;
   return { ...s, id: `${id}_wide`, label: `${s.label.split(',')[0]}, widest camera`, sea: { ...s.sea!, zoom: 1.8 } };
@@ -332,6 +332,9 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
     }
     restore();
     const n = Math.max(1, dts.length);
+    // late frames back to back (each over the on-time bound): kept beside the §7 count in case it is ever read that way
+    let lateRuns = 0;
+    for (let k = 1; k < dts.length; k++) if (dts[k] > ON_TIME_MS && dts[k - 1] > ON_TIME_MS) lateRuns++;
     const onTime = dts.filter((x) => x <= ON_TIME_MS).length / n;
     rows.push({
       step: step.label,
@@ -343,6 +346,10 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
       ...(pageHidden ? { invalid: 'INVALID: the page was hidden (screen locked or app switched) during this window' } : {}),
       onTimePct: r1(onTime * 100),
       frame: { p50: r1(q(dts, 0.5)), p95: r1(q(dts, 0.95)), p99: r1(q(dts, 0.99)), max: r1(Math.max(...dts)) },
+      framesMissingTwoRefreshes: dts.filter((x) => x > TWO_MISSED_MS).length,
+      consecutiveLateFramePairs: lateRuns,
+      // every frame of an unablated window, so any §7 quantity can be recomputed from the export without another run
+      ...(step.ablation === 'base' ? { seq: { frameMs: dts.map(r1), cpuMs: cpus.map(r1) } } : {}),
       buckets: { onTime: dts.filter((x) => x <= ON_TIME_MS).length, missed1: dts.filter((x) => x > ON_TIME_MS && x <= 37.5).length, missed2: dts.filter((x) => x > 37.5 && x <= 54).length, worse: dts.filter((x) => x > 54).length },
       cpu: { p50: r1(q(cpus, 0.5)), p95: r1(q(cpus, 0.95)), p99: r1(q(cpus, 0.99)) },
       draws: Math.round(calls / n),
@@ -380,15 +387,15 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
   const pair =
     all.shipped && all.ocean
       ? nonRegression(absolute(all.shipped.rows as never), absolute(all.ocean.rows as never))
-      : `NOT AVAILABLE YET: needs both the shipped and the ocean run in this tab (have: ${Object.keys(all).join(', ')})`;
+      : `NOT AVAILABLE YET: needs both the shipped and the ocean run in this tab (have: ${Object.keys(all).join(', ')}). Open the other link in this same tab.`;
   const combined = { ...out, bothRuns: all.shipped && all.ocean ? { shipped: { ...all.shipped, gate7: gateOf(all.shipped.rows) }, ocean: { ...all.ocean, gate7: gateOf(all.ocean.rows) } } : null, nonRegression: pair };
   exportNow = () => combined;
-  const verdicts = (v: StopVerdict[]) => v.map((x) => `${x.meets === null ? ' -- ' : x.meets ? 'MEET' : 'MISS'} ${String(x.onTimePct ?? '-').padStart(5)}% p95 ${String(x.p95Ms ?? '-').padStart(5)} cpu95 ${String(x.cpuP95Ms ?? '-').padStart(4)}  ${x.stop}${x.reading ? ' *' : ''}`).join('\n');
-  const s7 = out.gate7.summary;
+  const verdicts = (v: StopVerdict[]) => v.map((x) => `${x.meets === null ? ' -- ' : x.meets ? 'MEET' : 'MISS'} ${String(x.onTimePct ?? '-').padStart(5)}% p95 ${String(x.p95Ms ?? '-').padStart(5)} cpu95 ${String(x.cpuP95Ms ?? '-').padStart(4)}${x.cls === 'heavy' ? ` 2miss ${x.framesMissingTwoRefreshes ?? '-'}` : ''}  ${x.stop}`).join('\n');
+  const metrics = typeof pair === 'string' ? '' : Object.entries(pair.byMetric).map(([m, c]) => `  ${m} (${c.better} is better): ${c.improved} improved, ${c.deteriorated} deteriorated${c.deteriorated ? ` (${c.deterioratedAt.join(', ')})` : ''}, ${c.unchanged} unchanged`).join('\n');
   say(
     `SCRAP TIDE D10 §7 run · renderer: ${renderer.toUpperCase()} · done\n${device.viewport} · ${device.gpu}\nTap COPY RESULTS and paste them into the chat.\n\n` +
-      `ABSOLUTE §7 (this run)\n  Ironwake widest camera only: ${s7.ironwakeWideOnly}\n  every vessel's widest camera: ${s7.everyVesselWide}\n${verdicts(out.gate7.stops)}\n  (* only counts if §7's "widest camera" means every vessel's)\n\n` +
-      `NON-REGRESSION vs the other run\n  ${typeof pair === 'string' ? pair : `Ironwake widest camera only: ${pair.ironwakeWideOnly}\n  every vessel's widest camera: ${pair.everyVesselWide}`}\n\nAll steps: fps · on-time % · p95 frame ms · p95 CPU ms\n${rows.map(line).join('\n')}\n`
+      `ABSOLUTE §7 (this run)\n  ${out.gate7.summary}\n${verdicts(out.gate7.stops)}\n  (2miss: frames over ${TWO_MISSED_MS} ms, heavy stops must have 0)\n\n` +
+      `NON-REGRESSION vs the other run (ocean − shipped)\n  ${typeof pair === 'string' ? pair : `${pair.verdict}\n${metrics}`}\n\nAll steps: fps · on-time % · p95 frame ms · p95 CPU ms\n${rows.map(line).join('\n')}\n`
   );
   (window as unknown as { __perf: unknown }).__perf = combined;
   return combined;
