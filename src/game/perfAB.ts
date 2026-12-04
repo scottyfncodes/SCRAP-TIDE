@@ -283,7 +283,10 @@ export async function runABTour(g: any, allUpgrades: string[], mode: TourMode = 
     while (performance.now() < until) await nextFrame();
   };
   const configure = (c: Config) => {
-    for (const o of ['ocean', 'lights', 'stars'] as Opt[]) if (optState[o] !== CONFIG_OPTS[c].includes(o)) setOpt(g, o, CONFIG_OPTS[c].includes(o));
+    for (const o of ['ocean', 'stars'] as Opt[]) if (optState[o] !== CONFIG_OPTS[c].includes(o)) setOpt(g, o, CONFIG_OPTS[c].includes(o));
+    // lights always: a vessel's materials that were out of the scene at the last switch (a rebuilt ship, kept for reuse)
+    // come back on the variant they left on; this brings them in line, and touches nothing already right
+    setOpt(g, 'lights', CONFIG_OPTS[c].includes('lights'));
   };
   const configOf = (): string => {
     const on = (['ocean', 'lights', 'stars'] as Opt[]).filter((o) => optState[o]);
@@ -594,7 +597,7 @@ export async function runABTour(g: any, allUpgrades: string[], mode: TourMode = 
       : {
           abc: `A = shipped, B = ocean alone, C = all three. Per scene, six blocks of three adjacent ${ABC_PLAN[1].ms! / 1000} s windows in the six orders of A, B and C (each first, second and third twice; each directly after each other twice). Every comparison is paired inside a block, so slow drift cancels within it. A window that linked a shader program or ran a lit material on the wrong lights variant is invalid: every comparison is warmed.`,
           abcRule: `BETTER = delivered fps higher in all 6 blocks and P95 no worse in any (two-sided sign test p = 0.031); WORSE mirrors it; anything else is NO PROVEN DIFFERENCE. Stars and lights are worth keeping only if C beats B by that rule with a median gain of at least ${MEANINGFUL_PCT}% delivered fps. Midnight is the control: stars and lights skip almost nothing there, so C against B should show no difference.`,
-          cold: 'Cold starts: a fresh page per load, starting on the configuration as production would ship it (A loads with no ?opt= at all). One priming load (not scored) fills the HTTP cache, then A B C C B A. blockedInCompileMs = time the page was blocked inside compileShader, linkProgram and getProgramParameter; inFramesThatLinkedMs = the length of every frame that linked a program. If the browser keeps compiled shaders across reloads, a configuration’s second load is cheaper than its first: firstVsRepeat shows it. The priming load runs A, so any such cache favours A: B and C’s costs are, if anything, overstated.',
+          cold: 'Cold starts: a fresh page per load, starting on the configuration as production would ship it (A loads with no ?opt= at all). One priming load (not scored) fills the HTTP cache, then A B C C B A. blockedInCompileMs = time the page was blocked inside compileShader, linkProgram and getProgramParameter; inFramesThatLinkedMs = the length of every frame that linked a program. If the browser keeps compiled shaders across reloads, a configuration’s second load is cheaper than its first: firstVsRepeat shows it. The priming load runs A, so any such cache favours A: B and C’s costs are, if anything, overstated. framesOver50ms is a count in fixed-length windows: a faster path that is still slow delivers more frames and so more slow ones; judge compile cost by blockedInCompileMs, inFramesThatLinkedMs and programsLinked.',
         }),
   };
   const results: Record<string, unknown> = {};
@@ -780,10 +783,11 @@ export async function runABTour(g: any, allUpgrades: string[], mode: TourMode = 
       programs: g.renderer.info.programs?.length ?? null,
     };
     const last = step >= COLD_STEPS.length - 1;
-    const done = { kind: 'd10-abc', status: last && !stopped() ? 'COMPLETE: the warm part and every cold start ran' : `INCOMPLETE: stopped at cold start ${step}`, warm: carried.warm, coldStarts: { notes: notes.cold, rows: all(), summary: coldSummary(all()) } };
+    const result = (status: string) => ({ kind: 'd10-abc', status, warm: carried.warm, coldStarts: { notes: notes.cold, rows: all(), summary: coldSummary(all()) } });
+    let done = result(`IN PROGRESS: cold start ${step} of ${COLD_STEPS.length - 1} done; the next load follows`);
     exportNow = () => done;
-    (window as unknown as { __perf: unknown }).__perf = done;
-    if (!last && !stopped() && keep.set({ warm: carried.warm, cold: all() })) {
+    const carriedOn = !last && !stopped() && keep.set({ warm: carried.warm, cold: all() });
+    if (carriedOn) {
       say(`${heading}\nCold start ${step}/${COLD_STEPS.length - 1} done. Next load in 2 s…`);
       await wait(2000);
       if (!stopped()) {
@@ -791,6 +795,8 @@ export async function runABTour(g: any, allUpgrades: string[], mode: TourMode = 
         return done;
       }
     }
+    done = result(last && !stopped() ? 'COMPLETE: the warm part and every cold start ran' : stopped() ? `INCOMPLETE: stopped by hand at cold start ${step}` : `INCOMPLETE: the results could not be carried past cold start ${step}`);
+    (window as unknown as { __perf: unknown }).__perf = done;
     keep.set({ warm: carried.warm, cold: all() });
     stopBtn.remove();
     const s = done.coldStarts.summary;

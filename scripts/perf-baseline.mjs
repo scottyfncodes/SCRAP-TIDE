@@ -54,7 +54,8 @@ if (r.kind === 'd10-focus' && typeof r.hot !== 'object') {
 // last one carries everything
 if (r.kind === 'd10-abc' && !r.coldStarts?.rows && /^COMPLETE/.test(r.status)) {
   await page.waitForURL(/phase=cold/, { timeout: 120000 });
-  await page.waitForFunction(() => /COMPLETE|stopped/.test(window.__perf?.status ?? '') && window.__perf?.coldStarts?.rows, null, { timeout: 1800000, polling: 1000 });
+  // only the last page (or one that ended the chain) sets __perf; the warm page's own is gone with the reload
+  await page.waitForFunction(() => window.__perf?.coldStarts?.rows, null, { timeout: 1800000, polling: 1000 });
   r = await page.evaluate(() => window.__perf);
 }
 if (r.kind === 'd10-abc') {
