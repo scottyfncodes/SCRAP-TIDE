@@ -6,7 +6,7 @@ import { hasModel } from '../world/assets';
 
 const VESSEL_FILE = { dinghy: 'tb_patchwork_skiff', sloop: 'tb_scrap_trimaran', brig: 'tb_salt_barge', ironwake: 'tb_ironwake' } as const;
 
-interface Stop {
+export interface Stop {
   id: string;
   label: string;
   vessel: 'dinghy' | 'sloop' | 'brig' | 'ironwake';

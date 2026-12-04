@@ -5,7 +5,18 @@
 // between them, to attribute what the CPU time does not explain (inferred GPU cost). Development only: loaded on that
 // link alone, a sandbox visit, nothing saved.
 import { hasModel, loadReport } from '../world/assets';
-import { PERF_TOUR } from './perfRun';
+import { PERF_TOUR, type Stop } from './perfRun';
+import { renderOptPlan, optState } from '../world/renderOpt';
+import { absolute, absoluteSummary, nonRegression, GATE, type StopVerdict } from './gate7';
+
+// §7 lists "every vessel at the harbour approach and the widest camera". The tour has always measured the widest
+// camera on the Ironwake alone; these measure it on the other three vessels too, so either reading of §7 is answered by
+// one run (docs/perf/D10.md §22). Same place and camera as ironwake_wide.
+const WIDE_STOPS: Stop[] = (['skiff', 'trimaran', 'barge'] as const).map((id) => {
+  const s = PERF_TOUR.find((x) => x.id === id)!;
+  return { ...s, id: `${id}_wide`, label: `${s.label.split(',')[0]}, widest camera`, sea: { ...s.sea!, zoom: 1.8 } };
+});
+const STOPS = [...PERF_TOUR, ...WIDE_STOPS];
 
 type Ablation =
   | 'base'
@@ -37,6 +48,9 @@ export const DIAG_PLAN: Step[] = [
   { stop: 'trimaran', ablation: 'base', label: 'trimaran' },
   ...(['base', 'sails_hidden', 'sails_unblended', 'shadow_pass_off', 'crew_hidden', 'base'] as Ablation[]).map((a, i) => ({ stop: 'ironwake', ablation: a, label: `ironwake ${i === 5 ? 'base again' : a}` })),
   { stop: 'ironwake_wide', ablation: 'base', label: 'ironwake wide' },
+  { stop: 'skiff_wide', ablation: 'base', label: 'skiff wide' },
+  { stop: 'trimaran_wide', ablation: 'base', label: 'trimaran wide' },
+  { stop: 'barge_wide', ablation: 'base', label: 'barge wide' },
   { stop: 'driftholm_foot', ablation: 'base', label: 'driftholm on foot', ms: 8000 },
   { stop: 'turtle_foot', ablation: 'base', label: 'turtle atoll on foot', ms: 8000 },
   ...(['base', 'raiders_hidden', 'raiders_paused', 'stormwall_off', 'shadow_pass_off', 'base'] as Ablation[]).map((a, i, all) => ({ stop: 'raiders', ablation: a, label: `raiders ${i === all.length - 1 ? 'base again' : a}` })),
@@ -59,12 +73,95 @@ const q = (xs: number[], p: number) => {
 };
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
+// the two §7 runs (shipped and ocean) are combined automatically: each finished run is kept for the tab (never the
+// save), in sessionStorage and the tab's window.name, so the second run's export carries the first and the comparison
+const GATE_KEY = 'scraptide.d10.gate7';
+type Kept = Partial<Record<'shipped' | 'ocean' | 'other', { device: Record<string, unknown>; rows: Record<string, unknown>[] }>>;
+const kept = {
+  get(): Kept {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(GATE_KEY) ?? 'null');
+      if (v) return v;
+    } catch {
+      /* try window.name */
+    }
+    try {
+      if (window.name.startsWith(`${GATE_KEY}:`)) return JSON.parse(window.name.slice(GATE_KEY.length + 1));
+    } catch {
+      /* nothing kept */
+    }
+    return {};
+  },
+  set(v: Kept) {
+    const json = JSON.stringify(v);
+    try {
+      sessionStorage.setItem(GATE_KEY, json);
+    } catch {
+      /* storage blocked */
+    }
+    try {
+      window.name = `${GATE_KEY}:${json}`;
+    } catch {
+      /* neither: the copy button still has this run */
+    }
+  },
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function runDiagTour(g: any, allUpgrades: string[]) {
   const panel = document.createElement('div');
   panel.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:99;background:rgba(8,28,38,.93);color:#eee5cf;font:11px/1.35 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:8px;max-height:84vh;overflow:auto;white-space:pre';
+  const text = document.createElement('div');
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;white-space:normal';
+  panel.append(bar, text);
   document.body.append(panel);
-  const say = (t: string) => (panel.textContent = t);
+  const say = (t: string) => (text.textContent = t);
+  const btn = (label: string, bg: string, on: () => void) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = `padding:10px 14px;border:0;border-radius:6px;background:${bg};color:#10202a;font:600 14px system-ui`;
+    b.onclick = on;
+    bar.append(b);
+    return b;
+  };
+  // which renderer this run is on, read from the page itself, never from what the tester remembers
+  const plan = renderOptPlan();
+  const renderer = !plan.switchable ? 'shipped' : optState.ocean && !optState.lights && !optState.stars ? 'ocean' : 'other';
+  const rendererDetail = {
+    path: renderer,
+    opt: plan.switchable ? new URLSearchParams(location.search).get('opt') : null,
+    switches: { ...optState },
+    seaShader: g.ocean?.mesh?.material?.fragmentShader?.includes('uWakeBox') ? 'lean (ocean optimization)' : 'shipped',
+    note: renderer === 'shipped' ? 'no ?opt=: the production path, nothing patched' : renderer === 'ocean' ? 'ocean alone, as the proposed default would start' : 'not one of the two §7 runs (shipped or ocean alone)',
+  };
+  let pageHidden = document.hidden;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pageHidden = true;
+  });
+  let done = false;
+  // eslint-disable-next-line prefer-const
+  let exportNow: () => unknown;
+  const copyBtn = btn('COPY RESULTS', '#E5C65E', () => {
+    const json = JSON.stringify(exportNow());
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = json;
+      ta.style.cssText = 'width:100%;height:30vh;font:10px ui-monospace,monospace';
+      text.before(ta);
+      ta.select();
+      copyBtn.textContent = 'COPY FAILED: the results are selected below';
+    };
+    if (!navigator.clipboard) return fallback();
+    navigator.clipboard.writeText(json).then(() => (copyBtn.textContent = done ? 'COPIED (complete)' : 'COPIED (incomplete: marked inside)'), fallback);
+  });
+  btn('DOWNLOAD JSON', '#cfd8dc', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(exportNow(), null, 1)], { type: 'application/json' }));
+    a.download = `scraptide-d10-gate7-${renderer}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  });
   g.ui.queueReveal = () => {};
   document.querySelectorAll<HTMLElement>('.reveal .r-ok').forEach((b) => b.click());
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.narr{display:none!important}' }));
@@ -183,10 +280,11 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
   requestAnimationFrame(hold);
 
   const rows: Record<string, unknown>[] = [];
+  exportNow = () => ({ kind: 'd10-diag', status: `INCOMPLETE: ${rows.length} of ${DIAG_PLAN.length} steps done`, renderer: rendererDetail, gate7: { summary: 'NOT EVALUATED: the run did not finish' }, rows });
   for (let i = 0; i < DIAG_PLAN.length; i++) {
     const step = DIAG_PLAN[i];
-    const s = PERF_TOUR.find((x) => x.id === step.stop)!;
-    say(`SCRAP TIDE D10 diagnostics\n${i + 1}/${DIAG_PLAN.length}: ${step.label}…\nKeep the phone still and the screen on.\n\n${rows.map(line).join('\n')}`);
+    const s = STOPS.find((x) => x.id === step.stop)!;
+    say(`SCRAP TIDE D10 §7 run · renderer: ${renderer.toUpperCase()}\n${i + 1}/${DIAG_PLAN.length}: ${step.label}…\nKeep the phone still and the screen on. About 5 minutes.\n\n${rows.map(line).join('\n')}`);
     const d = g.store.data;
     const upgrades = s.fitted ? allUpgrades : [];
     if (d.vessel !== s.vessel || d.crew.join() !== s.crew.join() || d.upgrades.length !== upgrades.length) {
@@ -212,6 +310,7 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
     const info = g.renderer.info;
     let last = await nextFrame();
     cpuFrame = 0;
+    pageHidden = document.hidden;
     let prog = info.programs?.length ?? 0, geo = info.memory.geometries, tex = info.memory.textures, loads = loadReport.length;
     const t0 = last, end = last + (step.ms ?? SAMPLE_MS);
     while (last < end) {
@@ -239,7 +338,9 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
       ablation: step.ablation,
       frames: dts.length,
       fps: Math.round(1000 / q(dts, 0.5)),
-      onTimePct: Math.round(onTime * 100),
+      valid: !pageHidden,
+      ...(pageHidden ? { invalid: 'INVALID: the page was hidden (screen locked or app switched) during this window' } : {}),
+      onTimePct: r1(onTime * 100),
       frame: { p50: r1(q(dts, 0.5)), p95: r1(q(dts, 0.95)), p99: r1(q(dts, 0.99)), max: r1(Math.max(...dts)) },
       buckets: { onTime: dts.filter((x) => x <= ON_TIME_MS).length, missed1: dts.filter((x) => x > ON_TIME_MS && x <= 37.5).length, missed2: dts.filter((x) => x > 37.5 && x <= 54).length, worse: dts.filter((x) => x > 54).length },
       cpu: { p50: r1(q(cpus, 0.5)), p95: r1(q(cpus, 0.95)), p99: r1(q(cpus, 0.99)) },
@@ -265,13 +366,29 @@ export async function runDiagTour(g: any, allUpgrades: string[]) {
     cast: new URLSearchParams(location.search).get('cast') ?? 'default',
     onTimeMs: ON_TIME_MS,
   };
-  const out = { kind: 'd10-diag', device, rows };
-  say(`SCRAP TIDE D10 diagnostics: done\n${device.viewport} · ${device.gpu}\nTap COPY RESULTS and paste them into the chat (or screenshot this card).\nfps · on-time % · p95 frame ms · p95 CPU ms · step\n\n${rows.map(line).join('\n')}\n`);
-  const copy = document.createElement('button');
-  copy.textContent = 'COPY RESULTS';
-  copy.style.cssText = 'display:block;margin:0 0 8px;padding:10px 14px;border:0;border-radius:6px;background:#E5C65E;color:#10202a;font:600 14px system-ui';
-  copy.onclick = () => navigator.clipboard?.writeText(JSON.stringify(out)).then(() => (copy.textContent = 'COPIED'), () => (copy.textContent = 'COPY FAILED: screenshot this instead'));
-  panel.prepend(copy);
-  (window as unknown as { __perf: unknown }).__perf = out;
-  return out;
+  const gateOf = (rs: Record<string, unknown>[]) => {
+    const v = absolute(rs as never);
+    return { thresholds: GATE, summary: absoluteSummary(v), stops: v };
+  };
+  const out = { kind: 'd10-diag', status: 'COMPLETE: every step ran', device, renderer: rendererDetail, gate7: gateOf(rows), rows };
+  done = true;
+  // keep this run for the tab; when the other §7 run is already kept, carry it and compare
+  const all = kept.get();
+  all[renderer] = { device: { ...device, renderer: rendererDetail }, rows };
+  kept.set(all);
+  const pair =
+    all.shipped && all.ocean
+      ? nonRegression(absolute(all.shipped.rows as never), absolute(all.ocean.rows as never))
+      : `NOT AVAILABLE YET: needs both the shipped and the ocean run in this tab (have: ${Object.keys(all).join(', ')})`;
+  const combined = { ...out, bothRuns: all.shipped && all.ocean ? { shipped: { ...all.shipped, gate7: gateOf(all.shipped.rows) }, ocean: { ...all.ocean, gate7: gateOf(all.ocean.rows) } } : null, nonRegression: pair };
+  exportNow = () => combined;
+  const verdicts = (v: StopVerdict[]) => v.map((x) => `${x.meets === null ? ' -- ' : x.meets ? 'MEET' : 'MISS'} ${String(x.onTimePct ?? '-').padStart(5)}% p95 ${String(x.p95Ms ?? '-').padStart(5)} cpu95 ${String(x.cpuP95Ms ?? '-').padStart(4)}  ${x.stop}${x.reading ? ' *' : ''}`).join('\n');
+  const s7 = out.gate7.summary;
+  say(
+    `SCRAP TIDE D10 §7 run · renderer: ${renderer.toUpperCase()} · done\n${device.viewport} · ${device.gpu}\nTap COPY RESULTS and paste them into the chat.\n\n` +
+      `ABSOLUTE §7 (this run)\n  Ironwake widest camera only: ${s7.ironwakeWideOnly}\n  every vessel's widest camera: ${s7.everyVesselWide}\n${verdicts(out.gate7.stops)}\n  (* only counts if §7's "widest camera" means every vessel's)\n\n` +
+      `NON-REGRESSION vs the other run\n  ${typeof pair === 'string' ? pair : `Ironwake widest camera only: ${pair.ironwakeWideOnly}\n  every vessel's widest camera: ${pair.everyVesselWide}`}\n\nAll steps: fps · on-time % · p95 frame ms · p95 CPU ms\n${rows.map(line).join('\n')}\n`
+  );
+  (window as unknown as { __perf: unknown }).__perf = combined;
+  return combined;
 }
