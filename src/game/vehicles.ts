@@ -21,7 +21,7 @@ import { runnerStats } from '../data/ship';
 import { item } from '../data/items';
 import { sceneModel, loadModelFiles, modelRequested } from '../world/assets';
 import { releaseDetached } from '../world/lifecycle';
-import { heightAt } from '../world/terrain';
+import { heightAt, swellFactor } from '../world/terrain';
 import { WORLD, SALVAGE_SITES } from '../data/world';
 import { TIER_COLOR, tierRank, tierOf } from '../data/loot';
 import { angleDiff, clamp } from '../core/noise';
@@ -529,7 +529,11 @@ export class Vehicles {
     const nx = this.rx + Math.sin(this.rHeading) * this.rSpeed * dt, nz = this.rz + Math.cos(this.rHeading) * this.rSpeed * dt;
     const ground = heightAt(nx, nz);
     const hitObj = g.drowned.hazards.overlap(nx, nz, 0.8, HIT);
-    if (ground > -0.25 || hitObj) {
+    if (!g.store.full && swellFactor(nx, nz) > 0.55) {
+      // the free demo is the Drift: the Runner turns back at its edge like the boat does
+      this.rSpeed = 0;
+      g.say('demo', 'The free demo ends at the edge of the Drift.', 5, { color: '#f0c445' });
+    } else if (ground > -0.25 || hitObj) {
       if (isCrash(this.rSpeed, hitObj ? 'object' : 'land')) this.crash(hitObj ? 'Hit a wreck at full tilt' : 'Ran aground at speed');
       else this.rSpeed = 0;
     } else {
