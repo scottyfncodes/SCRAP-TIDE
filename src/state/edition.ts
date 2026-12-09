@@ -27,6 +27,21 @@ export const FULL_GAME = [
   'The whole Captain’s Log and the whole Discovery Catalog',
 ];
 
+/**
+ * The demo's Log ends where the first boat that crosses the swell would be commissioned. From there a demo voyage's
+ * Log card says so, and a tap on it opens the unlock screen, instead of asking for a boat the demo can't build.
+ */
+export const DEMO_LOG_END = 'g_trimaran';
+export const DEMO_LOG_DONE = {
+  text: `${DEMO.zone} is yours to sail`,
+  hint: 'The Captain’s Log goes on past the swell in the full game. Salvage, trade and the Daily Tide go on here.',
+  chip: 'Full game ›',
+};
+/** True when a demo voyage's Log has reached its end (the goal it can't build). */
+export function demoLogDone(full: boolean, quest: string, goalId: string | undefined): boolean {
+  return !full && quest === 'free' && goalId === DEMO_LOG_END;
+}
+
 export type PurchaseResult = 'purchased' | 'unavailable' | 'cancelled';
 
 export interface PurchaseProvider {

@@ -186,8 +186,9 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
   border-left: 1px solid rgba(111,106,92,.4); border-radius: 0; background: none; font: 600 12.5px/1.15 var(--label); letter-spacing: .2px; color: var(--ink-soft); text-align: left;
 }
 .quest .q-need[style*="none"] + .q-side { border-left: 0; padding-left: 0; }
-/* a full 44 px touch target without making the slip taller */
-.quest .q-side::before { content: ''; position: absolute; left: 0; right: -9px; top: -11px; bottom: -11px; }
+/* a full 44 px touch target without making the slip taller: grown downwards, never up over the goal's title (the
+   line above is the card's own tap target, 3 px away) */
+.quest .q-side::before { content: ''; position: absolute; left: 0; right: -9px; top: -3px; bottom: -19px; }
 .quest .q-side .qs-tag { flex: none; padding: 2px 4px 1px; border-radius: 2px; border: 1px solid #8a8370; font: 700 11px/1 var(--label); letter-spacing: .9px; color: #5e594c; }
 .quest .q-side .qs-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quest .q-side .qs-text::after { content: ' ›'; color: #8a8370; }

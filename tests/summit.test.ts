@@ -141,3 +141,30 @@ describe('save compatibility', () => {
     expect(GOALS[new Store().data.goal].id).toBe('g_spire');
   });
 });
+
+describe('bringing the Summit chart home', () => {
+  beforeEach(() => mem.clear());
+  it('a tow home after a swamping counts as coming home: the chart survives the sinking and Wren sees it', async () => {
+    const { keepsOnSink } = await import('../src/game/trip');
+    const s = new Store({ fresh: true });
+    s.addCargo('summit_chart', 1);
+    s.addCargo('scrap_metal', 3);
+    s.loseHold(keepsOnSink); // what swamped() does before the tow lands at Driftholm
+    expect(s.countOwned('summit_chart')).toBe(1);
+    s.arriveHome(); // the tow's landing, the same as a dock
+    expect(s.data.flags).toContain('summit_home');
+    s.arriveHome();
+    expect(s.data.flags.filter((f) => f === 'summit_home')).toHaveLength(1);
+  });
+  it('coming home without the chart marks nothing', () => {
+    const s = new Store({ fresh: true });
+    s.arriveHome();
+    expect(s.data.flags).not.toContain('summit_home');
+  });
+  it('both ways home go through arriveHome (dock and the swamping tow)', async () => {
+    const src = (await import('node:fs')).readFileSync('src/game/game.ts', 'utf8');
+    const body = (name: string) => src.slice(src.indexOf(`private ${name}() {`), src.indexOf('\n  }\n', src.indexOf(`private ${name}() {`)));
+    expect(body('dock')).toContain('arriveHome()');
+    expect(body('swamped')).toContain('arriveHome()');
+  });
+});
