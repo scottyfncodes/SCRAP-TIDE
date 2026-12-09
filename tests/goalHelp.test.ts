@@ -42,4 +42,15 @@ describe('Captain’s Log help for build goals', () => {
     const t = goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, (s) => s.id !== 'sv_stump');
     expect(t?.site).not.toBe('sv_stump');
   });
+
+  it('when every material site is picked clean, points at the one that refills soonest instead of vanishing', () => {
+    const none = () => false;
+    const wait: Record<string, number> = { sv_stump: 200, sv_hollow_sub: 40 };
+    const t = goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, (s) => wait[s.id] ?? Infinity);
+    expect(t?.site).toBe('sv_hollow_sub');
+    // nothing will ever refill for this boat: no marker, rather than a false lead
+    expect(goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toBeNull();
+    // a ready site still wins over any refilling one
+    expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, all, () => 0)?.site).toBe('sv_stump');
+  });
 });

@@ -60,7 +60,9 @@ export function missingMats(s: StoreLike, goalId: string): string[] {
 
 /**
  * Where the marker points for a build goal: the nearest ready, reachable salvage site whose loot includes a missing
- * material; Driftholm when nothing is missing (or only gold is). Null when it isn't a build goal or no site fits.
+ * material; Driftholm when nothing is missing (or only gold is). When every such site is picked clean, the one that
+ * refills soonest (`refillIn`: seconds until a workable site is ready again, Infinity for one that never will), so the
+ * marker never just vanishes mid-build. Null when it isn't a build goal or no site fits.
  */
 export function goalTarget(
   s: StoreLike,
@@ -68,20 +70,33 @@ export function goalTarget(
   from: { x: number; z: number },
   home: { x: number; z: number },
   usable: (site: SalvageSiteDef) => boolean,
+  refillIn: (site: SalvageSiteDef) => number = () => Infinity,
 ): { x: number; z: number; site?: string } | null {
   if (!GOAL_BUILDS[goalId]) return null;
   const missing = missingMats(s, goalId);
   if (!missing.length) return { x: home.x, z: home.z };
+  const sources = SALVAGE_SITES.filter((site) => {
+    const drops = [...site.loot.map((l) => l.id), ...(site.first ?? []).map((f) => f.id)];
+    return missing.some((m) => drops.includes(m));
+  });
   let best: SalvageSiteDef | null = null;
   let bd = Infinity;
-  for (const site of SALVAGE_SITES) {
+  for (const site of sources) {
     if (!usable(site)) continue;
-    const drops = [...site.loot.map((l) => l.id), ...(site.first ?? []).map((f) => f.id)];
-    if (!missing.some((m) => drops.includes(m))) continue;
     const d = Math.hypot(site.x - from.x, site.z - from.z);
     if (d < bd) {
       bd = d;
       best = site;
+    }
+  }
+  if (!best) {
+    let bw = Infinity;
+    for (const site of sources) {
+      const w = refillIn(site);
+      if (w < bw || (w === bw && best && Math.hypot(site.x - from.x, site.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z))) {
+        bw = w;
+        best = site;
+      }
     }
   }
   return best ? { x: best.x, z: best.z, site: best.id } : null;

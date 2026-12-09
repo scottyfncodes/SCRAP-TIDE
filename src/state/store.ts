@@ -585,6 +585,11 @@ export class Store {
     const b = this.data.vault.find((s) => s.id === id)?.n ?? 0;
     return a + b;
   }
+  /** Home at Driftholm, by docking or by a tow after a swamping: with the Summit chart aboard or in the vault,
+   * Wren has seen it. */
+  arriveHome() {
+    if (this.countOwned('summit_chart') > 0 && !this.data.flags.includes('summit_home')) this.data.flags.push('summit_home');
+  }
   /** Remove from vault first then cargo. */
   consume(id: string, n: number) {
     let left = n;

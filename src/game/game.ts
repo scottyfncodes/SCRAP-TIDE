@@ -65,6 +65,7 @@ import { clockRate } from './trip';
 export const SEA_PITCH = 0.15;
 /** How far from a beach she can lie and still land a shore party: GO ASHORE is offered inside this (it was 30). */
 export const SHORE_REACH = 60;
+import { DEMO_LOG_DONE, demoLogDone } from '../state/edition';
 import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, SQUALL_WARN, type TripPhase } from './trip';
 import { DEV, measuring } from '../state/dev';
 import { TOLL, jawboat } from '../world/jury';
@@ -1924,6 +1925,7 @@ export class Game implements GameAPI {
       this.dockPose();
       s.data.hull = Math.round(s.stats.hullMax * 0.4);
       s.data.stats.trips++;
+      s.arriveHome();
       this.clearPickups();
       this.persistShip();
       s.commit();
@@ -2475,10 +2477,13 @@ export class Game implements GameAPI {
       // the two big beats get a proper ending instead of a Log card
       if (g.id === 'g_spire') this.ending('spire', reward);
       else if (g.id === 'g_summit') this.ending('summit', reward);
-      else this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
+      else {
+        const shown = demoLogDone(s.full, d.quest, next?.id) ? DEMO_LOG_DONE : next;
+        this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${shown.text}</b><br>${shown.hint}`, 'Onward');
+      }
       // after a milestone worth losing sleep over: back up (unless they did in the last half hour)
       // the demo's last Log goal is the first boat that crosses the swell: the end of the free Drift, said once
-      if (!s.full && next?.id === 'g_trimaran' && !d.flags.includes('demo_end')) {
+      if (demoLogDone(s.full, d.quest, next?.id) && !d.flags.includes('demo_end')) {
         d.flags.push('demo_end');
         this.ui.unlockScreen('log');
       }
@@ -2594,7 +2599,7 @@ export class Game implements GameAPI {
       this.store.data.stats.trips++;
       this.clearPickups();
       this.store.advanceQuest('return_harbor');
-      if (this.store.countOwned('summit_chart') > 0 && !this.store.data.flags.includes('summit_home')) this.store.data.flags.push('summit_home');
+      this.store.arriveHome();
       this.persistShip();
       this.store.commit();
       this.camYaw = 0.35; // look back at the town
@@ -3817,9 +3822,10 @@ export class Game implements GameAPI {
     }
     if (q === 'free' && s.data.followSide && this.side && this.mode === 'sail') target = { x: this.side.x, z: this.side.z, y: 8 };
     if (q === 'free' && !target && this.mode === 'sail') {
-      const g = GOALS[s.data.goal];
+      // the demo's Log ends at the boat it can't build: no marker to materials for her
+      const g = demoLogDone(s.full, q, GOALS[s.data.goal]?.id) ? undefined : GOALS[s.data.goal];
       // build goals: the nearest salvage site with a missing material, then home to Marlo
-      const build = g && goalTarget(s, g.id, this.boat, { x: this.env.pierTip.x, z: this.env.pierTip.z }, (site) => this.salvage.usable(site));
+      const build = g && goalTarget(s, g.id, this.boat, { x: this.env.pierTip.x, z: this.env.pierTip.z }, (site) => this.salvage.usable(site), (site) => this.salvage.refillIn(site));
       // first crew member: Kai's raft is free and close (the hint names him), so point there until he's aboard
       const kai = g?.id === 'g_crew' ? CASTAWAYS.find((c) => c.crew === 'kai' && !s.data.castaways.includes(c.id)) : undefined;
       // the Tidebreaker's pages: the nearest island whose page is still out there

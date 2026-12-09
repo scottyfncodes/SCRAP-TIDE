@@ -51,3 +51,23 @@ describe('the purchase hook', () => {
     expect(FULL_GAME.length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('the end of the demo’s Log', () => {
+  it('is the boat that crosses the swell, for a demo voyage only', async () => {
+    const { demoLogDone, DEMO_LOG_END } = await import('../src/state/edition');
+    const { GOALS } = await import('../src/data/progress');
+    expect(GOALS.some((g) => g.id === DEMO_LOG_END)).toBe(true);
+    expect(demoLogDone(false, 'free', DEMO_LOG_END)).toBe(true);
+    expect(demoLogDone(true, 'free', DEMO_LOG_END)).toBe(false); // the full game builds her
+    expect(demoLogDone(false, 'free', 'g_crew')).toBe(false);
+    expect(demoLogDone(false, 'first_haul', DEMO_LOG_END)).toBe(false);
+  });
+  it('the Log card, the goal card and the marker all stop asking a demo voyage for the boat it can’t build', () => {
+    const ui = readFileSync('src/ui/ui.ts', 'utf8');
+    const game = readFileSync('src/game/game.ts', 'utf8');
+    expect(ui).toMatch(/demoLogDone\(this\.store\.full[^)]*\)\) return this\.unlockScreen\('log'\)/); // the card opens the unlock screen
+    expect(ui).toContain('if (demoDone) q = DEMO_LOG_DONE;');
+    expect(game).toContain("demoLogDone(s.full, d.quest, next?.id) ? DEMO_LOG_DONE : next");
+    expect(game).toMatch(/const g = demoLogDone\(s\.full, q, GOALS\[s\.data\.goal\]\?\.id\) \? undefined/);
+  });
+});

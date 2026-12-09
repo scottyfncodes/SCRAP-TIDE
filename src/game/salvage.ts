@@ -64,8 +64,19 @@ export class Salvage {
 
   /** Ready now, and this boat can work it (region reachable; heavy sites need the crane). */
   usable(s: SalvageSiteDef) {
+    return this.ready(s) && this.workable(s);
+  }
+
+  /** Seconds until a site this boat can work is ready again: 0 when it is, Infinity when it never will be for her. */
+  refillIn(s: SalvageSiteDef) {
+    if (!this.workable(s)) return Infinity;
+    if (this.ready(s)) return 0;
+    return s.respawn ? this.cooldown(s) : Infinity;
+  }
+
+  /** This boat can work the site, full or not (region reachable; heavy sites need the crane). */
+  private workable(s: SalvageSiteDef) {
     const st = this.g.store.stats;
-    if (!this.ready(s)) return false;
     if (s.region === 'emerald' && !st.crossSwell) return false;
     if (s.region === 'stormwall' && !st.crossStorm) return false;
     if (s.requiresFlag && !this.g.store.data.flags.includes(s.requiresFlag)) return false;

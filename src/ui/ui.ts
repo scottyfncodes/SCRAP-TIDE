@@ -37,7 +37,7 @@ import { TB_PAGES } from '../data/progress';
 import { encodeSave, decodeSave } from '../state/saveCode';
 import { HONOURS } from '../data/achievements';
 import { liveStreak } from '../game/daily';
-import { DEMO, FULL_GAME, PURCHASE } from '../state/edition';
+import { DEMO, DEMO_LOG_DONE, FULL_GAME, PURCHASE, demoLogDone } from '../state/edition';
 import { migrate } from '../state/store';
 
 export interface GameAPI {
@@ -136,6 +136,9 @@ const SETTLEMENT_NPCS: Record<string, { trader: keyof typeof NPCS; wright: keyof
   helios: { trader: 'dace', wright: 'vik' },
 };
 
+/** How long a card holds back for a stamp: past its slam-in and most of its hold (the stamp lasts 2.1 s). */
+export const STAMP_HOLD_MS = 1500;
+
 export class UI {
   root: HTMLElement;
   private npcRecent = new Set<string>();
@@ -219,7 +222,12 @@ export class UI {
     this.cargoEl = top.querySelector('.cargo')!;
     this.questEl = top.querySelector('.quest')!;
     // the objective rides as a two-line slip; a tap unfolds the whole card (every material, the hint, the side lead)
-    this.questEl.addEventListener('click', () => this.questEl.setAttribute('aria-expanded', String(this.questEl.classList.toggle('open'))));
+    // at the end of the demo's Log, the card is the way to the full game
+    this.questEl.addEventListener('click', () => {
+      const d = this.store.data;
+      if (demoLogDone(this.store.full, d.quest, GOALS[d.goal]?.id)) return this.unlockScreen('log');
+      this.questEl.setAttribute('aria-expanded', String(this.questEl.classList.toggle('open')));
+    });
     this.questEl.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && e.target === this.questEl) {
         e.preventDefault();
@@ -406,6 +414,8 @@ export class UI {
     this.holdOver = used > cap;
     let q: { text: string; hint: string } = FIRST_VOYAGE.find((q) => q.id === s.data.quest)!;
     if (s.data.quest === 'free') q = GOALS[s.data.goal];
+    const demoDone = demoLogDone(s.full, s.data.quest, GOALS[s.data.goal]?.id);
+    if (demoDone) q = DEMO_LOG_DONE;
     const qt = this.questEl.querySelector('.q-text')!;
     if (qt.textContent !== q.text) {
       qt.textContent = q.text;
@@ -417,9 +427,9 @@ export class UI {
     // build goals: what's still needed, always visible (the hint only shows when the card is tapped open)
     // one chip per material (never a separator left dangling at a line end); met needs shrink to a tick and a name
     const gid = GOALS[s.data.goal]?.id ?? '';
-    const needs = s.data.quest === 'free' ? goalNeeds(s, gid) : null;
+    const needs = s.data.quest === 'free' && !demoDone ? goalNeeds(s, gid) : null;
     const done = !!needs && needs.every((n) => n.have >= n.need);
-    const needHTML = !needs ? '' : done ? `<span class="qn done-all">${goalProgressText(s, gid)}</span>`
+    const needHTML = demoDone ? `<span class="qn done-all">${DEMO_LOG_DONE.chip}</span>` : !needs ? '' : done ? `<span class="qn done-all">${goalProgressText(s, gid)}</span>`
       : needs.map((n) => (n.have >= n.need ? `<span class="qn met">✓ ${n.name}</span>` : `<span class="qn">${n.name} <b>${Math.min(n.have, n.need)}/${n.need}</b></span>`)).join('')
         // folded, the met needs are one tick count rather than a name each
         + (needs.some((n) => n.have >= n.need) ? `<span class="qn met-sum" aria-hidden="true">✓${needs.filter((n) => n.have >= n.need).length}</span>` : '');
@@ -623,7 +633,10 @@ export class UI {
     const n = el(`<div class="stamp" style="--sc:${color}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`);
     this.hud.append(n);
     setTimeout(() => n.remove(), 2100);
+    this.stampHeld = performance.now() + STAMP_HOLD_MS;
   }
+  /** Until when a card waits so it doesn't cover a stamp still slamming in (see queueReveal). */
+  private stampHeld = 0;
 
   private stickEl!: HTMLElement;
   private wheelEl!: SVGElement;
@@ -919,9 +932,18 @@ export class UI {
   }
 
   // ───────── reveals ─────────
+  // a card that comes with a stamp (THE QUEEN IS SUNK, PERFECT HAUL…) waits until the stamp has landed and been read,
+  // instead of covering it the moment it appears
+  private revealWait = 0;
   private queueReveal(make: () => HTMLElement) {
     this.revealQueue.push(make);
-    if (!this.revealOpen) this.nextReveal();
+    if (this.revealOpen || this.revealWait) return;
+    const wait = this.stampHeld - performance.now();
+    if (wait <= 0) return this.nextReveal();
+    this.revealWait = window.setTimeout(() => {
+      this.revealWait = 0;
+      if (!this.revealOpen) this.nextReveal();
+    }, wait);
   }
   private nextReveal() {
     const make = this.revealQueue.shift();
