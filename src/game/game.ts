@@ -98,6 +98,16 @@ const _shade = new THREE.Color();
 /** iPhone / iPad (iPadOS reports itself as a Mac, but with touch): the only screens with iOS's unpaintable strips. */
 const APPLE_TOUCH = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
+/** Log goals after which the game asks for a backup (the $10 pass, Phase 2), with the card's kicker. */
+const BACKUP_AFTER: Record<string, string> = {
+  g_trimaran: 'Your first real boat',
+  g_brig: 'The Salt Brig is yours',
+  g_ironwake: 'The Ironwake is yours',
+  g_spire: 'The Stormwall is broken',
+  g_eyewall: 'The way through is charted',
+  g_summit: 'The voyage is complete',
+};
+
 export class Game implements GameAPI {
   store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV, castCrew: pagePreviewCast() === 'c1' ? ['tomas', 'juno'] : null });
   ui: UI;
@@ -2441,9 +2451,12 @@ export class Game implements GameAPI {
       audio.discover(3);
       s.commit();
       // the two big beats get a proper ending instead of a Log card
-      if (g.id === 'g_spire') return this.ending('spire', reward);
-      if (g.id === 'g_summit') return this.ending('summit', reward);
-      this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
+      if (g.id === 'g_spire') this.ending('spire', reward);
+      else if (g.id === 'g_summit') this.ending('summit', reward);
+      else this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
+      // after a milestone worth losing sleep over: back up (unless they did in the last half hour)
+      const why = BACKUP_AFTER[g.id];
+      if (why && Date.now() - d.backupAt > 30 * 60_000) this.ui.backupPrompt(why);
     }
   }
 
