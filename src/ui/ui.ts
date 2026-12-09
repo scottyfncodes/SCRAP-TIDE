@@ -37,6 +37,7 @@ import { TB_PAGES } from '../data/progress';
 import { encodeSave, decodeSave } from '../state/saveCode';
 import { HONOURS } from '../data/achievements';
 import { liveStreak } from '../game/daily';
+import { DEMO, FULL_GAME, PURCHASE } from '../state/edition';
 import { migrate } from '../state/store';
 
 export interface GameAPI {
@@ -76,6 +77,7 @@ export interface GameAPI {
   startDaily(): void;
   today(): string;
   buyEyewallChart(): void;
+  fullUnlocked(): void;
 }
 
 export interface StatusInfo {
@@ -1296,6 +1298,52 @@ export class UI {
     });
   }
 
+  // ───────── the demo (the $10 pass, Phase 4) ─────────
+  /**
+   * The unlock screen: what the full game adds, the price, and the purchase hook. `why` only picks the opening line:
+   * the Log reaching the first swell-crossing boat, the boat at the Drift's edge, a locked vessel, or the menu.
+   */
+  unlockScreen(why: 'log' | 'edge' | 'vessel' | 'menu') {
+    if (this.store.full) return;
+    const lead = {
+      log: `You’ve sailed ${DEMO.zone}. The Captain’s Log goes on past the swell.`,
+      edge: `This is the edge of ${DEMO.zone}, the free part of the sea.`,
+      vessel: 'The boats that cross the open swell are part of the full game.',
+      menu: `${DEMO.zone} is free. The rest of the sea is the full game.`,
+    }[why];
+    this.closePanel();
+    this.queueReveal(() => {
+      const node = el(`<div class="reveal unlock"><div class="reveal-card" style="--rc:#f0c445"><div class="rays"></div>
+        <div class="r-kicker">SCRAP TIDE · free demo</div>
+        <div class="r-name">The sea goes on</div>
+        <div class="r-desc">${lead}</div>
+        <ul class="u-list">${FULL_GAME.map((l) => `<li>${glyph('wave')}<span>${l}</span></li>`).join('')}</ul>
+        <div class="r-desc u-carry">Your voyage carries over: everything you’ve found, built and banked.</div>
+        <button class="btn u-buy">Unlock the full game · ${DEMO.price}</button>
+        <div class="u-note" role="status">${PURCHASE.provider.note}</div>
+        <button class="btn ghost r-ok">Keep sailing ${DEMO.zone}</button></div></div>`);
+      const buy = node.querySelector('.u-buy') as HTMLButtonElement;
+      const note = node.querySelector('.u-note') as HTMLElement;
+      buy.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        buy.disabled = true;
+        const r = await PURCHASE.provider.unlock();
+        if (r === 'purchased') {
+          this.store.unlockFull();
+          (node.querySelector('.r-ok') as HTMLElement).click();
+          audio.discover(4);
+          this.stamp('FULL GAME UNLOCKED', 'The whole sea is yours', '#f0c445');
+          this.game.fullUnlocked();
+          return;
+        }
+        buy.disabled = false;
+        note.textContent = r === 'unavailable' ? 'The store isn’t open yet. Your voyage is saved and will carry over when it is.' : 'No purchase made.';
+        audio.deny();
+      });
+      return node;
+    });
+  }
+
   // ───────── title ─────────
   showTitle(isNew: boolean) {
     this.setHUDVisible(false);
@@ -1306,6 +1354,7 @@ export class UI {
       <button class="act glow">${isNew ? 'Set Sail' : 'Continue Voyage'}</button>
       <div class="ts-small">${isNew ? 'Best with sound on · Add to Home Screen for full-screen' : `${this.store.discoveryCount} discoveries · ${this.store.data.gold} gold · ${VESSELS[this.store.data.vessel].name}`}</div>
       ${isNew ? '' : this.titleDaily()}
+      ${this.store.full ? '' : `<div class="ts-demo">Free demo · ${DEMO.zone}</div>`}
     </div></div>`);
     node.querySelector('.act')!.addEventListener('click', () => {
       audio.unlock();
@@ -1656,8 +1705,8 @@ export class UI {
         const current = s.data.vessel === v.id;
         const yards = [...(v.builtAt ?? ['driftholm']), ...(v.id === 'brig' && s.data.flags.includes('juno_diesel') ? ['driftholm'] : [])]; // Juno builds her own
         const canBuild = yards.includes(sett.id);
-        const row = el(`<div class="row ${owned ? 'owned' : ''}"><div class="r-main"><div class="r-title">${v.name}${current ? ' (aboard)' : ''}</div><div class="r-sub">${v.desc}<br>Sail ${v.speed} · Cargo ${v.cargo} · Hull ${v.hull} · Crew ${v.berths} · Trophies ${v.trophySlots}${v.crossSwell ? ' · crosses the open swell' : ''}${v.crossStorm ? ' · survives the Stormwall' : ''}</div>${!owned && v.cost ? costHTML(s, v.cost) : ''}${!owned && !canBuild ? `<div class="r-sub"><b>Built at ${yards.map((y) => SETTLEMENT_MAP[y]?.name).join(' or ')}</b></div>` : ''}</div>
-          ${current ? '<span class="rar" style="background:#168d9c">Yours</span>' : owned ? '<button class="btn ghost">Switch</button>' : `<button class="btn" ${!canBuild || (v.cost && !s.canAfford(v.cost)) ? 'disabled' : ''}>Commission</button>`}</div>`);
+        const row = el(`<div class="row ${owned ? 'owned' : ''}"><div class="r-main"><div class="r-title">${v.name}${current ? ' (aboard)' : ''}</div><div class="r-sub">${v.desc}<br>Sail ${v.speed} · Cargo ${v.cargo} · Hull ${v.hull} · Crew ${v.berths} · Trophies ${v.trophySlots}${v.crossSwell ? ' · crosses the open swell' : ''}${v.crossStorm ? ' · survives the Stormwall' : ''}</div>${!owned && v.cost && s.full ? costHTML(s, v.cost) : ''}${!owned && !s.full && v.id !== 'dinghy' ? '<div class="r-sub"><b>Part of the full game</b></div>' : ''}${!owned && s.full && !canBuild ? `<div class="r-sub"><b>Built at ${yards.map((y) => SETTLEMENT_MAP[y]?.name).join(' or ')}</b></div>` : ''}</div>
+          ${current ? '<span class="rar" style="background:#168d9c">Yours</span>' : owned ? '<button class="btn ghost">Switch</button>' : !s.full ? '<button class="btn u-lock">Full game</button>' : `<button class="btn" ${!canBuild || (v.cost && !s.canAfford(v.cost)) ? 'disabled' : ''}>Commission</button>`}</div>`);
         row.querySelector('button')?.addEventListener('click', () => {
           this.game.buyVessel(v.id);
           render();
@@ -2078,6 +2127,7 @@ export class UI {
       <button class="btn green save" style="width:100%;margin:6px 0">Save now</button>
       <div class="note">Progress saves automatically on this device after every discovery, sale and upgrade.</div>
       ${this.backupHTML()}
+      ${s.full ? '' : `<div class="section-title">Full game</div><div class="note">${DEMO.zone} is free. The open sea beyond it, three more boats and the whole story are the full game.</div><button class="btn u-open" style="width:100%">See the full game</button>`}
       <div class="section-title">How to play</div>
       <div class="note" style="text-align:left">• Drag the wheel toward where you want to go. Push further for more sail or throttle.<br>• Tap ENGINE to motor against the wind (burns fuel).<br>• Drag anywhere else to look around. Pinch to zoom.<br>• Slow down beside a beacon buoy and tap SALVAGE. Reel when the needle is in the green.<br>• Sail into drifting caches. Rescue castaways to grow your crew.<br>• Storms batter the hull: armour, a Mechanic and patch kits keep you afloat.<br>• Anchor near islands to go ashore and DIG at the X on marked charts.</div>
       <button class="btn danger reset" style="width:100%;margin-top:16px">Start a new voyage (erase save)</button>`;
@@ -2124,6 +2174,7 @@ export class UI {
       this.toast('Progress saved ✔', { color: '#4f9a95' });
     });
     this.bindBackup(body);
+    body.querySelector('.u-open')?.addEventListener('click', () => this.unlockScreen('menu'));
     let armed = false;
     const rb = body.querySelector('.reset') as HTMLButtonElement;
     rb.addEventListener('click', () => {

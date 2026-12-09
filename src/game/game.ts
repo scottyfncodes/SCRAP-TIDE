@@ -135,6 +135,8 @@ export class Game implements GameAPI {
   /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
   private cine: { x: number; y: number; z: number; dist: number; pitch: number } | null = null;
   private eyewallBolt = -10;
+  /** the edge of the Drift has opened the unlock screen this session (the $10 pass, Phase 4) */
+  private demoEdgeShown = false;
   /** Old Wren on the radio: context and how-to-play, voiced and captioned (game/narration.ts) */
   narr = new Narrator(this);
   /** Phase 4 hook: the raider wave-runner event. */
@@ -706,6 +708,7 @@ export class Game implements GameAPI {
     const v = VESSELS[id as VesselId];
     if (!v) return;
     if (!s.data.vesselsOwned.includes(v.id)) {
+      if (!s.full) return this.ui.unlockScreen('vessel'); // the boats that cross the swell are the full game
       if (!v.cost || !s.canAfford(v.cost)) {
         audio.deny();
         return;
@@ -876,6 +879,7 @@ export class Game implements GameAPI {
   /** Can this boat work the water at a spot (the open swell needs the Trimaran, the Stormwall the Ironwake)? */
   crossOk(x: number, z: number) {
     const st = this.store.stats;
+    if (!this.store.full && swellFactor(x, z) > 0.55) return false; // the free demo is the Drift
     if (this.atmo.wallAt(x, z) > 0.5) return st.crossStorm;
     if (swellFactor(x, z) > 0.55) return st.crossSwell;
     return true;
@@ -2394,6 +2398,11 @@ export class Game implements GameAPI {
     return best;
   }
 
+  /** The purchase went through (the unlock screen has saved it): say what's open now. */
+  fullUnlocked() {
+    this.ui.revealInfo('Full game', 'The whole sea is open', 'The open swell, the Sunken Reach, the Stormwall and everything past it. Marlo can build the <b>Scrap Trimaran</b> now: it is the first boat that crosses the swell.', 'Onward');
+  }
+
   buyEyewallChart() {
     const s = this.store;
     if (s.data.flags.includes('eyewall_chart') || !TB_PAGES.every((id) => !!s.data.discoveries[id])) return;
@@ -2466,6 +2475,11 @@ export class Game implements GameAPI {
       else if (g.id === 'g_summit') this.ending('summit', reward);
       else this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
       // after a milestone worth losing sleep over: back up (unless they did in the last half hour)
+      // the demo's last Log goal is the first boat that crosses the swell: the end of the free Drift, said once
+      if (!s.full && next?.id === 'g_trimaran' && !d.flags.includes('demo_end')) {
+        d.flags.push('demo_end');
+        this.ui.unlockScreen('log');
+      }
       const why = BACKUP_AFTER[g.id];
       if (why && Date.now() - d.backupAt > 30 * 60_000) this.ui.backupPrompt(why);
     }
@@ -3135,6 +3149,7 @@ export class Game implements GameAPI {
       if (isReef(x, z) && h < 0.2) {
         if (!st.reef) return 'reef';
       } else if (h > -draft) return 'land';
+      if (!this.store.full && swellFactor(x, z) > 0.55) return 'demo';
       if (!st.crossSwell && swellFactor(x, z) > 0.55) return 'swell';
       if (!st.crossStorm && this.atmo.wallAt(x, z) > 0.55) return 'wall';
       // the eyewall round the Last Summit: no way in without Wren's chart (moving out is always allowed)
@@ -3160,6 +3175,14 @@ export class Game implements GameAPI {
             this.say('reef', 'Breakers! The reef would tear your hull apart. Marlo sells a Copper-Banded Hull…', 6);
             audio.splash(true);
             this.foam.emit(new THREE.Vector3(nx, 0.3, nz), 30, '#ffffff', 3, 4, 1, 9, 1);
+          } else if (why === 'demo') {
+            this.say('demo', 'The free demo ends at the edge of the Drift. The open sea is the full game.', 6, { color: '#f0c445' });
+            audio.splash(true);
+            // the funnel: once a session, the edge of the Drift opens the unlock screen
+            if (!this.demoEdgeShown) {
+              this.demoEdgeShown = true;
+              this.ui.unlockScreen('edge');
+            }
           } else if (why === 'swell') {
             this.say('swell', 'The open swell is far too rough for this boat. The Scrap Trimaran could cross it.', 6);
             audio.splash(true);
@@ -3184,14 +3207,14 @@ export class Game implements GameAPI {
           }
           this.haptic(25);
         }
-        b.speed *= why === 'swell' || why === 'wall' || why === 'eyewall' ? 0.2 : 0.4;
+        b.speed *= why === 'swell' || why === 'demo' || why === 'wall' || why === 'eyewall' ? 0.2 : 0.4;
         if (why === 'eyewall') {
           // the gale off the eyewall pushes her back out
           const a = Math.atan2(b.x - SUMMIT.x, b.z - SUMMIT.z);
           b.x += Math.sin(a) * 20 * dt;
           b.z += Math.cos(a) * 20 * dt;
         }
-        if (why === 'swell' || why === 'wall') {
+        if (why === 'swell' || why === 'demo' || why === 'wall') {
           // push back toward the shallows
           const c = WORLD.shallowsCenter;
           const a = Math.atan2(c.x - b.x, c.z - b.z);

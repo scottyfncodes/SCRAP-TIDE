@@ -1,4 +1,5 @@
 // Persistent player state. Saved to localStorage with schema versioning + backup slot.
+import type { Edition } from './edition';
 import { earnedHonours } from '../data/achievements';
 import { CATALOG_ITEMS, ITEM_MAP, item, type Category } from '../data/items';
 import { VESSELS, UPGRADE_MAP, BASE_FUEL, type UpgradeDef, type VesselId, type Cost } from '../data/ship';
@@ -94,6 +95,8 @@ export interface SaveData {
   backupAt: number;
   // the $10 pass, Phase 3: honours earned from the Salvage Log (data/achievements.ts), in the order earned
   honours: string[];
+  // the $10 pass, Phase 4: the free Drift demo or the full game (state/edition.ts); saves from before the demo are 'full'
+  edition: Edition;
 }
 
 export function freshSave(): SaveData {
@@ -156,6 +159,7 @@ export function freshSave(): SaveData {
     daily: { last: null, streak: 0, best: {}, runs: 0, active: null, perfects: 0, legendary: 0 },
     backupAt: 0,
     honours: [],
+    edition: 'demo',
   };
 }
 
@@ -174,6 +178,8 @@ export function migrate(raw: any): SaveData {
   merged.equipped = { ...base.equipped, ...(raw.equipped || {}) };
   merged.ship = { ...base.ship, ...(raw.ship || {}) };
   merged.stats = { ...base.stats, ...(raw.stats || {}) };
+  // a voyage begun before the demo existed keeps the whole sea (grandfathered)
+  merged.edition = raw.edition === 'demo' || raw.edition === 'full' ? raw.edition : 'full';
   merged.settings = { ...base.settings, ...(raw.settings || {}) };
   merged.cargo = (merged.cargo || []).filter((s) => ITEM_MAP[s.id]);
   merged.vault = (merged.vault || []).filter((s) => ITEM_MAP[s.id]);
@@ -281,6 +287,17 @@ export class Store {
     this.preview = opts.preview ?? (this.previewUpgrades ? this.data.vessel : null);
     if (this.preview) this.applyPreview(this.data);
     this.sandbox = !!this.preview || this.experiments.length > 0 || !!this.dev;
+  }
+
+  /** The whole sea is open: a full (or grandfathered) voyage, or any preview/experiment visit. */
+  get full() {
+    return this.sandbox || this.data.edition === 'full';
+  }
+  /** The purchase went through: open the whole sea, and keep it (saved at once). */
+  unlockFull() {
+    this.data.edition = 'full';
+    this.saveNow();
+    this.emit();
   }
 
   /** Is this Phase 3 experiment on for this visit? (Always false in normal play.) */

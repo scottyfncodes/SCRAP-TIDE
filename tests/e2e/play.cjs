@@ -190,7 +190,7 @@ const check = (name, ok, detail = '') => {
   check('engine burns fuel and drives the boat', eng.on && eng.fuel < 40 && eng.speed > 3, JSON.stringify(eng));
 
   // ── dock at Rig Helios (needs the trimaran to cross the swell)
-  await g(() => { const s = window.__game.store.data; s.vesselsOwned.push('sloop'); s.vessel = 'sloop'; window.__game.rebuildShip(); });
+  await g(() => { const s = window.__game.store.data; s.edition = 'full'; s.vesselsOwned.push('sloop'); s.vessel = 'sloop'; window.__game.rebuildShip(); }); // the full game (a new voyage starts in the free Drift demo)
   await dismiss();
   await teleport({ x: -515, z: 175, h: 0 });
   await page.waitForTimeout(1000);
