@@ -56,6 +56,7 @@ import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind
 import { Summit } from './summit';
 import { SUMMIT, EYEWALL_CHART } from '../data/summit';
 import { SUMMIT_SITES, TB_PAGES } from '../data/progress';
+import { HONOUR_MAP } from '../data/achievements';
 import { progressJobs, claimJobs, type JobEvent } from './dockJobs';
 import { completedSets, bonusText, TIER_LABEL, tierOf } from '../data/loot';
 import { clockRate } from './trip';
@@ -381,6 +382,12 @@ export class Game implements GameAPI {
       this.store.saveNow();
     } else {
       this.ui.toast('Welcome back, Captain. Your progress was restored.', { color: '#4f9a95', life: 3.5 });
+      // honours arrived with this update: what an old voyage already deserves is recorded quietly, not announced
+      if (!this.store.data.flags.includes('honours_seeded')) {
+        this.store.checkHonours();
+        this.store.data.flags.push('honours_seeded');
+        this.store.commit();
+      }
       // a captain who broke the Stormwall before it had an ending gets it now, once, and the road to the Summit
       const d = this.store.data, spireAt = GOALS.findIndex((g) => g.id === 'g_spire');
       if (d.quest === 'free' && d.goal > spireAt && !d.flags.includes('ending_spire') && !this.store.sandbox) setTimeout(() => this.ending('spire', 0), 2500);
@@ -856,7 +863,7 @@ export class Game implements GameAPI {
     const prev = d.daily.best[date] ?? 0;
     d.daily.best[date] = Math.max(prev, sc.total);
     const seen = this.events.seen as SeaEventKind[];
-    const text = shareText(date, sc, d.daily.streak, seen);
+    const text = shareText(date, sc, d.daily.streak, seen, typeof location !== 'undefined' ? `${location.origin}/` : undefined);
     this.store.commit();
     setTimeout(() => this.ui.dailyEnd(date, sc, d.daily.streak, text, sc.total > prev && prev > 0), sunk ? 900 : 2600);
   }
@@ -1444,6 +1451,10 @@ export class Game implements GameAPI {
       this.ui.revealMilestone(m.name, m.desc, reward);
     }
     if (done.length) this.store.commit();
+    // honours from the Salvage Log: a short gold toast each (the Salvage Log's Honours tab has the full list)
+    const hon = this.store.checkHonours();
+    hon.forEach((id, i) => setTimeout(() => this.ui.honour(HONOUR_MAP[id].name), 900 + i * 1400));
+    if (hon.length) this.store.commit();
   }
 
   // ───────── actions ─────────

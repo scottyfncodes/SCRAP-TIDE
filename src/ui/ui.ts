@@ -35,6 +35,8 @@ import { jobText } from '../game/dockJobs';
 import { EYEWALL_CHART } from '../data/summit';
 import { TB_PAGES } from '../data/progress';
 import { encodeSave, decodeSave } from '../state/saveCode';
+import { HONOURS } from '../data/achievements';
+import { liveStreak } from '../game/daily';
 import { migrate } from '../state/store';
 
 export interface GameAPI {
@@ -905,6 +907,15 @@ export class UI {
     setTimeout(() => t.remove(), (opts.life ?? 2.6) * 1000 + 500);
   }
 
+  /** An honour from the Salvage Log: a gold toast with a medal (the $10 pass, Phase 3). */
+  honour(name: string) {
+    audio.discover(2);
+    const t = el(`<div class="toast honour-toast" style="--c:#f0c445;--life:3.6s">${glyph('medal')}<span><small>Honour earned</small><b>${name}</b></span></div>`);
+    this.toastsEl.append(t);
+    while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
+    setTimeout(() => t.remove(), 4100);
+  }
+
   // ───────── reveals ─────────
   private queueReveal(make: () => HTMLElement) {
     this.revealQueue.push(make);
@@ -1294,6 +1305,7 @@ export class UI {
       <div class="ts-sub">The world drowned. You didn’t.</div>
       <button class="act glow">${isNew ? 'Set Sail' : 'Continue Voyage'}</button>
       <div class="ts-small">${isNew ? 'Best with sound on · Add to Home Screen for full-screen' : `${this.store.discoveryCount} discoveries · ${this.store.data.gold} gold · ${VESSELS[this.store.data.vessel].name}`}</div>
+      ${isNew ? '' : this.titleDaily()}
     </div></div>`);
     node.querySelector('.act')!.addEventListener('click', () => {
       audio.unlock();
@@ -1303,6 +1315,17 @@ export class UI {
       this.game.start();
     });
     this.root.append(node);
+  }
+
+  /** Under Continue: the Daily Tide streak, and whether today's tide is still waiting (the $10 pass, Phase 3). */
+  private titleDaily() {
+    const d = this.store.data.daily;
+    if (!d.runs) return '';
+    const today = this.game.today();
+    const streak = liveStreak(d.last, d.streak, today);
+    const played = d.best[today] !== undefined;
+    const line = played ? `today’s best ${d.best[today]}` : streak ? 'today’s tide is waiting: keep it alive' : 'a new Daily Tide is waiting at the harbor';
+    return `<div class="ts-daily">${glyph('flame')}<span><b>${streak}</b>-day streak · ${line}</span></div>`;
   }
 
   // ───────── panels ─────────
@@ -1428,7 +1451,7 @@ export class UI {
     // dock contracts (loop pass Phase 2): three rotating jobs, paid when you dock, refilled straight away
     const today = this.game.today();
     const best = s.data.daily.best[today];
-    html += `<button class="act daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${s.data.daily.last && s.data.daily.last !== today ? s.data.daily.streak : s.data.daily.streak || 0}-day streak · same sea for everyone</small></button>`;
+    html += `<button class="act daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${liveStreak(s.data.daily.last, s.data.daily.streak, today)}-day streak · same sea for everyone</small></button>`;
     html += `<div class="section-title">Dock board <small>${s.data.jobs.done} done · paid on docking</small></div>`;
     for (const j of s.data.jobs.board) {
       const prog = j.kind === 'bank' ? `${Math.min(j.progress, j.n)}/${j.n}g` : `${Math.min(j.progress, j.n)}/${j.n}`;
@@ -1875,11 +1898,11 @@ export class UI {
     this.game.questEvent('catalog');
     const cats = [...new Set(CATALOG_ITEMS.map((i) => i.category))] as Category[];
     const setsDone = SETS.filter((st) => st.items.every((id) => s.data.discoveries[id])).length;
-    const { body, tabs } = this.openSheet('Salvage Log', `${s.discoveryCount} of ${CATALOG_ITEMS.length} found · ${setsDone}/${SETS.length} sets complete`);
+    const { body, tabs } = this.openSheet('Salvage Log', `${s.discoveryCount} of ${CATALOG_ITEMS.length} found · ${setsDone}/${SETS.length} sets · ${s.data.honours.length}/${HONOURS.length} honours`);
     let tab: string = cat ?? 'all';
     let selected: string | null = null;
     const render = () => {
-      this.setTabs(tabs, [{ id: 'all', label: 'All' }, { id: 'sets', label: '⚑ Sets' }, ...cats.map((c) => ({ id: c, label: CATEGORY_LABEL[c] })), { id: 'milestones', label: '★ Milestones' }], tab, (t) => {
+      this.setTabs(tabs, [{ id: 'all', label: 'All' }, { id: 'sets', label: '⚑ Sets' }, ...cats.map((c) => ({ id: c, label: CATEGORY_LABEL[c] })), { id: 'honours', label: 'Honours' }, { id: 'milestones', label: '★ Milestones' }], tab, (t) => {
         tab = t;
         selected = null;
         render();
@@ -1894,6 +1917,19 @@ export class UI {
             <div class="r-sub">${st.blurb}</div><div class="progress" style="margin-top:6px"><div style="width:${(got.length / st.items.length) * 100}%"></div></div>
             <div class="s-items">${st.items.map((id) => { const d = ITEM_MAP[id]; const have = !!s.data.discoveries[id]; return `<span class="${have ? 'got' : 'miss'}"><b style="color:${TIER_COLOR[tierOf(id)]}">●</b>${have ? d.name : '???'}</span>`; }).join('')}</div></div>`));
         }
+        return;
+      }
+      if (tab === 'honours') {
+        const ctx = { found: (id: string) => !!s.data.discoveries[id] };
+        body.append(el(`<div class="note">Honours are earned by filling the Salvage Log. ${s.data.honours.length} of ${HONOURS.length} earned.</div>`));
+        const grid = el(`<div class="honours"></div>`);
+        for (const h of HONOURS) {
+          const got = s.data.honours.includes(h.id);
+          const p = h.progress(ctx);
+          const hide = h.secret && !got;
+          grid.append(el(`<div class="honour ${got ? 'got' : ''}"><div class="h-medal">${glyph('medal')}</div><div class="h-main"><div class="h-name">${hide ? '???' : h.name}</div><div class="h-desc">${hide ? 'A secret of the far north.' : h.desc}</div>${got ? '' : `<div class="progress"><div style="width:${Math.min(100, (p.have / p.need) * 100)}%"></div></div>`}</div><b class="h-n">${got ? '✓' : `${Math.min(p.have, p.need)}/${p.need}`}</b></div>`));
+        }
+        body.append(grid);
         return;
       }
       if (tab === 'milestones') {
