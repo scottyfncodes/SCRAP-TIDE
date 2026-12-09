@@ -86,6 +86,12 @@ export function scoreDaily(s: Omit<DailyScore, 'total'>): DailyScore {
   return { ...s, total };
 }
 
+/** The streak as it stands on `today`: still alive if the last Daily Tide was today or yesterday, else 0. */
+export function liveStreak(last: string | null, streak: number, today: string): number {
+  if (!last) return 0;
+  return dayDiff(last, today) <= 1 ? streak : 0;
+}
+
 /** The streak after playing on `today`, given the last day played and the streak then. */
 export function nextStreak(last: string | null, streak: number, today: string): number {
   if (!last) return 1;
@@ -95,7 +101,7 @@ export function nextStreak(last: string | null, streak: number, today: string): 
 }
 
 /** The shareable emoji result. */
-export function shareText(date: string, sc: DailyScore, streak: number, eventsSeen: SeaEventKind[]): string {
+export function shareText(date: string, sc: DailyScore, streak: number, eventsSeen: SeaEventKind[], url?: string): string {
   const icon: Record<SeaEventKind, string> = { rogue_wave: '🌊', surfacing_wreck: '⚓', rival: '⛵', creature: '🐙', raiders: '🏴‍☠️' };
   const bar = (n: number, max: number) => '🟨'.repeat(Math.min(max, n)) + '⬛'.repeat(Math.max(0, max - Math.min(max, n)));
   return [
@@ -104,5 +110,6 @@ export function shareText(date: string, sc: DailyScore, streak: number, eventsSe
     `🎯 ${bar(sc.perfects, 5)}`,
     `${eventsSeen.map((e) => icon[e]).join('')} ${sc.events}/${eventsSeen.length} events beaten${sc.legendary ? ' · 👑 legendary' : ''}`,
     `🔥 ${streak}-day streak`,
+    ...(url ? [url] : []), // the result brings the reader to the same sea (the $10 pass, Phase 3)
   ].join('\n');
 }

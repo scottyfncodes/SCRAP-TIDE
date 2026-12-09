@@ -1,4 +1,5 @@
 // Persistent player state. Saved to localStorage with schema versioning + backup slot.
+import { earnedHonours } from '../data/achievements';
 import { CATALOG_ITEMS, ITEM_MAP, item, type Category } from '../data/items';
 import { VESSELS, UPGRADE_MAP, BASE_FUEL, type UpgradeDef, type VesselId, type Cost } from '../data/ship';
 import { CREW_MAP, type CrewRole } from '../data/crew';
@@ -91,6 +92,8 @@ export interface SaveData {
   daily: { last: string | null; streak: number; best: Record<string, number>; runs: number; active: string | null; perfects: number; legendary: number };
   // the $10 pass, Phase 2: when the player last copied or downloaded a save code (0: never)
   backupAt: number;
+  // the $10 pass, Phase 3: honours earned from the Salvage Log (data/achievements.ts), in the order earned
+  honours: string[];
 }
 
 export function freshSave(): SaveData {
@@ -152,6 +155,7 @@ export function freshSave(): SaveData {
     tiers: { junk: 0, common: 0, rare: 0, legendary: 0 },
     daily: { last: null, streak: 0, best: {}, runs: 0, active: null, perfects: 0, legendary: 0 },
     backupAt: 0,
+    honours: [],
   };
 }
 
@@ -619,6 +623,13 @@ export class Store {
   }
   get discoveryCount() {
     return CATALOG_ITEMS.filter((i) => this.data.discoveries[i.id]).length;
+  }
+
+  /** Honours newly earned from the Salvage Log (recorded here; the caller announces them). */
+  checkHonours(): string[] {
+    const fresh = earnedHonours((id) => !!this.data.discoveries[id]).filter((id) => !this.data.honours.includes(id));
+    this.data.honours.push(...fresh);
+    return fresh;
   }
 
   /** Check milestones; returns newly completed ones (and applies rewards). */
