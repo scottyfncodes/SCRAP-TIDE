@@ -12,7 +12,7 @@ import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
 import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, captainFile } from '../world/assets';
-import { oceanState } from '../world/ocean';
+import { oceanState, crestHeight } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
 import { Environment } from '../world/environment';
@@ -179,6 +179,8 @@ export class Game implements GameAPI {
   camPitch = SEA_PITCH;
   camDist = 15;
   zoom = 1;
+  /** How far the camera is lifted over heavy seas (eased: see updateCamera). */
+  private seaLift = 0;
   private lastDrag = -10;
   private t = 0;
   started = false;
@@ -3619,6 +3621,25 @@ export class Game implements GameAPI {
     const cx = target.x - Math.sin(this.camYaw) * Math.cos(pitch) * dist;
     const cz = target.z - Math.cos(this.camYaw) * Math.cos(pitch) * dist;
     let cy = target.y + Math.sin(pitch) * dist;
+    // Heavy seas: the low sea camera (about 6 m up behind the Ironwake) sat under the Stormwall's crests, which stand
+    // up to ~10 m: the screen filled with the inside of a wave, or a crest stood between the camera and a boat down in
+    // the trough. Lift the camera over the tallest crest the sea can raise where it is (an envelope, so it does not bob
+    // with each wave) and over any crest in the line to the boat (as the foot camera rises over a dune), and the
+    // look-at point by half as much, so the boat stays framed. Quick to rise, slow to settle. In the Drift's ordinary
+    // seas neither reaches the camera and nothing moves.
+    let lift = Math.max(0, crestHeight(cx, cz) + 0.6 - cy);
+    if (this.started && !this.showcase && !this.cine && this.mode === 'sail') {
+      const by = this.ocean.sample(target.x, target.z, this.t).y + 1;
+      for (let i = 1; i <= 5; i++) {
+        const k = i / 6;
+        const sea = this.ocean.sample(cx + (target.x - cx) * k, cz + (target.z - cz) * k, this.t).y + 0.5;
+        const lineY = cy + (by - cy) * k;
+        if (sea > lineY) lift = Math.max(lift, (sea - lineY) / (1 - k));
+      }
+    }
+    this.seaLift += (lift - this.seaLift) * (1 - Math.exp(-dt * (lift > this.seaLift ? 5 : 0.6)));
+    cy += this.seaLift;
+    target.y += this.seaLift * 0.5;
     cy = Math.max(cy, heightAt(cx, cz) + 1.5, 1.2);
     if (this.started && !this.showcase && this.mode === 'foot') {
       // keep the captain in sight: if a dune or hillside rises into the line from the camera to the captain,
