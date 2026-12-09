@@ -243,6 +243,13 @@ export class Store {
   data: SaveData;
   private listeners = new Set<Listener>();
   private saveTimer = 0;
+  /**
+   * Set once a restore or an undo has written another voyage to this device: the page reloads into it a moment later,
+   * and until then this store's voyage (the one being replaced) must not be saved over it. Without this the debounced
+   * save and the game's pagehide save wrote the old voyage's boat position into a restored one, and put the restored
+   * voyage straight back over the one an undo had just returned.
+   */
+  private handedOff = false;
   lastSaved = 0;
   storageOk = true;
   isNew = false;
@@ -354,6 +361,7 @@ export class Store {
   }
 
   saveNow() {
+    if (this.handedOff) return;
     this.seaNow();
     this.data.updated = Date.now();
     if (this.sandbox) return; // preview and experiment visits are never saved
@@ -416,11 +424,17 @@ export class Store {
       if (cur) localStorage.setItem(BACKUP_KEY, cur);
       localStorage.setItem(KEY, JSON.stringify(next));
       this.data = next;
+      this.handOff();
       return true;
     } catch (e) {
       console.warn('Import failed', e);
       return false;
     }
+  }
+  /** Another voyage now owns this device's save: stop saving this one (a pending debounced save included). */
+  private handOff() {
+    this.handedOff = true;
+    clearTimeout(this.saveTimer);
   }
   /** Is there a voyage a restore replaced, to put back? */
   get canUndoImport() {
@@ -440,6 +454,7 @@ export class Store {
       if (cur) localStorage.setItem(BACKUP_KEY, cur);
       localStorage.setItem(KEY, prev);
       localStorage.removeItem(PREIMPORT_KEY);
+      this.handOff();
       return true;
     } catch {
       return false;

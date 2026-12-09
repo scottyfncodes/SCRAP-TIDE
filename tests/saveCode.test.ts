@@ -73,6 +73,25 @@ describe('restoring never wipes a voyage', () => {
     expect(new Store().data.gold).toBe(111);
     expect(mem.has(PREIMPORT_KEY)).toBe(false);
   });
+  it('the page that restored or undid never saves its old voyage over the new one before it reloads', () => {
+    // the game keeps running for the 0.7 s before the reload, and saves again on pagehide (src/game/game.ts)
+    mem.set(KEY, JSON.stringify({ ...voyage(), gold: 111, ship: { x: 1, z: 2, heading: 0, anchored: false, docked: false } }));
+    const s = new Store();
+    expect(s.importSave({ ...voyage(), gold: 999, ship: { x: 50, z: 60, heading: 1, anchored: false, docked: false } })).toBe(true);
+    s.data.ship = { x: 1, z: 2, heading: 0, anchored: false, docked: false }; // persistShip(): the old boat's position
+    s.commit();
+    s.saveNow();
+    expect(JSON.parse(mem.get(KEY)!).ship).toMatchObject({ x: 50, z: 60 });
+    expect(JSON.parse(mem.get(BAK)!).gold).toBe(111);
+    // and the undo, from a page that is still playing the restored voyage
+    const t = new Store();
+    expect(t.undoImport()).toBe(true);
+    t.data.gold = 999;
+    t.commit();
+    t.saveNow();
+    expect(JSON.parse(mem.get(KEY)!).gold).toBe(111);
+    expect(new Store().data.gold).toBe(111);
+  });
   it('“Start a new voyage” keeps the old one in the same slot', () => {
     mem.set(KEY, JSON.stringify({ ...voyage(), gold: 222 }));
     const s = new Store();
