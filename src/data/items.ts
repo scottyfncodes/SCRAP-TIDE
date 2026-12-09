@@ -81,6 +81,13 @@ export const ITEMS: ItemDef[] = [
   // ── Old world records ──
   { id: 'journal_redfinch', name: 'Redfinch’s Journal Page', category: 'history', rarity: 'uncommon', value: 25, icon: 'page', colors: ['#efdcb0', '#7a4a21'], stack: 5,
     desc: '“Day 41. The lighthouse keeper owes me a debt. I have hidden half the chart where only the tide can read it.”' },
+  // the Tidebreaker's log (the $10 pass, Phase 1): Wren's father hid the way through the eyewall in three pages
+  { id: 'tb_log_wind', name: 'Tidebreaker Log · the Eye', category: 'history', rarity: 'rare', value: 60, icon: 'page', colors: ['#efdcb0', '#2f6f86'], stack: 1,
+    desc: '“Day 3 out. The storm has an eye like any storm, only this one never moves. If it never moves, it can be charted. Wren says I talk like her mother.”' },
+  { id: 'tb_log_lightning', name: 'Tidebreaker Log · the Lightning', category: 'history', rarity: 'rare', value: 60, icon: 'page', colors: ['#efdcb0', '#c9a227'], stack: 1,
+    desc: '“Day 9. The lightning walks the water ahead of you, never behind. Turn and it misses. Hold your line and it finds you. Copper takes it down to the sea.”' },
+  { id: 'tb_log_way', name: 'Tidebreaker Log · the Way Through', category: 'history', rarity: 'rare', value: 60, icon: 'page', colors: ['#efdcb0', '#c0392b'], stack: 1,
+    desc: '“Day 14. Tomorrow we go in. If we don’t come back, the way through is in these three pages, hidden where the Rustfang never dig. Wren will know how to read them.”' },
   // the Redfinch Line (design bible PR 2.4)
   { id: 'gannet_bell', name: 'The Gannet’s Bell', category: 'history', rarity: 'epic', value: 140, icon: 'bell', colors: ['#9a7a3c', '#3f2c12'], stack: 1, displayable: true,
     desc: 'Engraved “GANNET”. Bram’s boat, before Rustfang made a gate of her. It rings a note lower than the Wren’s.' },
@@ -127,6 +134,13 @@ export const ITEMS: ItemDef[] = [
     desc: 'Someone said yes. The sea said no.' },
   { id: 'summit_chart', name: 'Chart of the Last Summit', category: 'artifact', rarity: 'legendary', value: 500, icon: 'chart', colors: ['#efdcb0', '#c0392b'], stack: 1, displayable: true,
     desc: 'Pinned under glass at the top of the Meridian Spire: a chart to a mountain that might still be dry.' },
+  // the Last Summit (the $10 pass, Phase 1: data/summit.ts): the postgame chapter's finds
+  { id: 'tidebreaker_bell', name: 'The Tidebreaker’s Bell', category: 'history', rarity: 'legendary', value: 240, icon: 'bell', colors: ['#d6a62a', '#1a1a17'], stack: 1, displayable: true,
+    desc: 'Black and gold, the old expedition’s colours. Wren’s name is scratched inside the lip, under his.' },
+  { id: 'star_atlas', name: 'Observatory Star Atlas', category: 'artifact', rarity: 'epic', value: 280, icon: 'map', colors: ['#1c2a44', '#efdcb0'], stack: 1,
+    desc: 'The sky, charted from the top of a mountain, the year before the water. The stars are all still where it says.' },
+  { id: 'queen_mask', name: 'The Iron Queen’s Mask', category: 'treasure', rarity: 'legendary', value: 800, icon: 'mask', colors: ['#c8352a', '#1a1a17'], stack: 1, displayable: true,
+    desc: 'A goalie’s mask with a crown painted on in rust. Rustfang’s queen wore it into every fight but the last.' },
   { id: 'vinyl_record', name: '“Songs for Dry Days” LP', category: 'history', rarity: 'uncommon', value: 35, icon: 'record', colors: ['#1c1c22', '#e0607e'], stack: 5, displayable: true,
     desc: 'Warped into a gentle saddle. Track four is about rain. Nobody laughs at it any more.' },
   { id: 'polaroid', name: 'Photograph of Dry Land', category: 'history', rarity: 'rare', value: 70, icon: 'photo', colors: ['#f6ead0', '#3fa55a'], stack: 5,
@@ -167,6 +181,10 @@ export const ITEMS: ItemDef[] = [
     desc: 'Six red tomatoes on a staked vine in an oil drum. Worth a boat. Worth a fight.' },
   { id: 'tree_sapling', name: 'Living Tree Sapling', category: 'living', rarity: 'legendary', value: 650, icon: 'sapling', colors: ['#3fcb45', '#3e8c80'], stack: 1, displayable: true,
     desc: 'A lemon sapling from the last tree on Canopy Rise, caged in wire. Plant it and in ten years you have shade. Nobody has had shade in sixty.' },
+  { id: 'vault_seeds', name: 'Seed Vault Tray', category: 'living', rarity: 'epic', value: 420, icon: 'sprout', colors: ['#57e05f', '#9aa9b4'], stack: 1,
+    desc: 'A steel tray from the mountain’s seed vault, still sealed and cold. Wheat, beans, apple. Some of them are sprouting.' },
+  { id: 'wild_seedling', name: 'Wild Summit Seedling', category: 'living', rarity: 'legendary', value: 900, icon: 'sapling', colors: ['#57e05f', '#5a3f28'], stack: 1, displayable: true,
+    desc: 'Nobody planted it. Nobody guards it. It grew out of the rock on its own, because there was rock to grow on.' },
 
   // ── Materials ──
   { id: 'driftwood', name: 'Driftwood', category: 'resource', rarity: 'common', value: 2, icon: 'plank', colors: ['#b48a5a', '#6e4b2a'], stack: 10,
@@ -193,6 +211,8 @@ export const ITEMS: ItemDef[] = [
     desc: 'Pistons, gaskets, a carburettor that still smells of petrol.' },
   { id: 'alloy_plate', name: 'Alloy Plate', category: 'resource', rarity: 'uncommon', value: 20, icon: 'plate', colors: ['#9aa9b4', '#3a4148'], stack: 5,
     desc: 'Hammered and riveted scrap. Hulls, armour and pride.' },
+  { id: 'storm_rod', name: 'Lightning Rod', category: 'resource', rarity: 'common', value: 8, icon: 'wire', colors: ['#c98f3c', '#3a4148'], stack: 10,
+    desc: 'Copper rod, braided ground strap. Carried aboard, it takes one eyewall strike to the sea and is spent.' },
   { id: 'hull_patch', name: 'Hull Patch Kit', category: 'resource', rarity: 'common', value: 12, icon: 'patch', colors: ['#c9a97a', '#2f6fb0'], stack: 5,
     desc: 'Plank, plastic and pitch. Repairs 35 hull from the Ship screen.' },
   { id: 'fish', name: 'Silverfin', category: 'resource', rarity: 'common', value: 6, icon: 'fish', colors: ['#9ec5e8', '#2e5872'], stack: 10,

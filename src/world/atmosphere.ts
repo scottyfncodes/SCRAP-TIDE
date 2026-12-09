@@ -2,6 +2,7 @@
 // the ocean, sky, fog and lights all read from it so they always agree.
 import * as THREE from 'three';
 import { WORLD } from '../data/world';
+import { eyeCalm } from '../data/summit';
 import { smoothstep, clamp } from '../core/noise';
 
 export const DAY_SECONDS = 480; // one full day/night cycle
@@ -92,7 +93,8 @@ export class Atmosphere {
   }
   wallAt(x: number, z: number) {
     const c = WORLD.shallowsCenter;
-    return smoothstep(WORLD.stormRadius - 70, WORLD.stormRadius + 30, Math.hypot(x - c.x, z - c.z));
+    // the Last Summit sits in a calm eye inside the wall (data/summit.ts): no storm there
+    return smoothstep(WORLD.stormRadius - 70, WORLD.stormRadius + 30, Math.hypot(x - c.x, z - c.z)) * (1 - eyeCalm(x, z));
   }
 
   update(dt: number, px: number, pz: number) {

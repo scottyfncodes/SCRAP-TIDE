@@ -32,6 +32,8 @@ import { clockText } from '../game/trip';
 import { tierOf, tierRank, TIER_COLOR, TIER_LABEL, SETS, SET_MAP, bonusText, type Tier } from '../data/loot';
 import { PLAY_EFFECT } from '../data/ship';
 import { jobText } from '../game/dockJobs';
+import { EYEWALL_CHART } from '../data/summit';
+import { TB_PAGES } from '../data/progress';
 
 export interface GameAPI {
   store: Store;
@@ -69,6 +71,7 @@ export interface GameAPI {
   haptic(ms: number | number[]): void;
   startDaily(): void;
   today(): string;
+  buyEyewallChart(): void;
 }
 
 export interface StatusInfo {
@@ -1054,6 +1057,75 @@ export class UI {
     );
   }
 
+  /** The Iron Queen's plates, under the HUD's top strip (the $10 pass, Phase 1). `null` hides it. */
+  bossBar(name: string | null, frac: number) {
+    // the Log card says “Sink the Iron Queen” anyway: her plates take its place while she is afloat
+    this.root.classList.toggle('boss-on', !!name);
+    if (!name) {
+      this.bossEl?.remove();
+      this.bossEl = null;
+      return;
+    }
+    if (!this.bossEl) {
+      this.bossEl = el(`<div class="boss" role="status"><div class="b-name"></div><div class="b-bar"><i></i></div></div>`);
+      this.root.append(this.bossEl);
+    }
+    this.bossEl.querySelector('.b-name')!.textContent = name;
+    (this.bossEl.querySelector('.b-bar i') as HTMLElement).style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
+  }
+  private bossEl: HTMLElement | null = null;
+
+  /**
+   * An ending (the $10 pass, Phase 1): the HUD goes, the bars come in and the camera takes a slow turn round the place
+   * while the radio says what it means; then a card with the epilogue and the voyage in numbers. Queued behind any
+   * cards still open (the haul that brought the chart up). Tap to skip the radio.
+   */
+  ending(o: { kicker: string; title: string; lines: { who: PortraitId | null; name: string; text: string }[]; epilogue: string[]; stats: [string, string][]; button: string; credits?: boolean; onStart: () => void; onEnd: () => void }) {
+    this.queueReveal(() => {
+      o.onStart();
+      this.setHUDVisible(false);
+      this.closePanel();
+      const node = el(`<div class="ending" role="dialog" aria-label="${o.kicker}"><div class="end-bar t"></div><div class="end-bar b"></div>
+        <div class="end-cap" aria-live="polite"></div><button class="end-skip">Skip ›</button>
+        <div class="end-card" hidden><div class="end-inner">
+          <div class="end-kicker">${o.kicker}</div>
+          <div class="end-logo">${wordmarkSVG()}</div>
+          <h2 class="end-title">${o.title}</h2>
+          ${o.epilogue.map((p) => `<p class="end-p">${p}</p>`).join('')}
+          <div class="statgrid end-stats">${o.stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+          ${o.credits ? `<div class="end-credits"><span>Thank you for sailing.</span></div>` : ''}
+          <button class="btn r-ok end-go">${o.button}</button>
+        </div></div></div>`);
+      const cap = node.querySelector('.end-cap') as HTMLElement;
+      const card = node.querySelector('.end-card') as HTMLElement;
+      let i = 0, timer = 0;
+      const showCard = () => {
+        clearTimeout(timer);
+        cap.remove();
+        node.querySelector('.end-skip')?.remove();
+        card.hidden = false;
+        node.classList.add('carded');
+        audio.discover(4);
+      };
+      const next = () => {
+        if (i >= o.lines.length) return showCard();
+        const l = o.lines[i++];
+        cap.innerHTML = `<div class="ec-line">${l.who ? `<div class="narr-face">${portraitSVG(l.who)}</div>` : ''}<div><div class="ec-who">${l.name}</div><div class="ec-text">${l.text}</div></div></div>`;
+        timer = window.setTimeout(next, Math.max(3200, 1400 + l.text.length * 48));
+      };
+      node.querySelector('.end-skip')!.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showCard();
+      });
+      node.querySelector('.end-go')!.addEventListener('click', () => {
+        this.setHUDVisible(true);
+        o.onEnd();
+      });
+      setTimeout(next, 900);
+      return node;
+    });
+  }
+
   // ───────── title ─────────
   showTitle(isNew: boolean) {
     this.setHUDVisible(false);
@@ -1433,8 +1505,13 @@ export class UI {
       const open = openRumours(s.data);
       const reach = { crossSwell: s.stats.crossSwell, crossStorm: s.stats.crossStorm, heavy: !!s.stats.salvage };
       body.innerHTML = `<div class="speech"><b>Old Wren:</b> ${hints[0] ?? '“Every chart is a promise someone forgot to keep. Here are a few I haven’t kept.”'}</div>${hints.slice(1).map((h) => `<div class="speech">${h}</div>`).join('')}
+        ${this.eyewallHTML()}
         <div class="section-title">Rumours</div>
         <div class="note">Pin a rumour and it becomes your Captain’s Log side lead. Tap the side lead on the Log to follow it.</div>`;
+      body.querySelector('.eyewall-buy')?.addEventListener('click', () => {
+        this.game.buyEyewallChart();
+        render();
+      });
       for (const r of open) {
         const pinned = s.data.pinned.includes(r.id);
         const far = !canReach(r.region, reach);
@@ -1453,6 +1530,20 @@ export class UI {
       this.backBtn(body);
     };
     render();
+  }
+
+  /** Wren's Eyewall Chart, once the Summit chart is home (the $10 pass, Phase 1): the way through the lightning. */
+  private eyewallHTML() {
+    const d = this.store.data;
+    if (!d.flags.includes('summit_home')) return '';
+    if (d.flags.includes('eyewall_chart')) return `<div class="section-title">The Eyewall Chart</div><div class="note">“The safe line is drawn. The lightning doesn’t read charts, mind. Watch the water, and turn when it lights.”</div>`;
+    const pages = TB_PAGES.filter((id) => !!d.discoveries[id]).length;
+    if (pages < TB_PAGES.length) return `<div class="section-title">The Eyewall Chart</div><div class="note">“My father never drew a thing without hiding a copy. Three log pages, Captain: Turtle Atoll, Lantern Rock, Canopy Rise. Look for oilskin. Bring them and I’ll draw you the way through.” <b>${pages}/${TB_PAGES.length} found.</b></div>`;
+    const can = this.store.canAfford(EYEWALL_CHART);
+    return `<div class="section-title">The Eyewall Chart</div>
+      <div class="row eyewall"><div class="r-main"><div class="r-title">${glyph('pin')}A way through the lightning</div>
+      <div class="r-sub">“His pages say the lightning walks, it doesn’t wander. I can draw you the line it leaves open. I’ll need a radio direction-finder built for it, and that isn’t cheap.”</div>${costHTML(this.store, EYEWALL_CHART)}</div>
+      <button class="btn eyewall-buy" ${can ? '' : 'disabled'}>Draw it</button></div>`;
   }
 
   curiosPanel() {
