@@ -34,6 +34,8 @@ import { PLAY_EFFECT } from '../data/ship';
 import { jobText } from '../game/dockJobs';
 import { EYEWALL_CHART } from '../data/summit';
 import { TB_PAGES } from '../data/progress';
+import { encodeSave, decodeSave } from '../state/saveCode';
+import { migrate } from '../state/store';
 
 export interface GameAPI {
   store: Store;
@@ -1126,6 +1128,163 @@ export class UI {
     });
   }
 
+  // ───────── save codes (the $10 pass, Phase 2) ─────────
+  /** “3 days ago”, for the last backup. */
+  private ago(t: number) {
+    if (!t) return 'never';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 2) return 'just now';
+    if (m < 60) return `${m} minutes ago`;
+    const h = Math.round(m / 60);
+    if (h < 36) return `${h} hour${h === 1 ? '' : 's'} ago`;
+    const d = Math.round(h / 24);
+    return `${d} days ago`;
+  }
+
+  /** Copy the voyage as a save code (or show it to copy by hand). Resolves true once it is on the clipboard. */
+  async copySaveCode(): Promise<boolean> {
+    const s = this.store;
+    s.saveNow();
+    void navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the save (a no-op where already granted)
+    const code = await encodeSave(s.data);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(code);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (ok) {
+      s.data.backupAt = Date.now();
+      s.commit();
+      this.toast('Save code copied ✔ Paste it somewhere safe: notes, or an email to yourself.', { color: '#4f9a95', life: 4.5 });
+    } else this.showCode(code);
+    return ok;
+  }
+
+  /** Where the clipboard is refused: the code in a box, selected, to copy by hand. */
+  private showCode(code: string) {
+    this.queueReveal(() => {
+      const node = el(`<div class="reveal"><div class="reveal-card savecode-card" style="--rc:#4f9a95">
+        <div class="r-kicker">Your save code</div><div class="r-name">Copy this</div>
+        <textarea class="code-box" readonly rows="5" aria-label="Save code">${code}</textarea>
+        <div class="r-desc">Select it all and copy it somewhere safe. Paste it into Settings › Restore on any device.</div>
+        <button class="btn r-ok">Done</button></div></div>`);
+      const ta = node.querySelector('textarea') as HTMLTextAreaElement;
+      setTimeout(() => ta.select(), 60);
+      node.querySelector('.r-ok')!.addEventListener('click', () => {
+        this.store.data.backupAt = Date.now();
+        this.store.commit();
+      });
+      return node;
+    });
+  }
+
+  /** The save as a small text file, for players who keep files rather than notes. */
+  async downloadSave() {
+    const s = this.store;
+    s.saveNow();
+    const code = await encodeSave(s.data);
+    const day = new Date().toISOString().slice(0, 10);
+    const text = `SCRAP TIDE save · ${day}\n${s.discoveryCount} discoveries · ${s.data.gold} gold · ${VESSELS[s.data.vessel].name}\n\nTo restore: Settings › Your save › Restore from a code, and paste the line below.\n\n${code}\n`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = `scrap-tide-save-${day}.txt`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    s.data.backupAt = Date.now();
+    s.commit();
+    this.toast('Backup file saved ✔', { color: '#4f9a95' });
+  }
+
+  private backupHTML() {
+    const s = this.store;
+    if (s.sandbox) return `<div class="section-title">Your save</div><div class="note">This is a preview visit: nothing here is saved, and your real voyage is untouched.</div>`;
+    return `<div class="section-title">Your save</div>
+      <div class="note">Your voyage lives in this browser only. Clearing site data or private browsing can lose it. A save code keeps it safe, and moves it to another device.<br><b>Last backup: ${this.ago(s.data.backupAt)}</b></div>
+      <div class="bk-row"><button class="btn green bk-copy">Copy save code</button><button class="btn ghost bk-file">Download</button></div>
+      <details class="bk-restore"><summary>Restore from a code</summary>
+        <textarea class="code-box bk-in" rows="4" placeholder="Paste a save code (SCRAPTIDE.1…)" aria-label="Save code to restore"></textarea>
+        <div class="bk-msg note" role="status"></div>
+        <button class="btn bk-check" style="width:100%">Check code</button>
+      </details>
+      ${s.canUndoImport ? `<button class="btn ghost bk-undo" style="width:100%;margin-top:8px">Put back the voyage this one replaced</button>` : ''}`;
+  }
+
+  private bindBackup(body: HTMLElement) {
+    const s = this.store;
+    if (s.sandbox) return;
+    body.querySelector('.bk-copy')!.addEventListener('click', () => void this.copySaveCode());
+    body.querySelector('.bk-file')!.addEventListener('click', () => void this.downloadSave());
+    const input = body.querySelector('.bk-in') as HTMLTextAreaElement;
+    const msg = body.querySelector('.bk-msg') as HTMLElement;
+    const check = body.querySelector('.bk-check') as HTMLButtonElement;
+    let ready: Record<string, unknown> | null = null;
+    input.addEventListener('input', () => {
+      ready = null;
+      check.textContent = 'Check code';
+      check.classList.remove('danger');
+      msg.textContent = '';
+    });
+    check.addEventListener('click', async () => {
+      if (ready) {
+        // second tap: replace (the current voyage is kept to put back)
+        if (s.importSave(ready)) {
+          this.closePanel();
+          this.toast('Voyage restored. Setting sail…', { color: '#4f9a95' });
+          setTimeout(() => location.reload(), 700);
+        } else msg.textContent = 'This browser wouldn’t let the game save. Free some space and try again.';
+        return;
+      }
+      const r = await decodeSave(input.value);
+      if (!r.ok) {
+        msg.innerHTML = `<b style="color:#9a2a14">${r.error}</b>`;
+        audio.deny();
+        return;
+      }
+      const d = migrate(r.data);
+      const disc = Object.keys(d.discoveries).length;
+      const goal = d.quest === 'free' ? GOALS[d.goal]?.text : 'First Voyage';
+      msg.innerHTML = `A voyage with <b>${d.gold.toLocaleString()} gold</b>, <b>${disc} discoveries</b>, the <b>${VESSELS[d.vessel].name}</b>${goal ? `, on “${goal}”` : ''}${d.updated ? `. Saved ${new Date(d.updated).toLocaleDateString()}` : ''}.<br>Restoring replaces the voyage on this device. It isn’t lost: you can put it back from here.`;
+      ready = r.data;
+      check.textContent = 'Replace my voyage with this one';
+      check.classList.add('danger');
+      audio.ui();
+    });
+    body.querySelector('.bk-undo')?.addEventListener('click', () => {
+      if (s.undoImport()) {
+        this.toast('Your previous voyage is back. Setting sail…', { color: '#4f9a95' });
+        setTimeout(() => location.reload(), 700);
+      }
+    });
+  }
+
+  /**
+   * After a big moment (a new boat, an ending), a card that asks the player to back up: their voyage lives in one
+   * browser. Copying the code from the card counts as a backup.
+   */
+  backupPrompt(why: string) {
+    if (this.store.sandbox) return;
+    this.queueReveal(() => {
+      const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:#4f9a95"><div class="rays"></div>
+        <div class="r-kicker">${why}</div><div class="r-name">Back up your save</div>
+        <div class="r-desc">Your voyage lives only in this browser. A save code keeps it safe if site data is cleared, and moves it to another device.</div>
+        <div class="bk-row"><button class="btn green bk-copy">Copy save code</button><button class="btn ghost r-ok">Later</button></div></div></div>`);
+      const copy = node.querySelector('.bk-copy') as HTMLButtonElement;
+      copy.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (await this.copySaveCode()) {
+          copy.textContent = 'Copied ✔';
+          copy.disabled = true;
+          (node.querySelector('.r-ok') as HTMLElement).textContent = 'Done';
+        } else (node.querySelector('.r-ok') as HTMLElement).click();
+      });
+      return node;
+    });
+  }
+
   // ───────── title ─────────
   showTitle(isNew: boolean) {
     this.setHUDVisible(false);
@@ -1882,6 +2041,7 @@ export class UI {
       <div class="stat"><b>${s.data.hauls}</b><span>salvage hauls</span></div><div class="stat"><b>${s.data.upgrades.length}</b><span>upgrades</span></div><div class="stat"><b>${s.data.chestsOpened}</b><span>caches dug up</span></div></div>
       <button class="btn green save" style="width:100%;margin:6px 0">Save now</button>
       <div class="note">Progress saves automatically on this device after every discovery, sale and upgrade.</div>
+      ${this.backupHTML()}
       <div class="section-title">How to play</div>
       <div class="note" style="text-align:left">• Drag the wheel toward where you want to go. Push further for more sail or throttle.<br>• Tap ENGINE to motor against the wind (burns fuel).<br>• Drag anywhere else to look around. Pinch to zoom.<br>• Slow down beside a beacon buoy and tap SALVAGE. Reel when the needle is in the green.<br>• Sail into drifting caches. Rescue castaways to grow your crew.<br>• Storms batter the hull: armour, a Mechanic and patch kits keep you afloat.<br>• Anchor near islands to go ashore and DIG at the X on marked charts.</div>
       <button class="btn danger reset" style="width:100%;margin-top:16px">Start a new voyage (erase save)</button>`;
@@ -1927,6 +2087,7 @@ export class UI {
       s.saveNow();
       this.toast('Progress saved ✔', { color: '#4f9a95' });
     });
+    this.bindBackup(body);
     let armed = false;
     const rb = body.querySelector('.reset') as HTMLButtonElement;
     rb.addEventListener('click', () => {

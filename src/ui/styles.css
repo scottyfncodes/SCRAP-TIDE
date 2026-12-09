@@ -939,3 +939,16 @@ body.calm .quest.pulse { animation: none; }
 .ending .end-credits b { font: 400 20px var(--display); letter-spacing: 1px; color: var(--sun-gold); }
 .ending .end-go { min-width: 220px; }
 body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
+
+/* ── the $10 pass, Phase 2: save codes ── */
+.bk-row { display: flex; gap: 8px; margin: 8px 0; }
+.bk-row .btn { flex: 1; }
+.reveal-card .bk-row { margin-top: 14px; }
+.bk-restore { margin: 8px 0; }
+.bk-restore summary { font-family: var(--label); font-weight: 800; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink); cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
+.code-box { width: 100%; box-sizing: border-box; font: 500 12px/1.35 var(--mono); color: var(--ink); background: rgba(246,248,243,.55); border: 1px solid rgba(26,26,23,.35); border-radius: 3px; padding: 8px; resize: vertical; word-break: break-all; }
+.savecode-card .code-box { margin: 10px 0 4px; max-height: 40vh; }
+.bk-restore summary { list-style: none; gap: 8px; }
+.bk-restore summary::-webkit-details-marker { display: none; }
+.bk-restore summary::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent var(--copper-dk); transition: transform .15s; }
+.bk-restore[open] summary::before { transform: rotate(90deg); }

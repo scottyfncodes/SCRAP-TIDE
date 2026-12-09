@@ -12,6 +12,8 @@ import { dealBoard, type Job } from '../game/dockJobs';
 
 const KEY = 'tidebreakers.save.v1';
 const BACKUP_KEY = 'tidebreakers.save.v1.bak';
+/** the voyage that was on this device before a save code replaced it (the $10 pass, Phase 2): one tap undoes a restore */
+export const PREIMPORT_KEY = 'tidebreakers.save.v1.preimport';
 export const SAVE_VERSION = 9;
 
 export interface Stack {
@@ -87,6 +89,8 @@ export interface SaveData {
   tiers: { junk: number; common: number; rare: number; legendary: number }; // finds hauled, by tier
   // v8: the Daily Tide (loop pass Phase 3)
   daily: { last: string | null; streak: number; best: Record<string, number>; runs: number; active: string | null; perfects: number; legendary: number };
+  // the $10 pass, Phase 2: when the player last copied or downloaded a save code (0: never)
+  backupAt: number;
 }
 
 export function freshSave(): SaveData {
@@ -147,6 +151,7 @@ export function freshSave(): SaveData {
     setsDone: [],
     tiers: { junk: 0, common: 0, rare: 0, legendary: 0 },
     daily: { last: null, streak: 0, best: {}, runs: 0, active: null, perfects: 0, legendary: 0 },
+    backupAt: 0,
   };
 }
 
@@ -156,7 +161,8 @@ export function freshJobs(seedFrom: number) {
   return { board: dealBoard(seed, 0, 0), seed, serial: 3, done: 0 };
 }
 
-function migrate(raw: any): SaveData {
+/** Any save, of any version, brought up to this one (exported for save codes: a restored code goes through it too). */
+export function migrate(raw: any): SaveData {
   const base = freshSave();
   if (!raw || typeof raw !== 'object') return base;
   // Shallow-merge so new fields added in later versions get defaults.
@@ -360,6 +366,9 @@ export class Store {
       return;
     }
     try {
+      // never wiped outright: the voyage you erase waits in its own slot until it is restored or replaced
+      const cur = localStorage.getItem(KEY);
+      if (cur) localStorage.setItem(PREIMPORT_KEY, cur);
       localStorage.removeItem(KEY);
       localStorage.removeItem(BACKUP_KEY);
     } catch {
@@ -369,6 +378,51 @@ export class Store {
     this.isNew = true;
     this.saveNow();
     this.emit();
+  }
+
+  /**
+   * Replace this device's voyage with one from a save code (already checked by saveCode.invalidSave). Nothing is wiped:
+   * the voyage it replaces is kept in its own slot, and `undoImport` puts it back. The caller reloads the page.
+   */
+  importSave(raw: unknown): boolean {
+    if (this.sandbox) return false;
+    try {
+      const cur = localStorage.getItem(KEY);
+      if (cur) localStorage.setItem(PREIMPORT_KEY, cur);
+      const next = migrate(raw);
+      next.updated = Date.now();
+      next.backupAt = Date.now(); // the player holds the code they just restored from
+      if (cur) localStorage.setItem(BACKUP_KEY, cur);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      this.data = next;
+      return true;
+    } catch (e) {
+      console.warn('Import failed', e);
+      return false;
+    }
+  }
+  /** Is there a voyage a restore replaced, to put back? */
+  get canUndoImport() {
+    try {
+      return !this.sandbox && !!localStorage.getItem(PREIMPORT_KEY);
+    } catch {
+      return false;
+    }
+  }
+  /** Put back the voyage the last restore replaced (and keep the restored one as the backup). */
+  undoImport(): boolean {
+    if (this.sandbox) return false;
+    try {
+      const prev = localStorage.getItem(PREIMPORT_KEY);
+      if (!prev) return false;
+      const cur = localStorage.getItem(KEY);
+      if (cur) localStorage.setItem(BACKUP_KEY, cur);
+      localStorage.setItem(KEY, prev);
+      localStorage.removeItem(PREIMPORT_KEY);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   on(fn: Listener) {
