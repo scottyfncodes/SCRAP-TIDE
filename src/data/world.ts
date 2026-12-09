@@ -43,6 +43,8 @@ export interface ScriptedFind {
   requiresItem?: string; // key etc.
   requiresText?: string;
   requiresUpgrade?: string; // e.g. a cave find that stays dark until String Lights & Spotlight are fitted
+  requiresFlag?: string; // a find that waits on a story beat (the Last Summit's seedling, until the Iron Queen is sunk)
+  showFlag?: string; // a find that isn't there at all until a story beat (the Tidebreaker's log pages, once Wren has read the Summit chart)
 }
 
 export interface IslandDef {
@@ -133,6 +135,7 @@ export const ISLANDS: IslandDef[] = [
       { id: 'turtle_bottle', kind: 'bottle', x: 6, z: 33, label: 'Search the bottle', loot: [], fragment: 'turtle_scrap' },
       { id: 'turtle_cave', kind: 'crate', x: -20.5, z: -18.5, label: 'Shine a light into the Belly', loot: [{ id: 'sea_glass', n: 3 }, { id: 'pearl', n: 1 }],
         fragment: 'keeper_light', requiresUpgrade: 'deck_lights', requiresText: 'Pitch black in there. You can hear water dripping and something metal knocking. A boat spotlight would reach in: Marlo fits String Lights & Spotlight.' },
+      { id: 'turtle_tblog', kind: 'crate', x: -4, z: 4, label: 'Search the oilskin bundle', loot: [{ id: 'tb_log_wind', n: 1 }], showFlag: 'summit_home' },
       { id: 'turtle_seedling', kind: 'plant', plant: 'flora_seedling', x: -16, z: 6, label: 'Lift the seedling tin', loot: [{ id: 'seedling_tin', n: 1 }] },
     ],
     blurb: 'A ring of dead coral around the top of a drowned hill. Shaped like a turtle, if you squint. Something green was seen here.',
@@ -154,6 +157,7 @@ export const ISLANDS: IslandDef[] = [
         fragment: 'redfinch_b', requiresItem: 'old_key', requiresText: 'The sea-chest is locked tight. A barnacled lock… someone buried the key nearby, maybe on another island.' },
       { id: 'lantern_cave', kind: 'crate', x: 20.5, z: -7.4, label: 'Light up the smugglers’ undercut', loot: [{ id: 'electronics', n: 2 }, { id: 'fuel_can', n: 2 }],
         requiresUpgrade: 'deck_lights', requiresText: 'Pitch black in there. You can hear water dripping and something metal knocking. A boat spotlight would reach in: Marlo fits String Lights & Spotlight.' },
+      { id: 'lantern_tblog', kind: 'drawer', x: -5, z: -4, label: 'Open the tin under the stones', loot: [{ id: 'tb_log_lightning', n: 1 }], showFlag: 'summit_home' },
       { id: 'lantern_moss', kind: 'plant', plant: 'flora_moss', x: 2, z: -14, label: 'Peel up the moss', loot: [{ id: 'live_moss', n: 1 }] },
     ],
     blurb: 'The old coast light. The coast is gone. The light still watches.',
@@ -188,11 +192,25 @@ export const ISLANDS: IslandDef[] = [
       { id: 'canopy_cave', kind: 'crate', x: -9.4, z: -28.4, label: 'Light up the cave behind the falls', loot: [{ id: 'jar_of_soil', n: 1 }, { id: 'silver_piece', n: 5 }],
         requiresUpgrade: 'deck_lights', requiresText: 'Pitch black in there. You can hear water dripping and something metal knocking. A boat spotlight would reach in: Marlo fits String Lights & Spotlight.' },
       { id: 'canopy_flowers', kind: 'plant', plant: 'flora_flowering', x: -25.5, z: -6, label: 'Take the flowers under glass', loot: [{ id: 'flowering_jar', n: 1 }] },
+      { id: 'canopy_tblog', kind: 'crate', x: 3, z: 5, label: 'Search the oilskin bundle', loot: [{ id: 'tb_log_way', n: 1 }], showFlag: 'summit_home' },
       { id: 'canopy_potted', kind: 'plant', plant: 'flora_potted', x: 20, z: 10, label: 'Take the potted green', loot: [{ id: 'potted_green', n: 1 }, { id: 'jar_of_soil', n: 1 }] },
       { id: 'canopy_vine', kind: 'plant', plant: 'flora_fruit', x: 27, z: 19, label: 'Haul the tomato vine', loot: [{ id: 'fruit_vine', n: 1 }] },
       { id: 'canopy_sapling', kind: 'plant', plant: 'flora_sapling', x: 16, z: 3, label: 'Take a sapling from the last tree', loot: [{ id: 'tree_sapling', n: 1 }] },
     ],
     blurb: 'The last hilltop with soil on it. The gardeners are long gone, but behind their scrap walls the last tree still stands.',
+  },
+  // the Last Summit (the $10 pass, Phase 1; data/summit.ts SUMMIT): the last mountaintop above the water, in the calm
+  // eye inside the Stormwall. Bare rock, a wild tree nobody planted, and something growing on its own.
+  {
+    id: 'summit', name: 'The Last Summit', region: 'stormwall', x: 560, z: -876, r: 26, peak: 20, seed: 91, style: 'rocky',
+    palms: 0, rocks: 14, foliage: 0, shells: 4,
+    landmarks: [{ type: 'boulder', x: -9, z: 11 }],
+    caches: [],
+    finds: [
+      { id: 'summit_wild', kind: 'plant', plant: 'flora_seedling', x: -4, z: 9, label: 'Kneel by the wild seedling', loot: [{ id: 'wild_seedling', n: 1 }],
+        requiresFlag: 'queen_sunk', requiresText: 'The Iron Queen’s saw-boat circles the beach. Nobody is kneeling anywhere while she is afloat.' },
+    ],
+    blurb: 'Land. Real land, high and dry, with a tree on it that nobody planted.',
   },
 ];
 
@@ -345,6 +363,11 @@ export const STRUCTURES: StructureDef[] = [
   { kind: 'crane', x: -330, z: -170, rot: 2.2, scale: 0.9, r: 12 },
   { kind: 'tower_glass', x: -150, z: -990, rot: 0.3, scale: 1.4, r: 17 },
   { kind: 'tower_brick', x: -280, z: -990, rot: -0.2, scale: 1.3, r: 16 },
+  // the Last Summit's waters (data/summit.ts): the Tidebreaker on the bottom, the observatory's last floor, the vault's door
+  { kind: 'trawler', x: 498, z: -858, rot: 0.8, scale: 1.2, r: 10 },
+  { kind: 'tower_stump', x: 600, z: -930, rot: 1.9, scale: 0.85, r: 9 },
+  { kind: 'container', x: 612, z: -834, rot: 0.4, variant: 'teal', r: 7 },
+  { kind: 'container', x: 620, z: -846, rot: 1.9, variant: 'red', r: 7 },
 ];
 
 export type ServiceId = 'appraiser' | 'shipwright' | 'cartographer' | 'curios' | 'fuel' | 'repair' | 'workbench' | 'recruit';
@@ -449,6 +472,19 @@ export const SALVAGE_SITES: SalvageSiteDef[] = [
     loot: [L('electronics', 4, 2, 4), L('alloy_plate', 3, 1, 2), L('diamond_ring', 2, 1), L('gold_bar', 2, 1), L('seed_packet', 2, 1), L('jar_of_soil', 1, 1)],
     first: [{ id: 'summit_chart', n: 1 }, { id: 'gold_bar', n: 2 }],
     blurb: 'The tallest thing left in the world. At the top: the chart everybody whispers about.' },
+  // the Last Summit (the $10 pass, Phase 1): three wrecks nobody has ever worked, in the calm eye
+  { id: 'sv_tidebreaker', name: 'The Tidebreaker', kind: 'wreck', x: 498, z: -858, r: 26, region: 'stormwall', difficulty: 3, heavy: true, rolls: 5, respawn: 900,
+    loot: [L('alloy_plate', 4, 1, 2), L('engine_parts', 3, 1, 2), L('electronics', 3, 2, 3), L('gold_bar', 2, 1), L('sextant', 1, 1), L('ship_in_bottle', 1, 1)],
+    first: [{ id: 'tidebreaker_bell', n: 1 }, { id: 'gold_bar', n: 2 }],
+    blurb: 'Black and gold under the water. The expedition boat that left Driftholm forty years ago, and made it.' },
+  { id: 'sv_observatory', name: 'The Observatory Dome', kind: 'rooftop', x: 600, z: -930, r: 22, region: 'stormwall', difficulty: 3, heavy: true, rolls: 5, respawn: 900,
+    loot: [L('electronics', 5, 2, 4), L('wire', 4, 2, 4), L('diamond_ring', 2, 1), L('gold_watch', 2, 1), L('traffic_light', 1, 1), L('polaroid', 1, 1)],
+    first: [{ id: 'star_atlas', n: 1 }, { id: 'electronics', n: 4 }],
+    blurb: 'The top of a mountaintop observatory, its dome cracked open like an egg. The telescope still points up.' },
+  { id: 'sv_seedvault', name: 'The Seed Vault Door', kind: 'containers', x: 616, z: -840, r: 24, region: 'stormwall', difficulty: 3, heavy: true, rolls: 4, respawn: 900,
+    loot: [L('seed_packet', 4, 1, 2), L('jar_of_soil', 3, 1), L('alloy_plate', 3, 1, 2), L('canvas', 3, 2, 3), L('seedling_tin', 2, 1)],
+    first: [{ id: 'vault_seeds', n: 1 }, { id: 'jar_of_soil', n: 1 }],
+    blurb: 'Shipping containers jammed in the mouth of the mountain’s seed vault. Cold air still breathes out of the gap.' },
 ];
 export const SALVAGE_MAP: Record<string, SalvageSiteDef> = Object.fromEntries(SALVAGE_SITES.map((s) => [s.id, s]));
 
@@ -525,6 +561,7 @@ export const POIS = [
   { id: 'graveyard', name: 'Rustfang Graveyard', x: 270, z: 650 },
   { id: 'hollow', name: 'Rooftop Hollow', x: -235, z: -70 },
   { id: 'spire', name: 'The Meridian Spire', x: -210, z: -1040 },
+  { id: 'summit', name: 'The Last Summit', x: 560, z: -876, blurb: 'The eye of the Stormwall: calm water, sunlight, and land.' },
   { id: 'hold', name: 'Rustfang Hold', x: 350, z: 625, blurb: 'A raider atoll of scrap walls and a hull-plate gate. The scorch marks are from the last people who tried.' },
   ...SEA_MARKS.map((m) => ({ id: m.id, name: m.name, x: m.x, z: m.z, blurb: m.blurb })),
   { id: 'canopy', name: 'The Last Tree', x: -318, z: -312, blurb: 'Green. Actual green, on the hilltop, behind scrap walls. Someone fought to keep it alive.' },

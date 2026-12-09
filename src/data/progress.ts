@@ -26,6 +26,10 @@ export const MILESTONES: MilestoneDef[] = [
   { id: 'm_helios', name: 'Under the Flare', desc: 'Dock at Rig Helios.', cond: { kind: 'flag', flag: 'docked_helios' }, reward: { gold: 60, cosmetic: 'flag_helios' } },
   { id: 'm_stormwall', name: 'Through the Wall', desc: 'Reach the Meridian Spire inside the Stormwall.', cond: { kind: 'flag', flag: 'reached_spire' }, reward: { gold: 400, cosmetic: 'paint_storm' } },
   { id: 'm_thirty', name: 'Archivist of the Drowned', desc: 'Catalog 30 different discoveries.', cond: { kind: 'discoveries', n: 30 }, reward: { gold: 250 } },
+  // the Last Summit (the $10 pass, Phase 1)
+  { id: 'm_eye', name: 'Into the Eye', desc: 'Cross the eyewall to the Last Summit.', cond: { kind: 'flag', flag: 'summit_eye' }, reward: { gold: 150, cosmetic: 'sail_eye' } },
+  { id: 'm_queen', name: 'Queen’s Bane', desc: 'Sink the Iron Queen.', cond: { kind: 'flag', flag: 'queen_sunk' }, reward: { gold: 300, cosmetic: 'flag_queen' } },
+  { id: 'm_summit', name: 'Land', desc: 'Stand on the Last Summit.', cond: { kind: 'flag', flag: 'summit_land' }, reward: { gold: 500, cosmetic: 'paint_summit' } },
 ];
 
 // Guided onboarding. Each step is checked by the game against live state.
@@ -106,7 +110,23 @@ export const GOALS: GoalDef[] = [
   { id: 'g_raiders', text: 'Drive off a Rustfang raider', hint: 'They hunt around the tanker graveyard to the south. A Harpoon Turret helps.', reward: 100, target: { x: 270, z: 650 } },
   { id: 'g_brig', text: 'Commission the Salt Barge', hint: 'Motorway signs over the Graveyard. Vik builds her at Rig Helios from prize steel: canvas, rope, alloy plate and engine parts.', reward: 100, target: { x: -540, z: 170 } },
   { id: 'g_ironwake', text: 'Build the Ironwake Expedition Cat', hint: 'Alloy plate, engine parts and electronics. The only hull that survives the Stormwall.', reward: 150 },
-  { id: 'g_spire', text: 'Pierce the Stormwall: reach the Meridian Spire', hint: 'Due north, through the storm that never ends.', reward: 300, target: { x: -210, z: -1040 } },
-  { id: 'g_done', text: 'Find the Last Summit', hint: 'Your chart points beyond the edge of the map. To be continued…', reward: 0 },
+  { id: 'g_spire', text: 'Pierce the Stormwall: take the chart from the Spire', hint: 'Due north, through the storm that never ends. The chart is at the top of the Meridian Spire: SALVAGE it (the crane lifts it).', reward: 300, target: { x: -210, z: -1040 } },
+  // the Last Summit (the $10 pass, Phase 1; data/summit.ts): the chapter after the Spire. A save that sat on the old
+  // terminal goal (index 10, "to be continued") continues from the first of these, which took its index.
+  { id: 'g_chart_home', text: 'Bring the Summit chart home to Wren', hint: 'Dock at Driftholm with the chart aboard or in your vault. She will know what it means.', reward: 150, target: { x: 6, z: 168 } },
+  { id: 'g_pages', text: 'Find the Tidebreaker’s three log pages', hint: 'Wren’s father hid the way through the eyewall in three pages: on Turtle Atoll, Lantern Rock and Canopy Rise. Go ashore and look for an oilskin bundle.', reward: 150, target: { x: -150, z: 70 } },
+  { id: 'g_eyewall', text: 'Buy Wren’s Eyewall Chart', hint: 'From the three pages she can draw a way through the lightning round the Summit: 1,500 gold, circuit boards, engine parts and wire, at her table in Driftholm.', reward: 100, target: { x: 6, z: 168 } },
+  { id: 'g_eye', text: 'Cross the eyewall to the Last Summit', hint: 'North-east, deep in the Stormwall. Lightning walks the water: when a ring lights up ahead, turn out of it. Lightning Rods (workbench) take a strike each.', reward: 200, target: { x: 560, z: -876 } },
+  { id: 'g_summit_wrecks', text: 'Salvage the Summit’s three wrecks', hint: 'The Tidebreaker, the Observatory Dome and the Seed Vault Door, in the calm eye. All heavy: bring the crane.', reward: 250, target: { x: 498, z: -858 } },
+  { id: 'g_queen', text: 'Sink the Iron Queen', hint: 'Rustfang’s flagship followed your wake into the eye. Turn out of her charges, then HARPOON her while she wallows. Needs a Harpoon Turret (Rig Helios).', reward: 400, target: { x: 560, z: -876 } },
+  { id: 'g_summit', text: 'Go ashore on the Last Summit', hint: 'Land on the summit and climb. Something up there is growing on its own.', reward: 500, target: { x: 560, z: -876 } },
+  { id: 'g_done', text: 'The Captain’s Log is complete', hint: 'The world drowned. You didn’t. The sea is yours: the Daily Tide, the Catalog, every wreck still out there.', reward: 0 },
 ];
+
+/** The Log goals of the Last Summit chapter, in order: the postgame (data/summit.ts). */
+export const SUMMIT_GOALS = ['g_chart_home', 'g_pages', 'g_eyewall', 'g_eye', 'g_summit_wrecks', 'g_queen', 'g_summit'] as const;
+/** The three Summit wrecks the Log counts. */
+/** the Tidebreaker's log pages: Wren draws the Eyewall Chart from them */
+export const TB_PAGES = ['tb_log_wind', 'tb_log_lightning', 'tb_log_way'] as const;
+export const SUMMIT_SITES = ['sv_tidebreaker', 'sv_observatory', 'sv_seedvault'] as const;
 

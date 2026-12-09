@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { merge, paint, paintGradient, xf } from './materials';
 import { RNG } from '../core/noise';
 import { WORLD } from '../data/world';
+import { SUMMIT } from '../data/summit';
 import type { Atmosphere } from './atmosphere';
 import { model } from './assets';
 
@@ -146,7 +147,10 @@ export class Sky {
       const a = (i / 64) * Math.PI * 2 + rng.range(-0.03, 0.03);
       for (let k = 0; k < 4; k++) {
         const r = rng.range(50, 85);
-        wall.push(paint(xf(new THREE.SphereGeometry(r, 8, 6), c0.x + Math.cos(a) * (R + rng.range(-30, 60)), 40 + k * 70 + rng.range(-10, 20), c0.z + Math.sin(a) * (R + rng.range(-30, 60)), 0, 0, 0, [1.2, 1.1, 1.2]), '#ffffff'));
+        const x = c0.x + Math.cos(a) * (R + rng.range(-30, 60)), y = 40 + k * 70 + rng.range(-10, 20), z = c0.z + Math.sin(a) * (R + rng.range(-30, 60));
+        // the eye round the Last Summit (data/summit.ts): the wall's columns stand back from it, so the eye is open sky
+        if (Math.hypot(x - SUMMIT.x, z - SUMMIT.z) < SUMMIT.eyeR + r * 0.9) continue;
+        wall.push(paint(xf(new THREE.SphereGeometry(r, 8, 6), x, y, z, 0, 0, 0, [1.2, 1.1, 1.2]), '#ffffff'));
       }
     }
     const wallMesh = new THREE.Mesh(merge(wall), this.wallMat);

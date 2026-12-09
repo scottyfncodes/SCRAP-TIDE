@@ -190,6 +190,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'paint_rust', slot: 'paint', name: 'Honest Rust', colors: ['#a24b21', '#7f8a94'], cost: 40, rarity: 'common' },
   { id: 'paint_gilded', slot: 'paint', name: 'Gilded Hunter', colors: ['#2b1d14', '#f4c542'], unlock: 'm_first_chest', rarity: 'rare' },
   { id: 'paint_storm', slot: 'paint', name: 'Stormbreaker', colors: ['#3c4a5c', '#e9fbf6'], unlock: 'm_stormwall', rarity: 'legendary' },
+  { id: 'paint_summit', slot: 'paint', name: 'Summit Stone', colors: ['#6d6a5f', '#d6a62a'], unlock: 'm_summit', rarity: 'legendary' },
 
   { id: 'sail_plain', slot: 'sail', name: 'Plain Canvas', colors: ['#f1e6cc', '#f1e6cc'], rarity: 'common' },
   { id: 'sail_stripe', slot: 'sail', name: 'Red Stripe', colors: ['#f1e6cc', '#c0392b'], cost: 20, rarity: 'common' },
@@ -197,6 +198,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'sail_tarp', slot: 'sail', name: 'Blue Tarp Patchwork', colors: ['#2f6fb0', '#e8742a'], cost: 30, rarity: 'common' },
   { id: 'sail_shells', slot: 'sail', name: 'Beachcomber Shells', colors: ['#f1e6cc', '#e0607e'], unlock: 'm_beachcomber', rarity: 'rare' },
   { id: 'sail_billboard', slot: 'sail', name: 'Old Billboard', colors: ['#f6ead0', '#2b2f36'], unlock: 'm_salvager', rarity: 'epic' },
+  { id: 'sail_eye', slot: 'sail', name: 'Eye of the Storm', colors: ['#f1e6cc', '#3c4a5c'], unlock: 'm_eye', rarity: 'legendary' },
 
   { id: 'flag_none', slot: 'flag', name: 'No Flag', colors: ['#000', '#000'], rarity: 'common' },
   { id: 'flag_harbor', slot: 'flag', name: 'Driftholm Pennant', colors: ['#3a86ff', '#ffffff'], cost: 15, rarity: 'common' },
@@ -204,6 +206,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'flag_helios', slot: 'flag', name: 'Helios Sunburst', colors: ['#c8352a', '#f2b825'], unlock: 'm_helios', rarity: 'rare' },
   // sewn by Odessa for captains who have been through the Stormwall (character arc, PR 2.3)
   { id: 'flag_tidebreaker', slot: 'flag', name: 'Tidebreaker Colours', colors: ['#1a1a17', '#d6a62a'], rarity: 'legendary' },
+  { id: 'flag_queen', slot: 'flag', name: 'The Queen’s Ensign', colors: ['#c8352a', '#1a1a17'], unlock: 'm_queen', rarity: 'legendary' },
 ];
 
 export const UPGRADE_MAP: Record<string, UpgradeDef> = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));

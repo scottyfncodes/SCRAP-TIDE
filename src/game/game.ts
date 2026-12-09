@@ -30,7 +30,7 @@ import { FlipFX } from './flipfx';
 import { goalTarget } from './goalHelp';
 import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, crabMesh, plantFindMesh } from './fx';
 import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
-import { item, RARITY_ORDER, LIVING_GREEN, isLiving } from '../data/items';
+import { item, RARITY_ORDER, LIVING_GREEN, isLiving, CATALOG_ITEMS } from '../data/items';
 import { UPGRADE_MAP, VESSELS, COSMETIC_MAP, type VesselId } from '../data/ship';
 import { steerStep, STEER_SPIN_UP } from './steering';
 import { RECIPE_MAP } from '../data/crafting';
@@ -53,6 +53,9 @@ import { RaiderRun } from './raiderRun';
 import { Narrator } from './narration';
 import { pagePreviewVehicle } from '../state/preview';
 import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind } from './daily';
+import { Summit } from './summit';
+import { SUMMIT, EYEWALL_CHART } from '../data/summit';
+import { SUMMIT_SITES, TB_PAGES } from '../data/progress';
 import { progressJobs, claimJobs, type JobEvent } from './dockJobs';
 import { completedSets, bonusText, TIER_LABEL, tierOf } from '../data/loot';
 import { clockRate } from './trip';
@@ -116,6 +119,11 @@ export class Game implements GameAPI {
   events!: SeaEvents;
   vehicles!: Vehicles;
   raiderRun!: RaiderRun;
+  /** the Last Summit at sea: the eyewall's lightning and the Iron Queen (the $10 pass, Phase 1) */
+  summit!: Summit;
+  /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
+  private cine: { x: number; y: number; z: number; dist: number; pitch: number } | null = null;
+  private eyewallBolt = -10;
   /** Old Wren on the radio: context and how-to-play, voiced and captioned (game/narration.ts) */
   narr = new Narrator(this);
   /** Phase 4 hook: the raider wave-runner event. */
@@ -275,6 +283,7 @@ export class Game implements GameAPI {
     this.events = new SeaEvents(this);
     this.vehicles = new Vehicles(this);
     this.raiderRun = new RaiderRun(this);
+    this.summit = new Summit(this);
     this.onWreckLost = (w) => this.events.wreckLost(w);
     this.raiders = new Raiders(this);
     this.placeCastaways();
@@ -362,6 +371,9 @@ export class Game implements GameAPI {
       this.store.saveNow();
     } else {
       this.ui.toast('Welcome back, Captain. Your progress was restored.', { color: '#4f9a95', life: 3.5 });
+      // a captain who broke the Stormwall before it had an ending gets it now, once, and the road to the Summit
+      const d = this.store.data, spireAt = GOALS.findIndex((g) => g.id === 'g_spire');
+      if (d.quest === 'free' && d.goal > spireAt && !d.flags.includes('ending_spire') && !this.store.sandbox) setTimeout(() => this.ending('spire', 0), 2500);
     }
     if (this.boat.docked && !pagePreviewVehicle()) setTimeout(() => this.ui.toast('Push the wheel to cast off from the pier', { life: 3.5 }), 1200);
     // ?vehicle=waverunner | balloon: start out at sea with it launched (sandboxed preview, nothing is saved)
@@ -1020,6 +1032,8 @@ export class Game implements GameAPI {
             root.userData.needs = f.requiresUpgrade;
             root.visible = opened || this.store.has(f.requiresUpgrade);
           }
+          // the Tidebreaker's log pages aren't there until Wren has read the Summit chart
+          if (f.showFlag) root.userData.showFlag = f.showFlag, root.visible = opened || this.store.data.flags.includes(f.showFlag);
           this.scene.add(root);
           this.finds.push({ def: f, isl, obj: root, lid, x, z });
         }
@@ -1818,6 +1832,7 @@ export class Game implements GameAPI {
   }
 
   damage(n: number, msg: string | null) {
+    if (this.cine) return; // nothing hurts her while an ending plays
     const s = this.store.data, st = this.store.stats;
     // armour plating shrugs off the first big hit of a trip (a ram, a rock, a rogue wave)
     if (st.shield && !this.shieldUsed && n >= 8 && this.mode === 'sail') {
@@ -1863,6 +1878,7 @@ export class Game implements GameAPI {
     this.engineOn = false;
     this.ui.fade(() => {
       this.swamping = false;
+      this.summit.reset();
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
       const value = holdValue(s.data.cargo);
@@ -2299,6 +2315,23 @@ export class Game implements GameAPI {
   }
   private harpoonShot() {
     if (this.harpoonBusy) return;
+    if (this.summit.queenInReach()) {
+      this.harpoonBusy = true;
+      audio.ui();
+      this.ui.harpoonRing('THE QUEEN').then((grade) => {
+        this.harpoonBusy = false;
+        if (grade === 'miss') {
+          audio.splash();
+          this.haptic([10, 30, 10]);
+          return this.say('hmiss', 'Missed! Reel in and try again.', 1.5, { color: '#c9b48a' });
+        }
+        audio.harpoon();
+        this.haptic(grade === 'perfect' ? [30, 30, 70] : 40);
+        this.jobEvent({ kind: 'harpoon' });
+        this.summit.harpoonQueen(grade);
+      });
+      return;
+    }
     const raider = this.raiders.inRange();
     const rider = raider ? null : this.raiderRun.nearest((this.store.stats.harpoon || 0) * 1.4);
     const cache = raider || rider ? null : this.harpoonCache();
@@ -2329,6 +2362,32 @@ export class Game implements GameAPI {
     });
   }
 
+  private nextPage() {
+    const d = this.store.data;
+    let best: { x: number; z: number } | null = null, bd = Infinity;
+    for (const f of this.finds) {
+      if (f.def.showFlag !== 'summit_home' || d.findsOpened.includes(f.def.id)) continue;
+      const dd = Math.hypot(f.x - this.boat.x, f.z - this.boat.z);
+      if (dd < bd) (bd = dd), (best = { x: f.x, z: f.z });
+    }
+    return best;
+  }
+
+  buyEyewallChart() {
+    const s = this.store;
+    if (s.data.flags.includes('eyewall_chart') || !TB_PAGES.every((id) => !!s.data.discoveries[id])) return;
+    if (!s.canAfford(EYEWALL_CHART)) {
+      audio.clunk();
+      return this.ui.toast('Not enough to pay Wren yet', { color: '#c9b48a' });
+    }
+    s.pay(EYEWALL_CHART);
+    s.data.flags.push('eyewall_chart');
+    s.commit();
+    audio.discover(3);
+    this.ui.stamp('EYEWALL CHARTED', 'Sail north-east to the Last Summit');
+    this.ui.closePanel();
+  }
+
   chartExtras() {
     const d = this.store.data;
     return {
@@ -2338,7 +2397,8 @@ export class Game implements GameAPI {
       castaways: CASTAWAYS.filter((c) => !d.castaways.includes(c.id) && (this.store.hasRole('navigator') || this.store.stats.radar > 0)).map((c) => ({ x: c.x, z: c.z })),
       structures: STRUCTURES.map((s) => ({ x: s.x, z: s.z, kind: s.kind })),
       raiders: RAIDER_ZONE_LIST.map((r) => ({ x: r.x, z: r.z, r: r.r, name: r.name })),
-      pois: POIS,
+      // the Summit stays off the chart until Wren has read the Spire chart
+      pois: POIS.filter((p) => p.id !== 'summit' || d.flags.includes('summit_home') || d.flags.includes('summit_eye')),
       pins: d.pinned.map((id) => RUMOUR_MAP[id]).filter(Boolean).map((r) => ({ x: r.x, z: r.z, name: r.label })),
     };
   }
@@ -2366,15 +2426,79 @@ export class Game implements GameAPI {
       g_raiders: () => d.raidersRepelled > 0,
       g_brig: () => d.vesselsOwned.includes('brig') || d.vesselsOwned.includes('ironwake'),
       g_ironwake: () => d.vesselsOwned.includes('ironwake'),
-      g_spire: () => d.flags.includes('reached_spire'),
+      g_spire: () => d.firstHauls.includes('sv_spire'),
+      g_chart_home: () => d.flags.includes('summit_home'),
+      g_pages: () => TB_PAGES.every((id) => !!d.discoveries[id]),
+      g_eyewall: () => d.flags.includes('eyewall_chart'),
+      g_eye: () => d.flags.includes('summit_eye'),
+      g_summit_wrecks: () => SUMMIT_SITES.every((id) => d.firstHauls.includes(id)),
+      g_queen: () => d.flags.includes('queen_sunk'),
+      g_summit: () => d.flags.includes('summit_land'),
     };
     if (done[g.id]?.()) {
       const reward = s.completeGoal(g.id);
       const next = GOALS[s.data.goal];
       audio.discover(3);
-      this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
       s.commit();
+      // the two big beats get a proper ending instead of a Log card
+      if (g.id === 'g_spire') return this.ending('spire', reward);
+      if (g.id === 'g_summit') return this.ending('summit', reward);
+      this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${next.text}</b><br>${next.hint}`, 'Onward');
     }
+  }
+
+  /** The Stormwall ending (the chart comes off the Spire) and the true ending (the Last Summit): letterboxed, the camera circles, Wren talks you home. */
+  private ending(which: 'spire' | 'summit', reward: number) {
+    const d = this.store.data;
+    const flag = `ending_${which}`;
+    if (!d.flags.includes(flag)) d.flags.push(flag);
+    this.store.commit();
+    const hrs = d.stats.playSec / 3600;
+    const time = hrs >= 1 ? `${Math.floor(hrs)}h ${Math.round((hrs % 1) * 60)}m` : `${Math.max(1, Math.round(d.stats.playSec / 60))}m`;
+    const stats: [string, string][] = [
+      ['Discoveries', `${this.store.discoveryCount}/${CATALOG_ITEMS.length}`],
+      ['Hauls', `${d.hauls}`],
+      ['Gold earned', `${d.stats.goldEarned.toLocaleString()}`],
+      ['Meters sailed', `${Math.round(d.stats.distance).toLocaleString()}`],
+      ['Raiders repelled', `${d.raidersRepelled}`],
+    ];
+    if (d.stats.playSec > 600) stats.push(['Time at sea', time]);
+    const next = GOALS[d.goal];
+    const spire = which === 'spire';
+    const place = spire ? { x: -210, z: -1040 } : { x: SUMMIT.x, z: SUMMIT.z };
+    // the camera circles the place, if she is there; a captain replaying it at home (an old save) watches their own boat
+    const there = Math.hypot(this.boat.x - place.x, this.boat.z - place.z) < 400;
+    const at = there ? place : { x: this.boat.x, z: this.boat.z };
+    this.ui.ending({
+      kicker: spire ? 'The Stormwall is broken' : 'The Last Summit',
+      title: spire ? 'Past the edge of every chart' : 'Something is growing',
+      lines: spire
+        ? [
+            { who: null, name: 'The Meridian Spire', text: 'Sixty-one years of storm, and the old mast still stands. At the top, sealed in wax, a chart no one has seen since the water came.' },
+            { who: 'wren', name: 'Wren · on the radio', text: 'Captain? You’re breaking up. Tell me you’re holding what I think you’re holding.' },
+            { who: 'wren', name: 'Wren · on the radio', text: '“The Last Summit.” My father drew that mark. He said there was one hill the sea never took. Bring it home. Please.' },
+          ]
+        : [
+            { who: null, name: 'The Last Summit', text: 'Above the eye, the clouds part. The rock is warm. Between two stones, out of no soil anyone planted, a seedling has opened its first leaves.' },
+            { who: 'wren', name: 'Wren · on the radio', text: 'Captain. Say it again. Slowly.' },
+            { who: 'wren', name: 'Wren', text: 'Then the sea didn’t win. Bring it to Driftholm. We’ll plant it on the highest roof we have, and we’ll start again.' },
+          ],
+      epilogue: spire
+        ? [`You broke through the Stormwall and took the Summit chart from the Spire.${reward ? ` <b>+${reward} gold.</b>` : ''}`, `The Captain’s Log goes on: <b>${next?.text ?? ''}</b>`]
+        : [`Sixty-one years after the water, a green thing grew where no one planted it. You found it, and you brought it home.${reward ? ` <b>+${reward} gold.</b>` : ''}`, 'The sea is yours: every wreck still drifting, the Daily Tide, the Catalog, the raiders who never learn.'],
+      stats,
+      button: spire ? 'Sail home' : 'Keep sailing',
+      credits: !spire,
+      onStart: () => {
+        this.cine = there ? { x: at.x, y: spire ? 34 : 14, z: at.z, dist: spire ? 170 : 80, pitch: 0.22 } : { x: at.x, y: 3, z: at.z, dist: 26, pitch: 0.18 };
+        audio.phrase('harbor');
+      },
+      onEnd: () => {
+        this.cine = null;
+        this.checkMilestones();
+        if (spire && next) this.ui.revealInfo('Captain’s Log', `Next: ${next.text}`, next.hint, 'Onward');
+      },
+    });
   }
 
   private updateHUD() {
@@ -2430,6 +2554,7 @@ export class Game implements GameAPI {
       this.store.data.stats.trips++;
       this.clearPickups();
       this.store.advanceQuest('return_harbor');
+      if (this.store.countOwned('summit_chart') > 0 && !this.store.data.flags.includes('summit_home')) this.store.data.flags.push('summit_home');
       this.persistShip();
       this.store.commit();
       this.camYaw = 0.35; // look back at the town
@@ -2489,6 +2614,7 @@ export class Game implements GameAPI {
     let bd = 3.4;
     for (const f of this.finds) {
       if (this.store.data.findsOpened.includes(f.def.id)) continue;
+      if (f.def.showFlag && !this.store.data.flags.includes(f.def.showFlag)) continue;
       const d = Math.hypot(f.x - this.foot.x, f.z - this.foot.z);
       if (d < bd) {
         bd = d;
@@ -2505,6 +2631,11 @@ export class Game implements GameAPI {
     if (f.def.requiresUpgrade && !s.has(f.def.requiresUpgrade)) {
       audio.clunk();
       this.ui.revealInfo('Too dark', f.isl.name, f.def.requiresText ?? 'You can’t see a thing.', 'Come back with a light');
+      return;
+    }
+    if (f.def.requiresFlag && !s.data.flags.includes(f.def.requiresFlag)) {
+      audio.clunk();
+      this.ui.revealInfo('Not yet', f.def.label.replace(/^\w+ the /, ''), f.def.requiresText ?? 'Not yet.', 'Hmm…');
       return;
     }
     if (f.def.requiresItem && s.countOwned(f.def.requiresItem) === 0) {
@@ -2524,6 +2655,7 @@ export class Game implements GameAPI {
       this.scene.remove(f.obj);
       for (const l of f.def.loot) this.gain(l.id, l.n, f.isl.name, { force: true, reveal: 'none' });
       this.ui.revealLiving(f.def.loot, f.isl.name);
+      if (f.isl.id === 'summit' && !s.data.flags.includes('summit_land')) s.data.flags.push('summit_land');
       s.commit();
       this.checkMilestones();
       this.haptic(40);
@@ -2736,6 +2868,8 @@ export class Game implements GameAPI {
       this.wrecks.update(dt);
       this.events.update(dt);
       this.vehicles.update(dt);
+      if (!this.cine) this.summit.update(dt); // no lightning or Queen while an ending plays
+      if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
     this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, engine: this.engineOn });
@@ -2770,6 +2904,7 @@ export class Game implements GameAPI {
     }
     for (const f of this.finds) {
       if (f.obj.userData.needs && !f.obj.visible && this.store.has(f.obj.userData.needs)) f.obj.visible = true;
+      if (f.obj.userData.showFlag && !f.obj.visible && this.store.data.flags.includes(f.obj.userData.showFlag)) f.obj.visible = true;
       const sp = f.obj.children.find((c) => c.userData.sparkle);
       if (sp) sp.scale.setScalar(1 + Math.abs(Math.sin(this.t * 2.5)) * 1.2);
       if (f.obj.userData.living) {
@@ -2978,6 +3113,8 @@ export class Game implements GameAPI {
       } else if (h > -draft) return 'land';
       if (!st.crossSwell && swellFactor(x, z) > 0.55) return 'swell';
       if (!st.crossStorm && this.atmo.wallAt(x, z) > 0.55) return 'wall';
+      // the eyewall round the Last Summit: no way in without Wren's chart (moving out is always allowed)
+      if (!this.store.data.flags.includes('eyewall_chart') && Math.hypot(x - SUMMIT.x, z - SUMMIT.z) < SUMMIT.eyewall && Math.hypot(x - SUMMIT.x, z - SUMMIT.z) < Math.hypot(b.x - SUMMIT.x, b.z - SUMMIT.z)) return 'eyewall';
       if (Math.hypot(x, z) > WORLD.size / 2 - 40) return 'edge';
       for (const r of this.env.boatRects) if (x > r.x0 - 0.8 && x < r.x1 + 0.8 && z > r.z0 - 0.8 && z < r.z1 + 0.8) return 'pier';
       return null;
@@ -3011,10 +3148,25 @@ export class Game implements GameAPI {
             this.say('wall', 'The Stormwall throws you back. Only the Ironwake Expedition Cat can survive inside it.', 6, { color: '#ff6b4a' });
             if (this.store.hasRole('mechanic')) pack.say('juno_hull', 60);
             audio.splash(true);
+          } else if (why === 'eyewall') {
+            const d = this.store.data;
+            this.say('eyewall', d.flags.includes('summit_home') ? 'Lightning walks the water ahead. Nothing gets through without a way charted: Wren can draw one.' : 'Lightning walks the water ahead, ring after ring. Nothing gets through that blind.', 6, { color: '#f6f0c8' });
+            if (this.t - this.eyewallBolt > 2.5) {
+              // the wall answers: a bolt on the water ahead
+              this.eyewallBolt = this.t;
+              this.sky.strike(new THREE.Vector3(b.x + Math.sin(b.heading) * 30, 0, b.z + Math.cos(b.heading) * 30));
+              audio.thunder(1);
+            }
           }
           this.haptic(25);
         }
-        b.speed *= why === 'swell' || why === 'wall' ? 0.2 : 0.4;
+        b.speed *= why === 'swell' || why === 'wall' || why === 'eyewall' ? 0.2 : 0.4;
+        if (why === 'eyewall') {
+          // the gale off the eyewall pushes her back out
+          const a = Math.atan2(b.x - SUMMIT.x, b.z - SUMMIT.z);
+          b.x += Math.sin(a) * 20 * dt;
+          b.z += Math.cos(a) * 20 * dt;
+        }
         if (why === 'swell' || why === 'wall') {
           // push back toward the shallows
           const c = WORLD.shallowsCenter;
@@ -3173,7 +3325,8 @@ export class Game implements GameAPI {
       if (this.vehicles.canLaunchBalloon()) acts.push({ id: 'go_up', icon: 'balloon', label: 'GO UP' });
       // the harpoon (loop pass Phase 1): a timing ring at a chasing raider, or a drifting cache out of hook reach
       const riderNear = this.raiderRun.nearest(st.harpoon * 1.4);
-      if (st.harpoon && !this.harpoonBusy && (this.raiders.inRange() || riderNear || this.harpoonCache())) acts.push({ id: 'harpoon', icon: 'harpoon', label: this.raiders.inRange() || riderNear ? 'HARPOON RAIDER' : 'HARPOON CACHE', glow: true });
+      if (st.harpoon && !this.harpoonBusy && this.summit.queenInReach()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
+      else if (st.harpoon && !this.harpoonBusy && (this.raiders.inRange() || riderNear || this.harpoonCache())) acts.push({ id: 'harpoon', icon: 'harpoon', label: this.raiders.inRange() || riderNear ? 'HARPOON RAIDER' : 'HARPOON CACHE', glow: true });
       const site = this.salvage.siteInReach();
       if (site && !b.anchored) {
         const ready = this.salvage.ready(site);
@@ -3385,6 +3538,12 @@ export class Game implements GameAPI {
       target.set(this.boat.x, 4, this.boat.z + 6);
       dist = 30;
       pitch = 0.26;
+    } else if (this.cine) {
+      // an ending: a slow turn round the place, from well out and up
+      this.camYaw += dt * 0.09;
+      target.set(this.cine.x, this.cine.y, this.cine.z);
+      dist = this.cine.dist;
+      pitch = this.cine.pitch;
     } else if (this.showcase) {
       this.camYaw += dt * 0.22;
       target.set(this.boat.x, this.store.data.vessel === 'sloop' || this.store.data.vessel === 'brig' ? 3 : 1.2, this.boat.z);
@@ -3595,7 +3754,10 @@ export class Game implements GameAPI {
       const build = g && goalTarget(s, g.id, this.boat, { x: this.env.pierTip.x, z: this.env.pierTip.z }, (site) => this.salvage.usable(site));
       // first crew member: Kai's raft is free and close (the hint names him), so point there until he's aboard
       const kai = g?.id === 'g_crew' ? CASTAWAYS.find((c) => c.crew === 'kai' && !s.data.castaways.includes(c.id)) : undefined;
+      // the Tidebreaker's pages: the nearest island whose page is still out there
+      const page = g?.id === 'g_pages' ? this.nextPage() : null;
       if (build) target = { x: build.x, z: build.z, y: build.site ? 8 : 3 };
+      else if (page) target = { x: page.x, z: page.z, y: 6 };
       else if (kai) target = { x: kai.x, z: kai.z, y: 4 };
       else if (g?.target) target = { x: g.target.x, z: g.target.z, y: 12 };
       else if (this.store.hasRole('navigator')) {

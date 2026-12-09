@@ -1,0 +1,31 @@
+{
+ "url": "https://scraptide.vercel.app/",
+ "cpuThrottle": 4,
+ "network": "latency 60ms, 9 Mbps down",
+ "tLoadEvent_ms": 1431,
+ "tTitleInteractive_ms": 11000,
+ "transferredBytes_hdr": 1068245,
+ "titleText": "YEAR 61 \u00b7 AFTER THE WATER\nTHE WORLD DROWNED. YOU DIDN\u2019T.\nSET SAIL\nBest with sound on \u00b7 Add to Home Screen for full-screen",
+ "revealCards": [
+  "DRIFTHOLM \u00b7 YEAR 61 AFTER THE WATER\nWake up, Captain!\nThe sea took the cities, the roads and the mountains. It left you a patchwork skiff, fifteen gold and a head full of stories.\n\nOld Wren is waiting at the end of the pier, lantern up: \u201cA bottle washed up on Turtle Atoll, the gulls say. Bring me what\u2019s inside. Don\u2019t read it first.\u201d \u2026\u201cRead it first.\u201d\n\nDrag the wheel at the bottom of the screen tow"
+ ],
+ "hud": {
+  "quest": "First Voyage \u00b7 1/9Cast off from DriftholmDrag the wheel at the bottom of the screen toward where you want to go. The drowned tower east of the pier is worth a look.",
+  "actions": [
+   "HARBOR"
+  ]
+ },
+ "fpsDock": {
+  "fps": 4.4,
+  "p95ms": 283.2
+ },
+ "fpsSailing": {
+  "fps": 4.5,
+  "p95ms": 250.1
+ },
+ "info": {
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "renderT": 8.951939999999976
+ },
+ "consoleErrors": []
+}

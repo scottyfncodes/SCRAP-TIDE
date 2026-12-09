@@ -4,13 +4,15 @@
 import { UPGRADES, VESSELS, type Cost, type VesselId } from '../data/ship';
 import { SALVAGE_SITES, type SalvageSiteDef } from '../data/world';
 import { item } from '../data/items';
+import { EYEWALL_CHART } from '../data/summit';
 
 /** Which goals are "build it" goals, and what they build. */
-export const GOAL_BUILDS: Record<string, { upgrade?: string; vessel?: VesselId }> = {
+export const GOAL_BUILDS: Record<string, { upgrade?: string; vessel?: VesselId; cost?: Cost; who?: string }> = {
   g_engine: { upgrade: 'engine_outboard' },
   g_trimaran: { vessel: 'sloop' },
   g_brig: { vessel: 'brig' },
   g_ironwake: { vessel: 'ironwake' },
+  g_eyewall: { cost: EYEWALL_CHART, who: 'Wren' },
 };
 
 export interface StoreLike {
@@ -28,6 +30,7 @@ export interface Need {
 export function goalCost(goalId: string): Cost | null {
   const b = GOAL_BUILDS[goalId];
   if (!b) return null;
+  if (b.cost) return b.cost;
   if (b.upgrade) return UPGRADES.find((u) => u.id === b.upgrade)?.cost ?? null;
   if (b.vessel) return VESSELS[b.vessel].cost ?? null;
   return null;
@@ -46,7 +49,7 @@ export function goalNeeds(s: StoreLike, goalId: string): Need[] | null {
 export function goalProgressText(s: StoreLike, goalId: string): string | null {
   const needs = goalNeeds(s, goalId);
   if (!needs) return null;
-  if (needs.every((n) => n.have >= n.need)) return 'Everything’s aboard: dock at Driftholm and see Marlo.';
+  if (needs.every((n) => n.have >= n.need)) return `Everything’s aboard: dock at Driftholm and see ${GOAL_BUILDS[goalId]?.who ?? 'Marlo'}.`;
   return needs.map((n) => `${n.have >= n.need ? '✓ ' : ''}${n.name} ${Math.min(n.have, n.need)}/${n.need}`).join(' · ');
 }
 
