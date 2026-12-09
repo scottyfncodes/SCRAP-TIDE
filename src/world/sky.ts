@@ -153,6 +153,14 @@ export class Sky {
         wall.push(paint(xf(new THREE.SphereGeometry(r, 8, 6), x, y, z, 0, 0, 0, [1.2, 1.1, 1.2]), '#ffffff'));
       }
     }
+    // Sailing through the wall, the follow camera passed into and beside the columns: a flat slate slab filled the
+    // screen and hid the boat. Near the camera a column thins to nothing, like cloud you are already inside.
+    const fadeWall = this.wallMat.onBeforeCompile;
+    this.wallMat.onBeforeCompile = (shader, r) => {
+      fadeWall.call(this.wallMat, shader, r);
+      shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor.a *= 1.0 - skyFadeF;', 'gl_FragColor.a *= (1.0 - skyFadeF) * smoothstep(30.0, 120.0, vFogDepth);');
+    };
+    this.wallMat.customProgramCacheKey = () => 'skyFadeWall';
     const wallMesh = new THREE.Mesh(merge(wall), this.wallMat);
     wallMesh.frustumCulled = false;
     scene.add(wallMesh);

@@ -29,6 +29,12 @@ export function waveAmp(depth: number, swell: number, storm = oceanState.storm) 
   return (0.22 + 0.78 * smoothstep(0.5, 10, depth)) * (1 + swell * 1.6) * (1 + storm * 2.4);
 }
 
+/** The highest a crest can stand at this point of the sea: every wave of the swell peaking together. */
+const CREST = WAVES.reduce((a, w) => a + w[3], 0);
+export function crestHeight(x: number, z: number) {
+  return CREST * waveAmp(Math.max(0, -heightAt(x, z)), swellFactor(x, z));
+}
+
 export function waveHeight(x: number, z: number, t: number, amp: number) {
   let h = 0;
   for (let i = 0; i < WAVES.length; i++) {
