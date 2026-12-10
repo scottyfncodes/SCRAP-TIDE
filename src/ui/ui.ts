@@ -37,7 +37,7 @@ import { TB_PAGES } from '../data/progress';
 import { encodeSave, decodeSave } from '../state/saveCode';
 import { HONOURS } from '../data/achievements';
 import { liveStreak } from '../game/daily';
-import { DEMO, DEMO_LOG_DONE, FULL_GAME, PURCHASE, demoLogDone } from '../state/edition';
+import { DEMO, DEMO_LOG_DONE, FULL_GAME, PURCHASE, demoLogDone, restorePurchase, type ClaimAnswer } from '../state/edition';
 import { migrate } from '../state/store';
 
 export interface GameAPI {
@@ -138,6 +138,15 @@ const SETTLEMENT_NPCS: Record<string, { trader: keyof typeof NPCS; wright: keyof
 
 /** How long a card holds back for a stamp: past its slam-in and most of its hold (the stamp lasts 2.1 s). */
 export const STAMP_HOLD_MS = 1500;
+
+/** What the restore form says when it can't unlock. */
+const RESTORE_SAYS: Record<Exclude<ClaimAnswer, 'paid'>, string> = {
+  not_found: 'No purchase found for that email and order number.',
+  refunded: 'That order was refunded.',
+  pending: 'That payment hasn’t gone through yet. Try again in a minute.',
+  unavailable: 'The store isn’t open yet.',
+  error: 'Couldn’t reach the store. Check your connection and try again.',
+};
 
 export class UI {
   root: HTMLElement;
@@ -1343,27 +1352,94 @@ export class UI {
         <div class="r-desc u-carry">Your voyage carries over: everything you’ve found, built and banked.</div>
         <button class="btn u-buy">Unlock the full game · ${DEMO.price}</button>
         <div class="u-note" role="status">${PURCHASE.provider.note}</div>
-        <button class="btn ghost r-ok">Keep sailing ${DEMO.zone}</button></div></div>`);
+        <button class="btn ghost r-ok">Keep sailing ${DEMO.zone}</button>
+        <button class="u-restore-open">Already bought it? Restore your purchase</button>
+        <form class="u-restore" hidden>
+          <div class="u-r-help">The email you paid with and the order number on your receipt. (The receipt’s <b>Play the full game</b> button works too.)</div>
+          <input class="u-email" type="email" autocomplete="email" inputmode="email" placeholder="Email" aria-label="Email you paid with" required>
+          <input class="u-order" type="text" inputmode="numeric" autocomplete="off" placeholder="Order number" aria-label="Order number" required>
+          <button class="btn u-restore-go" type="submit">Restore</button>
+          <div class="u-r-note" role="status"></div>
+        </form></div></div>`);
       const buy = node.querySelector('.u-buy') as HTMLButtonElement;
       const note = node.querySelector('.u-note') as HTMLElement;
+      const unlocked = () => {
+        (node.querySelector('.r-ok') as HTMLElement).click();
+        this.celebrateUnlock();
+      };
       buy.addEventListener('click', async (e) => {
         e.stopPropagation();
         buy.disabled = true;
-        const r = await PURCHASE.provider.unlock();
+        note.textContent = 'Opening secure checkout…';
+        const r = await PURCHASE.provider.unlock(() => this.store.saveNow());
         if (r === 'purchased') {
-          this.store.unlockFull();
-          (node.querySelector('.r-ok') as HTMLElement).click();
-          audio.discover(4);
-          this.stamp('FULL GAME UNLOCKED', 'The whole sea is yours', '#f0c445');
-          this.game.fullUnlocked();
-          return;
+          this.store.unlockFull(PURCHASE.provider.test ? 'test' : 'purchase');
+          return unlocked();
         }
+        if (r === 'redirect') return; // on its way to the checkout page; the voyage is saved
         buy.disabled = false;
-        note.textContent = r === 'unavailable' ? 'The store isn’t open yet. Your voyage is saved and will carry over when it is.' : 'No purchase made.';
+        note.textContent =
+          r === 'unavailable' ? 'The store isn’t open yet. Your voyage is saved and will carry over when it is.'
+          : r === 'error' ? 'Couldn’t reach the store. Check your connection and try again.'
+          : 'No purchase made.';
+        audio.deny();
+      });
+      // back from the checkout page with the browser's Back button: the page comes back as it was left
+      const back = (e: PageTransitionEvent) => {
+        if (!e.persisted || !node.isConnected) return window.removeEventListener('pageshow', back);
+        buy.disabled = false;
+        note.textContent = 'No purchase made yet.';
+      };
+      window.addEventListener('pageshow', back);
+      const form = node.querySelector('.u-restore') as HTMLFormElement;
+      const openRestore = node.querySelector('.u-restore-open') as HTMLButtonElement;
+      openRestore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        form.hidden = false;
+        openRestore.hidden = true;
+        (form.querySelector('.u-email') as HTMLInputElement).focus();
+      });
+      form.addEventListener('click', (e) => e.stopPropagation());
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const go = form.querySelector('.u-restore-go') as HTMLButtonElement;
+        const rn = form.querySelector('.u-r-note') as HTMLElement;
+        go.disabled = true;
+        rn.textContent = 'Checking…';
+        const r = await restorePurchase((form.querySelector('.u-email') as HTMLInputElement).value, (form.querySelector('.u-order') as HTMLInputElement).value);
+        go.disabled = false;
+        if (r === 'paid') {
+          this.store.unlockFull('restore');
+          return unlocked();
+        }
+        rn.textContent = RESTORE_SAYS[r];
         audio.deny();
       });
       return node;
     });
+  }
+
+  /** The full game just unlocked (bought, restored or confirmed on return): say so, now or when the voyage starts. */
+  celebrateUnlock() {
+    const title = this.root.querySelector('.title-screen .ts-demo');
+    if (title) {
+      title.textContent = 'Full game unlocked';
+      title.classList.add('ts-owned');
+    }
+    const go = () => {
+      if (this.root.querySelector('.title-screen')) return void setTimeout(go, 400);
+      audio.discover(4);
+      this.stamp('FULL GAME UNLOCKED', 'The whole sea is yours', '#f0c445');
+      this.game.fullUnlocked();
+    };
+    go();
+  }
+
+  /** Under the title's Continue: a word about a purchase being confirmed (src/game/purchaseFlow.ts). */
+  titleNote(text: string) {
+    const t = this.root.querySelector('.title-screen .ts-demo');
+    if (t) t.textContent = text;
+    else this.toast(text, { color: '#f0c445', life: 5 });
   }
 
   // ───────── title ─────────

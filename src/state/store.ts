@@ -16,6 +16,18 @@ const KEY = 'tidebreakers.save.v1';
 const BACKUP_KEY = 'tidebreakers.save.v1.bak';
 /** the voyage that was on this device before a save code replaced it (the $10 pass, Phase 2): one tap undoes a restore */
 export const PREIMPORT_KEY = 'tidebreakers.save.v1.preimport';
+/**
+ * The full game, bought on this device: kept apart from the voyage, so a New Voyage, a restored save code or an undo
+ * never takes a purchase back (the voyage's own `edition` is only the demo marker of saves).
+ */
+export const OWNED_KEY = 'tidebreakers.owned.v1';
+function readOwned(): boolean {
+  try {
+    return !!localStorage.getItem(OWNED_KEY);
+  } catch {
+    return false;
+  }
+}
 export const SAVE_VERSION = 9;
 
 export interface Stack {
@@ -298,10 +310,18 @@ export class Store {
 
   /** The whole sea is open: a full (or grandfathered) voyage, or any preview/experiment visit. */
   get full() {
-    return this.sandbox || this.data.edition === 'full';
+    return this.sandbox || this.owned || this.data.edition === 'full';
   }
-  /** The purchase went through: open the whole sea, and keep it (saved at once). */
-  unlockFull() {
+  /** This device has bought the full game (OWNED_KEY). */
+  private owned = readOwned();
+  /** The purchase went through: open the whole sea, and keep it, on this device and in the voyage (saved at once). */
+  unlockFull(via = 'purchase') {
+    this.owned = true;
+    try {
+      localStorage.setItem(OWNED_KEY, JSON.stringify({ via, at: Date.now() }));
+    } catch {
+      /* private mode: the voyage below still carries it */
+    }
     this.data.edition = 'full';
     this.saveNow();
     this.emit();

@@ -106,6 +106,23 @@ async function boot() {
       document.body.append(tag);
     }
   }
+  if (!game.store.sandbox) {
+    // back from the checkout page, or a checkout left unfinished: settle the claim (src/game/purchaseFlow.ts)
+    const { settleClaim } = await import('./game/purchaseFlow');
+    const host = {
+      get full() {
+        return game.store.full;
+      },
+      unlock: () => {
+        game.store.unlockFull('purchase');
+        game.ui.celebrateUnlock();
+      },
+      note: (t: string) => game.ui.titleNote(t),
+    };
+    void settleClaim(host);
+    // Safari's Back from the checkout restores this page as it was: check again then
+    addEventListener('pageshow', (e) => e.persisted && void settleClaim(host));
+  }
   loading.classList.add('done');
   setTimeout(() => loading.remove(), 900);
 }

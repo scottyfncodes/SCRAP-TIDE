@@ -32,6 +32,9 @@ Drift*. The price is one constant (`DEMO.price` in `src/state/edition.ts`).
 
 ## The purchase hook (placeholder only)
 
+**Superseded:** the real store is now Lemon Squeezy; see `docs/release/PURCHASE.md`. What follows is the Phase 4
+placeholder as built.
+
 `PURCHASE.provider.unlock()` in `src/state/edition.ts` is the one call a real store replaces (an app store's in-app
 purchase, a web checkout). The shipped `PLACEHOLDER` provider takes no payment and has no payment code:
 
