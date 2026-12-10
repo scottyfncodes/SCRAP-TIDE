@@ -982,4 +982,16 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
 .unlock .u-buy { width: 100%; margin-top: 10px; min-height: 50px; font-size: 15px; }
 .unlock .u-note { font: 600 11px var(--label); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); margin: 7px 0 10px; }
 .unlock .r-ok { width: 100%; }
+/* a tall card (the restore form open, a short phone) scrolls inside the overlay rather than running off it */
+.reveal.unlock { overflow-y: auto; -webkit-overflow-scrolling: touch; align-items: safe center; padding: calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 12px); }
+.unlock .u-restore-open { display: block; margin: 12px auto 0; padding: 10px 8px; min-height: 44px; background: none; border: 0; font: 600 13px var(--body); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.unlock .u-restore { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(111,106,92,.35); text-align: left; }
+.unlock .u-restore[hidden] { display: none; }
+.unlock .u-r-help { font: 600 12.5px/1.35 var(--body); color: var(--ink-soft); }
+/* 16 px: iPhone Safari zooms the page into any smaller field */
+.unlock .u-restore input { width: 100%; box-sizing: border-box; min-height: 46px; font: 500 16px var(--body); color: var(--ink); background: rgba(246,248,243,.7); border: 1px solid rgba(26,26,23,.35); border-radius: 3px; padding: 10px 12px; }
+.unlock .u-restore input:focus { outline: 2px solid var(--copper-dk); outline-offset: 1px; }
+.unlock .u-restore-go { width: 100%; min-height: 46px; }
+.unlock .u-r-note { min-height: 1.2em; font: 600 13px/1.3 var(--body); color: #8a2c12; text-align: center; }
+.title-screen .ts-demo.ts-owned { color: var(--hazard); }
 .title-screen .ts-demo { margin-top: 8px; font: 700 11px var(--label); letter-spacing: 2.5px; text-transform: uppercase; color: var(--bone-dim); text-shadow: 0 1px 4px #000; }

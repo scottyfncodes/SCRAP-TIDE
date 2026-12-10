@@ -18,6 +18,7 @@
     "check:hud": "node scripts/hud-shots.mjs dist hud-check"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "three": "^0.170.0"
   },
   "devDependencies": {
