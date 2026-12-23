@@ -3,71 +3,113 @@
 // rain, lightning bolts, scavenger birds, and a ruined horizon: drowned skylines, gantry cranes, rig legs,
 // listing hulls and smokestacks, with gas flares still burning out there.
 import * as THREE from 'three';
-import { merge, paint, paintGradient, xf } from './materials';
 import { RNG } from '../core/noise';
 import { WORLD } from '../data/world';
 import { SUMMIT } from '../data/summit';
 import type { Atmosphere } from './atmosphere';
 import { model } from './assets';
-
-/**
- * Fog that dissolves a far object into whatever sky is behind it, instead of painting it the flat fog colour.
- * Plain fog turned the distant Stormwall into a solid fog-coloured silhouette; harmless by day (fog ≈ sky), but at
- * sunset the fog is orange and the high sky is charcoal, so a big orange blob hung near the top of the screen.
- */
-function skyFade<M extends THREE.Material>(m: M): M {
-  m.transparent = true;
-  const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (shader, r) => {
-    prev?.call(m, shader, r);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <fog_fragment>',
-      `#ifdef USE_FOG
-        float skyFadeF = smoothstep(fogNear, fogFar, vFogDepth);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, skyFadeF * 0.55);
-        gl_FragColor.a *= 1.0 - skyFadeF;
-      #endif`
-    );
-  };
-  m.customProgramCacheKey = () => 'skyFade';
-  return m;
-}
+import { BANK_REPEAT, BANK_TOP, cloudBank, noiseTexture } from './skyTex';
+import { RUINS_VERT, RUINS_FRAG, ruinedHorizon } from './ruins';
+import { stormCell, stormWall, type Weather } from './stormClouds';
 
 export const SUN_DIR = new THREE.Vector3(0.55, 0.62, -0.42).normalize();
 
 const domeVert = `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
-const domeFrag = `uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uSun; uniform vec3 uSunColor; uniform float uNight; uniform float uStorm; uniform float uTime;
+const domeFrag = `uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uSun; uniform vec3 uSunColor; uniform float uNight; uniform float uStorm; uniform float uTime; uniform float uFlash;
+uniform sampler2D uNoise; uniform sampler2D uBank;
 varying vec3 vDir;
 float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
 void main(){
   vec3 d = normalize(vDir);
   float h = clamp(d.y, -0.2, 1.0);
-  vec3 c = mix(uHorizon, uTop, pow(smoothstep(0.0, 0.7, h), 0.75));
+  float day = 1.0 - uNight, clear = 1.0 - uStorm;
+  vec3 c = mix(uHorizon, uTop, pow(smoothstep(-0.02, 0.62, h), 0.62));
   float s = max(dot(d, uSun), 0.0);
-  // sun / moon glow and disc
-  c += uSunColor * (pow(s, 10.0) * 0.35 + pow(s, 60.0) * 0.4) * mix(0.6, 0.25, uNight) * (1.0 - uStorm);
-  // a dirty band of haze sits on the horizon
-  c = mix(c, uHorizon * vec3(0.92, 0.9, 0.86), (1.0 - smoothstep(0.0, 0.16, h)) * 0.5);
-  c += mix(vec3(1.0, 0.97, 0.88), vec3(0.9, 0.95, 1.0), uNight) * smoothstep(0.9975, 0.999, s) * mix(1.4, 1.1, uNight) * (1.0 - uStorm * 0.9);
+  vec2 flat2 = normalize(d.xz + 1e-5);
+  float toSun = dot(flat2, normalize(uSun.xz + 1e-5)) * 0.5 + 0.5;
+  // the air itself is lit: warm and bright on the sun's side of the horizon, cooler and deeper opposite
+  float low = 1.0 - smoothstep(0.0, 0.42, h);
+  c = mix(c, c * mix(vec3(0.80, 0.90, 1.04), vec3(1.10, 1.03, 0.94), toSun), low * day * clear);
+  c += uSunColor * (pow(s, 7.0) * 0.20 + pow(s, 48.0) * 0.34) * mix(1.0, 0.22, uNight) * clear;
   // stars
-  vec3 q = floor(d * 260.0);
-  float st = step(0.9965, hash(q)) * smoothstep(0.05, 0.4, h) * uNight * (1.0 - uStorm);
-  c += vec3(st) * (0.6 + 0.4 * sin(uTime * 3.0 + hash(q) * 40.0));
-  c = mix(c, uHorizon * 1.02, smoothstep(0.05, -0.1, h));
+  if (h > 0.02) {
+    vec3 q = d * 150.0, g = floor(q);
+    float st = hash(g), tw = 0.65 + 0.35 * sin(uTime * (1.5 + st * 3.0) + st * 90.0);
+    float dot2 = smoothstep(0.34, 0.05, length(fract(q) - 0.5 - (vec3(hash(g + 3.1), hash(g + 5.7), hash(g + 9.2)) - 0.5) * 0.4));
+    vec3 band = d - vec3(0.42, 0.30, 0.86) * dot(d, vec3(0.42, 0.30, 0.86));
+    float river = pow(max(0.0, length(band)), 14.0) * (0.35 + 0.65 * textureLod(uNoise, d.xz * 0.9 + d.y * 0.4, 0.0).g);
+    float seen = smoothstep(0.03, 0.4, h) * uNight * clear;
+    c += (step(0.972 - river * 0.03, st) * dot2 * tw * mix(vec3(1.0, 0.86, 0.7), vec3(0.75, 0.88, 1.0), fract(st * 57.0)) * 0.95 + vec3(0.05, 0.085, 0.11) * river) * seen;
+  }
+  // the sun's disc by day, the moon's by night (a cool face with its seas)
+  float disc = smoothstep(0.99885, 0.99915, s);
+  vec3 face = mix(vec3(1.5, 1.38, 1.1), vec3(0.86, 0.93, 0.98) * (0.72 + 0.4 * textureLod(uNoise, (d.xz - uSun.xz) * 7.0 + 0.37, 0.0).g), uNight);
+  c = mix(c, face, disc * (1.0 - uStorm * 0.95));
+
+  // ── cloud ──
+  vec3 lit = mix(uSunColor, vec3(1.0, 0.98, 0.94), 0.35) * mix(0.98, 0.20, uNight) * (1.0 - uStorm * 0.62) + uFlash * 0.4;
+  vec3 shade = mix(uHorizon, uTop, 0.42) * mix(vec3(0.86, 0.88, 0.94), vec3(0.75), uNight);
+  float glow = pow(s, 5.0) * day * clear;
+  // high, thin cloud combed out by the wind
+  if (h > 0.05) {
+    vec2 uv = d.xz / (h + 0.16);
+    vec2 w = vec2(uTime * 0.0022, uTime * 0.0008);
+    vec2 comb = mat2(0.94, 0.34, -0.34, 0.94) * uv;
+    float n1 = texture2D(uNoise, comb * vec2(0.055, 0.17) + w).g;
+    float n2 = texture2D(uNoise, comb * vec2(0.21, 0.40) + w * 1.7 + n1 * 0.10).g;
+    float veil = smoothstep(0.50, 1.02, n1 * 0.72 + n2 * 0.46) * smoothstep(0.06, 0.34, h);
+    c = mix(c, mix(shade, lit, 0.72 + glow * 0.28), veil * 0.62 * clear);
+    // the storm's ceiling: heavy rolls with light leaking between them
+    if (uStorm > 0.0) {
+      float r1 = texture2D(uNoise, uv * 0.10 + w * 5.0).g;
+      float r2 = texture2D(uNoise, uv * 0.27 - w * 6.0 + r1 * 0.16).g;
+      float roll = smoothstep(0.22, 0.86, r1 * 0.62 + r2 * 0.42);
+      c = mix(c, mix(uTop * 0.62, uHorizon * 1.12, roll) + uFlash * roll * 0.35, uStorm * smoothstep(0.02, 0.3, h) * 0.92);
+    }
+  }
+  // cumulus standing on the horizon (skyTex.ts cloudBank): shape is baked, light is live
+  float el = atan(d.y, length(d.xz)) / ${BANK_TOP.toFixed(3)};
+  if (el > 0.0 && el < 1.0) {
+    vec2 uv = vec2(atan(d.z, d.x) * ${(BANK_REPEAT / (Math.PI * 2)).toFixed(6)} + uTime * 0.00035, el);
+    // explicit gradients: the azimuth jumps from one end of the strip to the other behind the seam
+    vec2 px = vec2(dFdx(d.x) * d.z - dFdx(d.z) * d.x, dFdy(d.x) * d.z - dFdy(d.z) * d.x) * ${(BANK_REPEAT / (Math.PI * 2)).toFixed(6)};
+    vec4 b = textureGrad(uBank, uv, vec2(px.x, dFdx(el)), vec2(px.y, dFdy(el)));
+    if (b.a > 0.004) {
+      vec2 nn = b.rg * 2.0 - 1.0;
+      vec3 n = vec3(nn, sqrt(max(0.05, 1.0 - dot(nn, nn))));
+      vec3 L = vec3(dot(uSun, vec3(-flat2.y, 0.0, flat2.x)), uSun.y, -dot(uSun, vec3(flat2.x, 0.0, flat2.y)));
+      float ndl = dot(n, normalize(L + vec3(0.0, 0.25, 0.12))) + (texture2D(uNoise, uv * vec2(9.0, 2.6)).g - 0.5) * 0.34;
+      // two soft steps of light, the way the rest of the world is lit
+      float k = smoothstep(-0.35, 0.25, ndl) * 0.55 + smoothstep(0.2, 0.75, ndl) * 0.45;
+      k *= 0.42 + 0.58 * smoothstep(0.0, 0.55, b.b);
+      vec3 cc = mix(shade, lit, k);
+      // backlit: the edges burn and the thin parts glow
+      cc += uSunColor * pow(1.0 - n.z, 2.0) * glow * 0.75 * (1.0 - uNight);
+      cc += uFlash * 0.25;
+      // far cloud sinks into the haze it stands in
+      float haze = 1.0 - smoothstep(0.02, 0.36, el);
+      cc = mix(cc, uHorizon * (1.0 + glow * 0.2), haze * 0.72);
+      c = mix(c, cc, b.a * mix(1.0, 0.55, uNight) * (1.0 - uStorm * 0.85) * smoothstep(0.0, 0.05, el));
+    }
+  }
+  // the sea's breath: a thin bright band where sky meets water
+  c = mix(c, uHorizon * mix(1.0, 1.07, toSun * day), (1.0 - smoothstep(0.0, 0.075, h)) * 0.72);
+  // a hair of dither, so the long gradients never band
+  c += (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) * 0.004;
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
 
 /**
  * D10 B2 item 3 (src/world/renderOpt.ts, docs/perf/D10.md §17): the dome without the star field's work while the
- * shipped shader multiplies it by zero: st = ... * uNight * (1 - uStorm) is exactly 0 by day (night is clamped to 0)
+ * shipped shader multiplies it by zero: seen = ... * uNight * (1 - uStorm) is exactly 0 by day (night is clamped to 0)
  * and at uStorm = 1, so the stars add vec3(0). The test reads two uniforms: every pixel of the draw takes the same
  * branch. Derived from the shipped `domeFrag` (the A/B control, untouched); the edit must apply exactly once.
  */
 export function leanDomeFrag(src: string): string {
-  const stars = '  // stars\n  vec3 q = floor(d * 260.0);\n  float st = step(0.9965, hash(q)) * smoothstep(0.05, 0.4, h) * uNight * (1.0 - uStorm);\n  c += vec3(st) * (0.6 + 0.4 * sin(uTime * 3.0 + hash(q) * 40.0));\n';
-  if (src.split(stars).length !== 2) throw new Error('leanDomeFrag: the shipped sky shader changed');
-  return src.replace(stars, `  if (uNight != 0.0 && uStorm != 1.0) {\n${stars}  }\n`);
+  const open = '  if (h > 0.02) {\n';
+  if (src.split(open).length !== 2) throw new Error('leanDomeFrag: the shipped sky shader changed');
+  return src.replace(open, '  if (h > 0.02 && uNight != 0.0 && uStorm != 1.0) {\n');
 }
 export const DOME_FRAG = domeFrag;
 
@@ -75,12 +117,11 @@ export class Sky {
   group = new THREE.Group();
   private dome: THREE.Mesh;
   private domeU: Record<string, THREE.IUniform>;
-  private clouds: THREE.Mesh[] = [];
-  private cloudMat: THREE.MeshToonMaterial;
+  /** one per roaming storm cell (the perf diagnostic hides them by this name) */
   private stormDecks: THREE.Mesh[] = [];
-  private stormMat: THREE.MeshToonMaterial;
-  private wallMat: THREE.MeshToonMaterial;
-  private skylineMat: THREE.MeshBasicMaterial;
+  private wallMat: THREE.ShaderMaterial;
+  private weather: Weather;
+  private skylineU: Record<string, THREE.IUniform>;
   private rain: THREE.LineSegments;
   private rainMat: THREE.LineBasicMaterial;
   private bolt: THREE.Mesh;
@@ -98,6 +139,9 @@ export class Sky {
       uNight: { value: 0 },
       uStorm: { value: 0 },
       uTime: { value: 0 },
+      uFlash: { value: 0 },
+      uNoise: { value: noiseTexture() },
+      uBank: { value: cloudBank() },
     };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(3200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.domeU, vertexShader: domeVert, fragmentShader: domeFrag }));
     this.domeShipped = this.dome.material as THREE.ShaderMaterial;
@@ -105,118 +149,25 @@ export class Sky {
     this.group.add(this.dome);
 
     const rng = new RNG(99);
-    // fair-weather clouds
-    this.cloudMat = new THREE.MeshToonMaterial({ color: 0xa8aca6, emissive: 0x4a5250, fog: false, vertexColors: true });
-    for (let i = 0; i < 20; i++) {
-      const parts: THREE.BufferGeometry[] = [];
-      const n = rng.int(4, 7);
-      for (let k = 0; k < n; k++) {
-        const r = rng.range(14, 30);
-        parts.push(xf(new THREE.SphereGeometry(r, 10, 7), rng.range(-55, 55), rng.range(0, 8), rng.range(-16, 16), 0, 0, 0, [1.3, 0.45, 1]));
-      }
-      // sooty, rain-heavy bellies under paler tops
-      const m = new THREE.Mesh(paintGradient(merge(parts.map((g) => paint(g, '#ffffff'))), '#55585a', '#d0d0c8'), this.cloudMat);
-      const ang = rng.range(0, Math.PI * 2);
-      const dist = rng.range(500, 1500);
-      m.position.set(Math.cos(ang) * dist, rng.range(120, 220), Math.sin(ang) * dist);
-      m.scale.set(rng.range(1.5, 2.6), rng.range(0.7, 1.1), rng.range(1.5, 2.6));
-      this.clouds.push(m);
-      this.group.add(m);
-    }
-
-    // storm decks: heavy flat-bottomed clouds that ride each storm cell
-    this.stormMat = skyFade(new THREE.MeshToonMaterial({ color: 0x4a5664, emissive: 0x1a222c, fog: true, transparent: true, opacity: 0.96 }));
-    for (let s = 0; s < atmo.storms.length; s++) {
-      const parts: THREE.BufferGeometry[] = [];
-      for (let k = 0; k < 26; k++) {
-        const a = rng.range(0, Math.PI * 2), d = Math.sqrt(rng.next()) * 130;
-        const r = rng.range(26, 48);
-        parts.push(paint(xf(new THREE.SphereGeometry(r, 9, 6), Math.cos(a) * d, rng.range(0, 24), Math.sin(a) * d, 0, 0, 0, [1, 0.5, 1]), '#ffffff'));
-      }
-      const m = new THREE.Mesh(merge(parts), this.stormMat);
+    // the storm cells and the Stormwall (stormClouds.ts) share one set of weather uniforms
+    this.weather = {
+      uTime: { value: 0 }, uNoise: { value: noiseTexture() }, uDark: { value: new THREE.Color() }, uLight: { value: new THREE.Color() }, uFlash: { value: 0 },
+      uFogColor: { value: new THREE.Color() }, uFogNear: { value: 200 }, uFogFar: { value: 900 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+    };
+    for (let i = 0; i < atmo.storms.length; i++) {
+      const m = stormCell(this.weather, i);
       this.stormDecks.push(m);
       this.group.add(m);
     }
+    const wall = stormWall(this.weather, WORLD.shallowsCenter, WORLD.stormRadius, SUMMIT);
+    this.wallMat = wall.material as THREE.ShaderMaterial;
+    scene.add(wall);
 
-    // the Stormwall: a ring of towering cloud columns at the edge of the Reach
-    this.wallMat = skyFade(new THREE.MeshToonMaterial({ color: 0x3c4a5c, emissive: 0x141c26, fog: true }));
-    const wall: THREE.BufferGeometry[] = [];
-    const c0 = WORLD.shallowsCenter;
-    const R = WORLD.stormRadius + 90;
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * Math.PI * 2 + rng.range(-0.03, 0.03);
-      for (let k = 0; k < 4; k++) {
-        const r = rng.range(50, 85);
-        const x = c0.x + Math.cos(a) * (R + rng.range(-30, 60)), y = 40 + k * 70 + rng.range(-10, 20), z = c0.z + Math.sin(a) * (R + rng.range(-30, 60));
-        // the eye round the Last Summit (data/summit.ts): the wall's columns stand back from it, so the eye is open sky
-        if (Math.hypot(x - SUMMIT.x, z - SUMMIT.z) < SUMMIT.eyeR + r * 0.9) continue;
-        wall.push(paint(xf(new THREE.SphereGeometry(r, 8, 6), x, y, z, 0, 0, 0, [1.2, 1.1, 1.2]), '#ffffff'));
-      }
-    }
-    // Sailing through the wall, the follow camera passed into and beside the columns: a flat slate slab filled the
-    // screen and hid the boat. Near the camera a column thins to nothing, like cloud you are already inside.
-    const fadeWall = this.wallMat.onBeforeCompile;
-    this.wallMat.onBeforeCompile = (shader, r) => {
-      fadeWall.call(this.wallMat, shader, r);
-      shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor.a *= 1.0 - skyFadeF;', 'gl_FragColor.a *= (1.0 - skyFadeF) * smoothstep(30.0, 120.0, vFogDepth);');
-    };
-    this.wallMat.customProgramCacheKey = () => 'skyFadeWall';
-    const wallMesh = new THREE.Mesh(merge(wall), this.wallMat);
-    wallMesh.frustumCulled = false;
-    scene.add(wallMesh);
-
-    // the ruined horizon: drowned skylines, gantry cranes, rig legs, listing hulls, smokestacks
-    this.skylineMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.72 });
-    const far: THREE.BufferGeometry[] = [];
-    this.flarePos = [];
-    for (let cluster = 0; cluster < 11; cluster++) {
-      const ang = (cluster / 11) * Math.PI * 2 + rng.range(-0.15, 0.15);
-      const d = rng.range(2250, 2700);
-      const cx = Math.cos(ang) * d, cz = Math.sin(ang) * d;
-      const tang = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
-      const at = (ox: number) => [cx + tang.x * ox, cz + tang.z * ox] as const;
-      const kind = cluster % 4;
-      if (kind === 0 || kind === 2) {
-        // drowned towers, some snapped off and leaning
-        const n = rng.int(6, 12);
-        for (let k = 0; k < n; k++) {
-          const w = rng.range(18, 45), h = rng.range(30, 160) * (k % 4 === 0 ? 1.6 : 1);
-          const [x, z] = at(rng.range(-170, 170));
-          const lean = k % 3 === 0 ? rng.range(-0.12, 0.12) : 0;
-          far.push(paint(xf(new THREE.BoxGeometry(w, h, w), x, h / 2 - 20, z, lean, rng.range(0, 3), lean), '#ffffff'));
-          if (k % 5 === 0) far.push(paint(xf(new THREE.CylinderGeometry(1.5, 3, 60, 4), x, h + 10, z), '#ffffff'));
-        }
-      }
-      if (kind === 1) {
-        // offshore rig: four legs, a deck, a derrick and a flare boom
-        const [x, z] = at(rng.range(-60, 60));
-        for (const [lx, lz] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) far.push(paint(xf(new THREE.CylinderGeometry(5, 6, 120, 6), x + lx, 40, z + lz), '#ffffff'));
-        far.push(paint(xf(new THREE.BoxGeometry(90, 18, 80), x, 108, z), '#ffffff'));
-        far.push(paint(xf(new THREE.CylinderGeometry(3, 14, 90, 4), x - 15, 160, z), '#ffffff'));
-        far.push(paint(xf(new THREE.BoxGeometry(70, 4, 4), x + 60, 130, z, 0, 0, 0.5), '#ffffff'));
-        this.flarePos.push(new THREE.Vector3(x + 90, 150, z));
-      }
-      if (kind === 3) {
-        // a listing cargo hull and a pair of gantry cranes over it
-        const [x, z] = at(rng.range(-80, 80));
-        far.push(paint(xf(new THREE.BoxGeometry(260, 46, 40), x, 4, z, 0, ang + Math.PI / 2, 0.14), '#ffffff'));
-        far.push(paint(xf(new THREE.BoxGeometry(40, 50, 36), x + tang.x * 90, 50, z + tang.z * 90, 0, ang + Math.PI / 2, 0.14), '#ffffff'));
-        for (const off of [-140, 150]) {
-          const [gx, gz] = at(off);
-          far.push(paint(xf(new THREE.BoxGeometry(8, 190, 8), gx, 75, gz), '#ffffff'));
-          far.push(paint(xf(new THREE.BoxGeometry(8, 190, 8), gx + 26, 75, gz), '#ffffff'));
-          far.push(paint(xf(new THREE.BoxGeometry(180, 9, 9), gx + Math.cos(ang) * -40, 172, gz + Math.sin(ang) * -40, 0, ang, 0), '#ffffff'));
-        }
-      }
-      // smokestacks and a few flare towers scattered through every cluster
-      if (rng.next() > 0.4) {
-        const [x, z] = at(rng.range(-200, 200));
-        const h = rng.range(90, 170);
-        far.push(paint(xf(new THREE.CylinderGeometry(5, 8, h, 6), x, h / 2 - 15, z), '#ffffff'));
-        if (rng.next() > 0.5) this.flarePos.push(new THREE.Vector3(x, h - 10, z));
-      }
-    }
-    this.group.add(new THREE.Mesh(merge(far), this.skylineMat));
+    // the ruined horizon (ruins.ts): drowned skylines, a fallen bridge, rigs, cranes and stacks standing in the haze
+    const ruins = ruinedHorizon(rng);
+    this.flarePos = ruins.flares;
+    this.skylineU = { uHorizon: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uNight: { value: 0 }, uStorm: { value: 0 } };
+    this.group.add(new THREE.Mesh(ruins.geo, new THREE.ShaderMaterial({ uniforms: this.skylineU, vertexShader: RUINS_VERT, fragmentShader: RUINS_FRAG, fog: false, transparent: true, side: THREE.DoubleSide })));
     // gas flares: unlit sprites that flicker on the horizon, brightest at night
     const flareTex = (() => {
       const c = document.createElement('canvas');
@@ -323,24 +274,31 @@ export class Sky {
     this.domeU.uStorm.value = a.storm;
     this.domeU.uTime.value = t;
 
-    // a heavy, grimy ceiling that takes the colour of the hour
-    this.cloudMat.color.copy(a.sunColor).lerp(new THREE.Color(0.6, 0.62, 0.6), 0.6).multiplyScalar(0.85 - a.night * 0.6);
-    this.cloudMat.emissive.copy(a.skyHorizon).multiplyScalar(0.42);
-    this.cloudMat.opacity = 1 - a.storm * 0.5;
-    for (const c of this.clouds) {
-      c.position.x += dt * 2.2;
-      if (c.position.x - focus.x > 1500) c.position.x -= 3000;
-      if (c.position.x - focus.x < -1500) c.position.x += 3000;
-    }
+    this.domeU.uFlash.value = a.flash;
+
+    const w = this.weather;
+    w.uTime.value = t;
+    w.uFlash.value = a.flash;
+    w.uSunDir.value.copy(a.sunDir);
+    w.uFogColor.value.copy(a.fogColor);
+    w.uFogNear.value = a.fogNear;
+    w.uFogFar.value = a.fogFar;
+    // storm cloud takes the hour's colour in its lit shoulders and stays slate underneath
+    const dark = 1 - a.night * 0.62;
+    w.uDark.value.setRGB(0.052 * dark, 0.075 * dark, 0.098 * dark).lerp(a.skyTop, 0.18);
+    w.uLight.value.copy(a.skyHorizon).multiplyScalar(0.62).lerp(a.sunColor, 0.22 * (1 - a.night)).multiplyScalar(0.86);
     for (let i = 0; i < this.stormDecks.length; i++) {
-      const s = a.storms[i];
-      this.stormDecks[i].position.set(s.x, 95, s.z);
-      this.stormDecks[i].scale.setScalar(s.r / 150);
+      const s = a.storms[i], m = this.stormDecks[i];
+      m.position.set(s.x, 0, s.z);
+      m.scale.set(s.r / 150, 1, s.r / 150);
     }
-    const dark = 1 - a.night * 0.55;
-    this.stormMat.color.setRGB(0.29 * dark, 0.34 * dark, 0.39 * dark).lerp(new THREE.Color('#dfe6ff'), a.flash * 0.6);
-    this.wallMat.color.setRGB(0.24 * dark, 0.29 * dark, 0.36 * dark).lerp(new THREE.Color('#dfe6ff'), a.flash * 0.3);
-    this.skylineMat.color.copy(a.skyHorizon).multiplyScalar(0.48);
+    const sk = this.skylineU;
+    sk.uHorizon.value.copy(a.skyHorizon);
+    sk.uTop.value.copy(a.skyTop);
+    sk.uSunColor.value.copy(a.sunColor);
+    sk.uSun.value.copy(a.sunDir);
+    sk.uNight.value = a.night;
+    sk.uStorm.value = a.storm;
     for (let i = 0; i < this.flares.length; i++) {
       const f = this.flares[i];
       const flick = 0.75 + 0.25 * Math.sin(t * 9 + i * 3.1) * Math.sin(t * 5.3 + i);

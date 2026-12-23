@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ISLANDS, WORLD, TREASURE_MAPS, type IslandDef } from '../data/world';
 import { heightAt } from './terrain';
-import { vcMat, merge, paint, xf, canvasTex, toonMat } from './materials';
+import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
 import { kitGeo, glowMat, model, characterModel, CAST_SCALE, type Character } from './assets';
 import { RNG, fbm } from '../core/noise';
@@ -73,7 +73,7 @@ export class Environment {
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       geo.deleteAttribute('uv');
       geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, vcMat());
+      const mesh = new THREE.Mesh(geo, groundMat());
       mesh.position.set(p.x, 0, p.z);
       mesh.receiveShadow = true;
       this.scene.add(mesh);
@@ -712,23 +712,23 @@ function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: nu
   }
   if (h < 0.55) {
     // the tide line: wet, oily sand with tar smears
-    c.set('#5e5646').multiplyScalar(0.9 + n * 0.16);
+    c.set('#a48a5c').multiplyScalar(0.9 + n * 0.16);
     if (fbm(x * 0.21 + 9, z * 0.21, 2, 5) > 0.62) c.lerp(new THREE.Color('#1d1a17'), 0.65);
     return;
   }
   // salt-bleached grey sand, dead khaki scrub, the odd sickly green hollow, scorched rock
-  const sand = new THREE.Color(style === 'harbor' ? '#8a8170' : '#9a8f78');
+  const sand = new THREE.Color(style === 'harbor' ? '#bfa673' : '#d2b57c');
   // no living green on open ground: dead khaki scrub, packed mud, salt crust. Canopy Rise ('jungle') is dark terraced soil.
-  const grassBase = style === 'jungle' ? '#4f4634' : style === 'rocky' ? '#78705a' : style === 'harbor' ? '#6c6452' : '#7d7258';
+  const grassBase = style === 'jungle' ? '#5f4c30' : style === 'rocky' ? '#9c8250' : style === 'harbor' ? '#a18550' : '#ad9054';
   const grass = new THREE.Color(grassBase);
-  const rockC = new THREE.Color(style === 'jungle' ? '#4f5248' : '#5d5650');
+  const rockC = new THREE.Color(style === 'jungle' ? '#575b50' : '#85735f');
   const grassLine = style === 'sandbar' ? 99 : style === 'rocky' ? 2.2 : 1.6;
   const gt = Math.min(1, Math.max(0, (h - grassLine) / 0.9 + (n - 0.5) * 0.8));
   c.copy(sand).lerp(grass, gt);
   if (gt > 0.3) {
     const patch = fbm(x * 0.025 + 40, z * 0.025, 3, 8);
-    c.lerp(new THREE.Color(style === 'jungle' ? '#3a3026' : '#4c4638'), Math.max(0, (patch - 0.45) * 1.6) * gt); // damp mud hollows
-    c.lerp(new THREE.Color('#a39a86'), Math.max(0, (0.45 - patch) * 1.4) * gt); // salt-crusted, sun-dried patches
+    c.lerp(new THREE.Color(style === 'jungle' ? '#40321f' : '#6a583a'), Math.max(0, (patch - 0.45) * 1.6) * gt); // damp mud hollows
+    c.lerp(new THREE.Color('#cbb88e'), Math.max(0, (0.45 - patch) * 1.4) * gt); // salt-crusted, sun-dried patches
   }
   const rt = Math.min(1, Math.max(0, (slope - (style === 'rocky' ? 0.55 : 0.8)) * 2.5));
   c.lerp(rockC, rt);
