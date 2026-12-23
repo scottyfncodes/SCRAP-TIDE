@@ -67,7 +67,7 @@ the Discovery Catalog (now 36 entries), milestones and cosmetics. Saves from v1 
 | Shared toon materials + world-space weathering shader (grime, rust streaks, tide line, salt) | `src/world/materials.ts` |
 | Time of day, storms, Stormwall | `src/world/atmosphere.ts` |
 | Gerstner ocean with GITCRAFT WorldCraft FFT wind chop (`creative/ocean/`), wake, storm swell, reflections | `src/world/ocean.ts` |
-| Sky, clouds, storm decks, rain, lightning, skylines | `src/world/sky.ts` |
+| Sky, clouds, storm cells, Stormwall, rain, lightning, ruined horizon (`docs/visual-evolution/`) | `src/world/sky.ts`, `skyTex.ts`, `stormClouds.ts`, `ruins.ts` |
 | Drowned structures and raft-towns | `src/world/drowned.ts` |
 | Boat builder (GITCRAFT hulls for all three vessels, MeshCraft boat kit + fittings, crew) | `src/ship/shipModel.ts` |
 | The reforged Patchwork Skiff: the boat, her rudder, every upgrade and refit stage as nodes of one model (`docs/reforged/`) | `creative/3d-reforged/skiff/`, `REFORGED_SKIFF` in `src/ship/shipModel.ts` |

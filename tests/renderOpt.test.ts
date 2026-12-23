@@ -28,9 +28,7 @@ describe('which optimizations a visit asks for', () => {
 describe('the lean sea shader', () => {
   const lean = leanOceanFrag(OCEAN_FRAG);
   it('is the shipped shader plus guards: every shipped line is still there, in order', () => {
-    // one shipped line is rewritten (the whitecap's crest term is named, so it can be tested): the next test pins it
-    const rewritten = 'foam = max(foam, smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35) * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));';
-    const shipped = OCEAN_FRAG.split('\n').map((l) => l.trim()).filter((l) => l && l !== rewritten);
+    const shipped = OCEAN_FRAG.split('\n').map((l) => l.trim()).filter((l) => l);
     const leanLines = lean.split('\n').map((l) => l.trim());
     let k = 0;
     // a guarded line keeps the shipped statement after its `if (...)`; a hoisted declaration keeps its assignment
@@ -48,13 +46,10 @@ describe('the lean sea shader', () => {
       'if (depth < 4.0) col = mix(col, vec3(0.24, 0.22, 0.15), (1.0 - smoothstep(0.0, 4.0, depth)) * noise(p * 0.08 + t * 0.03) * 0.25);',
       'if (depth < 6.0) {',
       'if (oil > 0.0) {',
-      'float crest = smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35);',
-      'if (crest > 0.0) {',
-      'foam = max(foam, crest * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));',
+      'if (crest > 0.0) foam = max(foam, crest * smoothstep(0.42, 0.74, max(webA, webB * 0.9) * 0.46 + noise(p * 6.1 - t * 0.5) * 0.30 + crest * 0.36));',
       'if (all(greaterThan(p, uWakeBox.xy)) && all(lessThan(p, uWakeBox.zw))) {',
       'float softFoam = 0.0;',
-      'if (wk > 0.0) {',
-      'softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);',
+      'if (wk > 0.0) softFoam = smoothstep(0.50, 0.68, webA * 0.24 + noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.26 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.24 + wk * 0.52) * min(1.0, wk * 1.8);',
       'if (collar > 0.0) {',
       'if (depth > 2.0) {',
     ]);
@@ -115,11 +110,18 @@ describe('the wake box', () => {
 });
 
 describe('the lean sky dome', () => {
-  it('wraps only the star field, behind a test of the two uniforms that zero it', () => {
+  it('guards only the star field, with the two uniforms that zero it', () => {
     const lean = leanDomeFrag(DOME_FRAG);
-    expect(lean.replace('  if (uNight != 0.0 && uStorm != 1.0) {\n', '').replace('  // stars', '// stars').length).toBeGreaterThan(0);
-    const stripped = lean.replace('  if (uNight != 0.0 && uStorm != 1.0) {\n', '').replace(/(c \+= vec3\(st\)[^\n]*\n)  }\n/, '$1');
-    expect(stripped).toBe(DOME_FRAG);
+    const guard = '  if (h > 0.02 && uNight != 0.0 && uStorm != 1.0) {\n';
+    expect(lean.split(guard).length).toBe(2);
+    expect(lean.replace(guard, '  if (h > 0.02) {\n')).toBe(DOME_FRAG);
+    // everything the guarded block adds to the colour is scaled by both: nothing else may move into it
+    const block = lean.slice(lean.indexOf(guard) + guard.length).split('\n  }\n')[0];
+    const adds = block.split('\n').filter((l) => /^\s*c\s*(\+=|=|\*=)/.test(l));
+    expect(adds.length).toBeGreaterThan(0);
+    for (const l of adds) expect(l).toMatch(/\) \* seen;$/);
+    expect(block).toMatch(/float seen = .*\* uNight \* clear;/);
+    expect(DOME_FRAG).toContain('clear = 1.0 - uStorm;');
   });
 });
 

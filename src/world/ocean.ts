@@ -7,6 +7,7 @@ import { heightAt, isReef, swellFactor } from './terrain';
 import { WORLD } from '../data/world';
 import type { Hazard } from './hazards';
 import { smoothstep } from '../core/noise';
+import { NOISE_GLSL, noiseTexture } from './skyTex';
 
 const DEPTH_RES = 512;
 export const WAKE_N = 24;
@@ -224,6 +225,7 @@ void main() {
 `;
 
 const frag = /* glsl */ `
+#include <packing>
 uniform float uTime;
 uniform float uStorm;
 uniform float uNight;
@@ -247,18 +249,21 @@ varying vec2 vDUv;
 varying float vWave;
 varying vec3 vN;
 
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-float noise(vec2 p){
-  vec2 i = floor(p); vec2 f = fract(p);
-  vec2 u = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
-}
+uniform sampler2D uNoise;       // skyTex.ts: R value lattice, G billow, B foam web, A fine billow
+uniform sampler2D uShadow;      // the sun's shadow map (what the boat, the pier and the towns cast)
+uniform mat4 uShadowM;
+uniform float uShadowOn;
+uniform vec4 uHullBox;          // the player's boat as a box, for its reflection: half-length, half-width, height, strength
+uniform vec3 uHullTint;
+${NOISE_GLSL}
 float caustic(vec2 p, float t){
   vec2 q = p * 0.35;
   float a = sin(q.x + t*0.8 + sin(q.y*1.3 + t*0.6));
   float b = sin(q.y*1.1 - t*0.7 + sin(q.x*0.9 - t*0.5));
   return smoothstep(0.35, 0.0, abs(a + b));
 }
+
+vec2 slopeWarp(vec2 s) { return s * 0.035; }
 
 void main() {
   vec4 dt = texture2D(uDepth, vDUv);
@@ -288,22 +293,26 @@ void main() {
   vec2 c1 = texture2D(uChop, p / 24.0 - wdir * t * 0.022).xy * 2.0 - 1.0;
   vec2 q = mat2(0.8, -0.6, 0.6, 0.8) * p / 8.5;
   vec2 c2 = texture2D(uChop, q + vec2(-0.031, 0.024) * t).xy * 2.0 - 1.0;
+  // foam web at two scales, sliding over each other: every foam in the sea is torn along these cells
+  vec2 drift = wdir * t * 0.05;
+  float webA = texture2D(uNoise, p * 0.092 + slopeWarp(c1) - drift).b;
+  float webB = texture2D(uNoise, p * 0.019 - slopeWarp(c1) * 0.6 - drift * 0.25).b;
   vec2 slope = (c1 * (1.0 + 0.4 * midK) + c2 * 1.1 * nearK) * rip * 1.5 * uChopK;
   vec3 N = normalize(vN + vec3(slope.x, 0.0, slope.y));
   // the sky reflection follows a gentler normal: at sunset a low, bright horizon reflected through every chop tilt
   // turned the sea into pale camouflage blotches; the full chop still drives the sun glitter below
-  vec3 Nsky = normalize(vN + vec3(slope.x, 0.0, slope.y) * 0.16);
+  vec3 Nsky = normalize(vN + vec3(slope.x, 0.0, slope.y) * mix(0.10, 0.20, nearK));
   vec3 Nflat = normalize(vN);
 
   // depth colour (SCRAP TIDE, BEAUTIFUL RUIN): sandy shallows -> luminous Sea Glass shelf -> Abyss Blue open water ->
   // ink-blue deep. Beautiful from a distance; the silt, oil and scum below keep it weathered up close.
   // (visual cohesion pass: a little less chroma and a touch of warmth, so the sea sits in the same sun-faded world
   // as the salvage on it instead of reading as a separate, photographic layer)
-  vec3 cShore = vec3(0.22, 0.28, 0.22);
-  vec3 cShelf = vec3(0.030, 0.165, 0.170);
-  vec3 cOpen = vec3(0.018, 0.078, 0.108);
-  vec3 cDeep = vec3(0.010, 0.040, 0.066);
-  vec3 cAbyss = vec3(0.005, 0.018, 0.035);
+  vec3 cShore = vec3(0.235, 0.310, 0.245);
+  vec3 cShelf = vec3(0.030, 0.205, 0.205);
+  vec3 cOpen = vec3(0.012, 0.092, 0.126);
+  vec3 cDeep = vec3(0.007, 0.048, 0.080);
+  vec3 cAbyss = vec3(0.004, 0.022, 0.044);
   vec3 col = mix(cShore, cShelf, smoothstep(0.0, 1.8, depth));
   col = mix(col, cOpen, smoothstep(1.8, 7.0, depth));
   col = mix(col, cDeep, smoothstep(7.0, 16.0, depth));
@@ -322,6 +331,27 @@ void main() {
   N = normalize(mix(N, Nflat, oil * 0.8));
 
   vec3 V = normalize(cameraPosition - vWorld);
+  // the swell has a body: the sun models its faces, troughs hold the dark, and the tops thin to Sea Glass
+  float sunK = (1.0 - uNight * 0.75) * (1.0 - uStorm * 0.45);
+  float face = dot(N, uSunDir) - uSunDir.y;
+  col *= 1.0 + clamp(face * 1.5, -0.42, 0.7) * sunK;
+  float lift = smoothstep(-0.35, 1.0, vWave + (webB - 0.5) * 0.12);
+  col += vec3(0.004, 0.050, 0.056) * lift * lift * sunK * uAmbient;
+  // shade on the water: the boat, the pier and the towns, broken up by the chop
+  float shade = 0.0;
+  if (uShadowOn > 0.5) {
+    vec4 sc = uShadowM * vec4(vWorld + vec3(slope.x, 0.0, slope.y) * 0.55, 1.0);
+    vec2 inS = min(sc.xy, 1.0 - sc.xy);
+    if (inS.x > 0.0 && inS.y > 0.0 && sc.z < 1.0) {
+      float r = 1.1 / 1024.0;
+      shade = step(unpackRGBAToDepth(textureLod(uShadow, sc.xy + vec2(-r, -0.4 * r), 0.0)), sc.z)
+            + step(unpackRGBAToDepth(textureLod(uShadow, sc.xy + vec2(0.4 * r, -r), 0.0)), sc.z)
+            + step(unpackRGBAToDepth(textureLod(uShadow, sc.xy + vec2(r, 0.4 * r), 0.0)), sc.z)
+            + step(unpackRGBAToDepth(textureLod(uShadow, sc.xy + vec2(-0.4 * r, r), 0.0)), sc.z);
+      shade *= 0.25 * smoothstep(0.0, 0.08, min(inS.x, inS.y)) * sunK;
+    }
+  }
+  col *= 1.0 - shade * 0.52;
   // subsurface: Sea Glass light through the back of the crests
   float sss = pow(max(0.0, dot(V, -uSunDir) + 0.3), 2.0) * max(0.0, vWave) * (1.0 - uNight);
   col += vec3(0.02, 0.20, 0.21) * sss * 0.85;
@@ -331,14 +361,38 @@ void main() {
   col = mix(col, col * 0.3 + mix(vec3(0.05, 0.04, 0.035), sheen * vec3(0.07, 0.06, 0.075), 0.55) * (1.0 - uNight * 0.7) * uAmbient, oil * 0.85);
 
   // reflections
-  float fres = 0.04 + 0.96 * pow(1.0 - max(dot(Nsky, V), 0.0), 5.0);
+  // a rough sea never mirrors the last degree of sky: its facets lean toward you, so the far water keeps its own blue
+  // and takes the sky from above the horizon (it used to turn into bands of horizon-coloured mud)
+  float ndv = max(dot(Nsky, V), 0.0);
+  float fres = 0.025 + 0.975 * pow(1.0 - min(1.0, ndv * 0.92 + 0.10), 4.6);
   vec3 R = reflect(-V, Nsky);
-  vec3 sky = mix(uSkyColor, uSkyTop, smoothstep(0.0, 0.45, R.y));
-  // the sky's reflection laid on in soft-edged bands, like the toon light on everything else, instead of a smooth
-  // photographic gradient (which also broke into cloudy blotches through the chop)
-  float fr = clamp(fres * 0.62, 0.0, 0.7) * 4.0;
-  fr = (floor(fr) + smoothstep(0.3, 0.7, fract(fr))) / 4.0;
-  col = mix(col, sky * vec3(0.82, 0.86, 0.85), fr);
+  float up = max(R.y, 0.0) + 0.20 * (1.0 - ndv);
+  vec3 sky = mix(uSkyColor, uSkyTop, pow(smoothstep(0.0, 0.62, up), 0.62));
+  // the low sun lays its colour down the water toward you
+  float lane = pow(max(dot(normalize(vec3(R.x, 0.12, R.z)), normalize(vec3(uSunDir.x, 0.12, uSunDir.z))), 0.0), 10.0);
+  float lowSun = 1.0 - smoothstep(0.12, 0.75, uSunDir.y);
+  sky += uSunColor * lane * lowSun * 0.55 * (1.0 - uStorm);
+  float fr = clamp(fres * 0.86, 0.0, 0.74);
+  // the boat stands in the water: her own box, mirrored (a ray against one oriented box; no second render)
+  float mirD = length(p - uHull.xy);
+  if (uHullBox.w > 0.0 && mirD < 34.0) {
+    vec3 Rh = reflect(-V, normalize(vN * vec3(0.35, 1.0, 0.35) + vec3(slope.x, 0.0, slope.y) * 0.22));
+    vec2 ro = vec2(dot(p - uHull.xy, vec2(uHull.w, -uHull.z)), dot(p - uHull.xy, uHull.zw));
+    // no straight sides on moving water: the chop drags the outline about
+    ro += (vec2(noise(p * 1.9 + t * 0.7), noise(p * 2.3 - t * 0.6)) - 0.5) * 1.5;
+    vec2 rd = vec2(dot(Rh.xz, vec2(uHull.w, -uHull.z)), dot(Rh.xz, uHull.zw));
+    vec2 inv = 1.0 / (rd + vec2(1e-4) * (step(0.0, rd) * 2.0 - 1.0));
+    vec2 t0 = (-uHullBox.yx - ro) * inv, t1 = (uHullBox.yx - ro) * inv;
+    vec2 lo = min(t0, t1), hi = max(t0, t1);
+    float tn = max(max(lo.x, lo.y), 0.0), tf = min(hi.x, hi.y);
+    float hitY = tn * max(Rh.y, 0.02);
+    // the chop lifts through it in streaks, more the farther it falls from the hull
+    float mir = (1.0 - smoothstep(22.0, 34.0, mirD)) * smoothstep(0.0, 2.2, tf - tn) * (1.0 - smoothstep(uHullBox.z * 0.15, uHullBox.z, hitY + slope.y * 2.2));
+    mir *= smoothstep(0.18, 0.62, noise(vec2(ro.x * 0.8, ro.y * 3.2) + t * 0.5) + 0.42 - hitY / uHullBox.z * 0.45);
+    col = mix(col, uHullTint * uAmbient * mix(0.16, 1.0, smoothstep(uHullBox.z * 0.12, uHullBox.z * 0.45, hitY)), mir * uHullBox.w * (0.07 + fr * 0.8));
+    fr *= 1.0 - mir * uHullBox.w * 0.7;
+  }
+  col = mix(col, sky * vec3(0.86, 0.90, 0.90), fr);
   vec3 H = normalize(uSunDir + V);
   float ndh = max(dot(N, H), 0.0);
   // glints: crisp cut-out highlights out on the water (the toon world's language), but close to the camera they would
@@ -346,7 +400,7 @@ void main() {
   float crisp = smoothstep(10.0, 45.0, camD);
   float glint = pow(ndh, mix(1400.0, 200.0, uStorm));
   float spec = smoothstep(0.14, 0.34, glint) * 0.55 * crisp + glint * (0.12 + 0.1 * (1.0 - crisp)) + pow(ndh, 90.0) * 0.03 + pow(ndh, 600.0) * oil * 0.8;
-  col += uSunColor * spec * mix(1.1, 0.45, uNight) * (1.0 - uStorm * 0.7);
+  col += uSunColor * spec * mix(1.35, 0.5, uNight) * (1.0 - uStorm * 0.7) * (1.0 - shade);
 
   // foam: shoreline, reef breakers, wave crests (more in storms), and the boat's wake
   float fn = noise(p * 0.9 + vec2(t*0.6, -t*0.3));
@@ -355,10 +409,12 @@ void main() {
   float foam = shoreBand * (0.55 + 0.45 * pulse);
   foam = max(foam, reef * smoothstep(0.35, 0.75, fn + 0.25 * sin(t*3.0 + p.x*0.4)));
   // whitecaps: crests break into torn lace, never solid blobs of paint
-  float lace = smoothstep(0.32, 0.78, noise(p * 2.3 + vec2(t * 0.9, t * 0.4)) * 0.7 + noise(p * 6.1 - t * 0.5) * 0.3);
-  foam = max(foam, smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35) * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));
+  float crest = smoothstep(0.62 - uStorm * 0.42, 1.12, vWave + fn * 0.30) * (0.34 + swell * 0.34 + uStorm * 0.52);
+  // it breaks along the web: whole at the very top, cells opening as it slides down the back
+  foam = max(foam, crest * smoothstep(0.42, 0.74, max(webA, webB * 0.9) * 0.46 + noise(p * 6.1 - t * 0.5) * 0.30 + crest * 0.36));
   // the wake: one continuous ribbon along the boat's track (uWake runs from the stern, newest first), a churned
   // centre just behind the stern and two foam edges that spread and fray as they age, never a string of discs
+  float aer = 0.0; // water the hull has churned: pale, full of air, wider than the foam and longer lived
   float wk = 0.0;
   // as wide as the hull that made it (a twin hull spreads a broad wake; 0.55 m when the hull isn't known)
   float wakeBase = max(0.55, (uHullSize.y + uHullSize.z) * 0.75);
@@ -380,11 +436,11 @@ void main() {
     if (d > w * 1.3) continue;
     float core = (1.0 - smoothstep(0.0, w * 0.7, d)) * (1.0 - smoothstep(0.0, 0.38, a01));
     float arms = smoothstep(w * 0.5, w * 0.8, d) * (1.0 - smoothstep(w * 0.85, w * 1.2, d)) * (1.0 - smoothstep(0.45, 1.0, a01)) * side;
+    aer = max(aer, (1.0 - smoothstep(w * 0.2, w * 1.25, d)) * (1.0 - a01) * mix(a.w, b.w, h));
     wk = max(wk, max(core * 0.95, arms * 0.9) * mix(a.w, b.w, h));
   }
   // torn lace: dense where the wake is strong, only the lace's peaks survive as it fades
-  float lace2 = noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.55 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.45;
-  float softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);
+  float softFoam = smoothstep(0.50, 0.68, webA * 0.24 + noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.26 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.24 + wk * 0.52) * min(1.0, wk * 1.8);
   // hull collar: water piles up and breaks into foam where it meets the hull, so the boat sits IN the sea; a bow
   // wave builds with speed
   if (uHullSize.x > 0.0) {
@@ -407,12 +463,16 @@ void main() {
   float streaks = smoothstep(0.78, 0.96, noise(vec2(along * 0.025 - t * 0.12, across * 0.55)) * 0.8 + noise(p * 0.4) * 0.2);
   foam = max(foam, streaks * (0.35 + uStorm * 0.6) * smoothstep(2.0, 6.0, depth));
   foam *= 1.0 - oil * 0.7;
-  foam = smoothstep(0.4, 0.72, foam);
+  col = mix(col, vec3(0.10, 0.36, 0.37) * uAmbient, aer * 0.44 * (1.0 - uNight * 0.5));
+  // surf and scum tear along the same web, so a broad patch is lace and never a flat white shape
+  // (0.29: below it even the densest web leaves nothing, and most of the sea has no foam to tear)
+  if (foam <= 0.29) foam = 0.0;
+  else foam = smoothstep(0.4, 0.72, foam * (0.16 + 0.62 * max(webA, webB * 0.8) + 0.30 * noise(p * 4.1 - t * 0.3) + 0.26 * noise(p * 11.3 + t * 0.4)));
   // the boat's own foam keeps its torn, soft edge (the toon cut above would turn it back into a cut-out sticker)
   foam = max(foam, softFoam * (1.0 - oil * 0.7) * 0.92);
   // foam here is never white: salt-scum the colour of old bone, stained by the water under it
   vec3 foamCol = mix(vec3(0.78, 0.76, 0.68), uSkyColor, 0.18) * (uAmbient * 0.6 + 0.4);
-  foamCol *= 0.85 + 0.15 * fn;
+  foamCol *= (0.85 + 0.15 * fn) * (1.0 - shade * 0.35);
   col = mix(col, foamCol, foam * 0.82);
 
   float alpha = mix(0.5, 0.97, smoothstep(0.0, 6.0, depth));
@@ -440,7 +500,7 @@ void main() {
  *    The test sits after the chop texture reads, so every texture read keeps the shipped control flow (and the same
  *    implicit derivatives for its mip level).
  *  2 silt: weight 1 - smoothstep(0, 4, depth) = 0 from depth 4.     3 caustics: 1 - smoothstep(0.5, 6, depth) = 0 from 6.
- *  4 the oil film: mixed in at oil * 0.85, so nothing without oil.  5 whitecap lace: scaled by the crest, 0 off crests.
+ *  4 the oil film: mixed in at oil * 0.85, so nothing without oil.  5 whitecap tearing: scaled by the crest, 0 off crests.
  *  6 the wake loop: only inside the box round every live wake point, grown by the loop's own reach (d > w * 1.3 skips a
  *    piece), computed on the CPU each frame (wakeBox); outside it every piece is skipped and wk stays 0.
  *  7 wake lace: scaled by wk.   8 hull-collar churn: scaled by the collar.   9 spindrift: smoothstep(2, 6, depth) = 0 to 2.
@@ -460,19 +520,13 @@ export function leanOceanFrag(src: string): string {
   swap('  float film = ', '  if (oil > 0.0) {\n  float film = ');
   swap('  // reflections\n', '  }\n  // reflections\n');
   // 5
-  swap(
-    '  float lace = smoothstep(0.32, 0.78, noise(p * 2.3 + vec2(t * 0.9, t * 0.4)) * 0.7 + noise(p * 6.1 - t * 0.5) * 0.3);\n  foam = max(foam, smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35) * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));\n',
-    '  float crest = smoothstep(0.55 - uStorm * 0.25, 0.95, vWave + fn*0.35);\n  if (crest > 0.0) {\n  float lace = smoothstep(0.32, 0.78, noise(p * 2.3 + vec2(t * 0.9, t * 0.4)) * 0.7 + noise(p * 6.1 - t * 0.5) * 0.3);\n  foam = max(foam, crest * (0.2 + swell*0.5 + uStorm * 0.8) * (0.35 + 0.75 * lace));\n  }\n'
-  );
+  swap('  foam = max(foam, crest * ', '  if (crest > 0.0) foam = max(foam, crest * ');
   // 6
   swap('uniform vec2 uWakeShape;', 'uniform vec4 uWakeBox;   // D10: x0, z0, x1, z1 round every live wake point and its reach (Ocean.wakeBox)\nuniform vec2 uWakeShape;');
   swap('  float wk = 0.0;\n', '  float wk = 0.0;\n  if (all(greaterThan(p, uWakeBox.xy)) && all(lessThan(p, uWakeBox.zw))) {\n');
   swap('  // torn lace: dense where the wake is strong', '  }\n  // torn lace: dense where the wake is strong');
   // 7
-  swap(
-    '  float lace2 = noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.55 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.45;\n  float softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);\n',
-    '  float softFoam = 0.0;\n  if (wk > 0.0) {\n  float lace2 = noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.55 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.45;\n  softFoam = wk * smoothstep(0.3, 0.7, lace2 + wk * 0.55 - 0.2);\n  }\n'
-  );
+  swap('  float softFoam = ', '  float softFoam = 0.0;\n  if (wk > 0.0) softFoam = ');
   // 8
   swap(
     '    float churn = noise(p * 3.1 + vec2(t * 1.3, -t * 0.9)) * 0.55 + noise(p * 8.5 - vec2(t * 1.7, t * 0.6)) * 0.45;\n    float c = collar * (0.55 + bow * 0.7 + uHullSize.w * 0.15);\n    softFoam = max(softFoam, c * smoothstep(0.32, 0.72, churn + c * 0.45 - 0.15));\n',
@@ -563,13 +617,14 @@ float noise(vec2 p) {
 void main() {
   float e = vRing.x;
   float near = 1.0 - smoothstep(5.0, 30.0, distance(vWorld.xz, uHull.xy));
-  float n = noise(vWorld.xz * 1.6 + vec2(uTime * 0.5, -uTime * 0.3)) * 0.65 + noise(vWorld.xz * 4.3 - uTime * 0.4) * 0.35;
+  // three sizes of tear, so the lace is as fine as the sea's own foam and never soft pale blots
+  float n = noise(vWorld.xz * 1.6 + vec2(uTime * 0.5, -uTime * 0.3)) * 0.36 + noise(vWorld.xz * 4.7 - uTime * 0.4) * 0.34 + noise(vWorld.xz * 12.3 + uTime * 0.5) * 0.30;
   // the scum line where steel meets water: frayed, never a drawn stroke; firmer as you come close
   float line = (1.0 - smoothstep(0.03, 0.14 + 0.06 * near, e)) * smoothstep(0.22, 0.6, n + 0.25 * near);
   // lace lapping out from it: a slow surge travels round the outline, torn by noise
   float surge = 0.5 + 0.5 * sin(vRing.y * 0.9 - uTime * 1.6 + 2.0 * sin(vRing.y * 0.23 + uTime * 0.5));
   float reach = mix(0.35, 0.9, surge) * mix(0.7, 1.0, near);
-  float lace = smoothstep(0.32, 0.56, (1.0 - smoothstep(0.0, reach, e)) * n);
+  float lace = smoothstep(0.36, 0.50, (1.0 - smoothstep(0.0, reach, e)) * n);
   float a = max(line * 0.8, lace * 0.6) * mix(0.5, 1.0, near);
   vec3 col = mix(vec3(0.78, 0.76, 0.68), uSkyColor, 0.18) * (uAmbient * 0.6 + 0.4);
   float fog = smoothstep(uFogNear, uFogFar, length(cameraPosition - vWorld));
@@ -613,6 +668,12 @@ export class Ocean {
       uHullSize: { value: new THREE.Vector4(0, 1, 0, 0) },
       uChop: { value: null },
       uChopK: { value: 0 },
+      uNoise: { value: noiseTexture() },
+      uShadow: { value: null },
+      uShadowM: { value: new THREE.Matrix4() },
+      uShadowOn: { value: 0 },
+      uHullBox: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uHullTint: { value: new THREE.Color(0.1, 0.1, 0.1) },
     };
     // wind chop: a tileable Tessendorf FFT normal map from GITCRAFT WorldCraft (creative/ocean), 69 KB
     new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/tb_sea_chop_normal.png`, (t) => {
@@ -714,6 +775,19 @@ export class Ocean {
     this.uniforms.uHullSize.value.set(halfLen, halfBeam, twinOffset, speed01);
   }
 
+  /** The boat's reflection: her box above the water and the colour of her sides. strength 0 hides it. */
+  setReflection(halfLen: number, halfWidth: number, height: number, strength: number, tint?: THREE.ColorRepresentation) {
+    this.uniforms.uHullBox.value.set(halfLen, halfWidth, height, strength);
+    if (tint !== undefined) this.uniforms.uHullTint.value.set(tint);
+  }
+
+  /** The sun whose shadows fall on the water. Its map is drawn before the sea each frame, so the two always agree. */
+  shadowsFrom(light: THREE.DirectionalLight) {
+    this.sun = light;
+    this.uniforms.uShadowM.value = light.shadow.matrix;
+  }
+  private sun: THREE.DirectionalLight | null = null;
+
   /** Drop a wake point (call every frame while the boat moves). strength 0..1 */
   addWake(x: number, z: number, strength: number, dt: number) {
     this.stern.set(x, z, 0, strength); // the ribbon always reaches the stern, between dropped points too
@@ -750,6 +824,9 @@ export class Ocean {
 
   update(t: number, dt: number, focus: THREE.Vector3) {
     this.uniforms.uTime.value = t;
+    const map = this.sun?.shadow.map?.texture ?? null; // null until the first frame has drawn it
+    this.uniforms.uShadow.value = map;
+    this.uniforms.uShadowOn.value = map ? 1 : 0;
     for (const w of this.wake) if (w.w > 0) {
       w.z += dt;
       if (w.z > this.uniforms.uWakeShape.value.y) w.w = 0;

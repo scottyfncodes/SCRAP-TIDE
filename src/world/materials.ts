@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LIGHT_RAMP, LIGHT_RAMP_FILTER, WEAR, PLASTIC } from './style';
 import { measuring } from '../state/dev';
 import { markShared } from './lifecycle';
+import { noiseTexture } from './skyTex';
 
 let gradient: THREE.DataTexture | null = null;
 export function toonGradient() {
@@ -85,6 +86,81 @@ float wxNoise(vec3 x) {
              mix(mix(wxHash(i + vec3(0,0,1)), wxHash(i + vec3(1,0,1)), f.x), mix(wxHash(i + vec3(0,1,1)), wxHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 `;
+
+/**
+ * The ground: sand, rock and mud with a surface, over the painted vertex colours (environment.ts terrainColor).
+ * Wind ripples and shell grit on the flats, bedded strata on the steep faces, a wet band at the tide line that takes
+ * the sky, and relief in the light itself. A handful of fetches of the baked noise (skyTex.ts); fine detail fades with distance.
+ */
+export const groundUniforms = { uSkyWet: { value: new THREE.Color(0.6, 0.7, 0.75) } };
+let ground: THREE.Material | null = null;
+export function groundMat() {
+  if (ground) return ground;
+  const m = weather(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() }), 1);
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (shader, r) => {
+    base.call(m, shader, r);
+    shader.uniforms.uNoise = { value: noiseTexture() };
+    shader.uniforms.uSkyWet = groundUniforms.uSkyWet;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nuniform vec3 uSkyWet;\nfloat gSteep, gNear, gWet;\nvec2 gSlope;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          vec2 gp = vWxPos.xz, gdx = dFdx(gp), gdy = dFdy(gp);
+          // one mip level for every read, worked out before the branch: the seabed (most of this mesh, seen through
+          // metres of sea or not at all) takes no detail and pays for none
+          float gl = log2(max(length(gdx), length(gdy)) * 256.0 + 1e-6);
+          gSteep = gNear = gWet = 0.0; gSlope = vec2(0.0);
+          if (vWxPos.y > -0.4) {
+          float gd = distance(cameraPosition, vWxPos);
+          gNear = 1.0 - smoothstep(14.0, 70.0, gd);
+          gSteep = smoothstep(0.86, 0.66, vWxNrm.y);
+          vec4 g1 = textureLod(uNoise, gp * 0.031, gl - 5.01), g2 = textureLod(uNoise, gp * 0.143 + 0.37, gl - 2.81);
+          // wind ripples: crests a hand apart, bent by the ground, only where sand can lie
+          float flatK = (1.0 - gSteep) * smoothstep(0.75, 1.3, vWxPos.y);
+          float ripA = dot(gp, vec2(2.9, 1.3)) * 3.3 + g1.g * 17.0 + g2.a * 3.0;
+          float rip = sin(ripA);
+          // strata: beds of harder and softer stone, tilted a little, broken by the noise
+          float bed = vWxPos.y * 1.15 + dot(gp, vec2(0.05, -0.03)) + g1.g * 2.2;
+          float strata = gSteep <= 0.0 ? 0.0 : textureLod(uNoise, vec2(bed * 0.13, g1.a * 0.05 + 0.2), gl - 2.94).a * 0.6 + textureLod(uNoise, vec2(dot(gp, vec2(0.09, 0.09)), vWxPos.y * 0.21), gl - 2.25).g * 0.55;
+          vec3 gc = diffuseColor.rgb;
+          gc *= 0.95 + g1.g * 0.28;                        // broad drifts of paler and darker sand
+          gc *= 1.0 + rip * 0.075 * flatK * gNear;
+          gc = mix(gc, gc * vec3(0.60, 0.55, 0.50) + vec3(0.32, 0.27, 0.20) * smoothstep(0.45, 0.8, strata) * 0.62, gSteep * 0.85);
+          // shell grit and pebbles, a hand across at most: pale chips and dark ones, gathered in drifts
+          float chip = textureLod(uNoise, gp * 0.047, gl - 4.41).r, drift = smoothstep(0.40, 0.70, g2.g);
+          float grit = (1.0 - gSteep) * gNear * drift;
+          gc = mix(gc, vec3(0.72, 0.66, 0.54), smoothstep(0.86, 0.93, chip) * grit * 0.7);
+          gc = mix(gc, vec3(0.13, 0.10, 0.075), smoothstep(0.14, 0.07, chip) * grit * 0.6);
+          gc *= 0.94 + 0.12 * textureLod(uNoise, gp * 0.21, gl - 2.25).r;
+          // the last tide: dark, wet, and shining
+          gWet = (1.0 - smoothstep(0.40, 0.72, vWxPos.y + (g1.g - 0.5) * 0.35)) * smoothstep(-0.4, 0.0, vWxPos.y);
+          gc *= mix(vec3(1.0), vec3(0.56, 0.57, 0.60), gWet);
+          diffuseColor.rgb = mix(diffuseColor.rgb, gc, smoothstep(-0.4, -0.1, vWxPos.y));
+          // relief: the slope of the same noise, felt by the light
+          float e = 0.012;
+          float hx = textureLod(uNoise, gp * 0.143 + 0.37 + vec2(e, 0.0), gl - 2.81).g - g2.g, hz = textureLod(uNoise, gp * 0.143 + 0.37 + vec2(0.0, e), gl - 2.81).g - g2.g;
+          gSlope = -vec2(hx, hz) * 3.2 * mix(1.0, 1.8, gSteep) + vec2(2.9, 1.3) * cos(ripA) * 0.085 * flatK * gNear;
+          gSlope *= 1.0 - gWet * 0.8;
+          }
+        }`
+      )
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(gSlope.x, 0.0, gSlope.y, 0.0)).xyz * (1.0 - smoothstep(90.0, 320.0, vFogDepth)));')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          float gf = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+          outgoingLight = mix(outgoingLight, uSkyWet, gWet * (0.10 + 0.55 * gf));
+        }
+        #include <opaque_fragment>`
+      );
+  };
+  m.customProgramCacheKey = () => 'ground';
+  markShared(m);
+  return (ground = m);
+}
 
 /** a JS number as a GLSL float literal */
 const glf = (n: number) => n.toFixed(3);

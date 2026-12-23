@@ -83,14 +83,11 @@ body { background: transparent; }
    (it paints them with a page colour instead), while ordinary page content is drawn right under them. */
 #app { position: absolute; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; touch-action: none; }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-/* lens grime: a static vignette and grain over the world (no blend modes: cheap on iOS). The grain is dark specks
-   only, on the noise's peaks: a light grey grain lifted the blacks and took a third of the colour out of everything */
+/* the lens: a soft sea-dark vignette that settles the eye on the boat. (It carried a noise grain too, which read as
+   plaster on the sky at phone pixel ratios; the sky shader dithers its own gradients now.) No blend modes: cheap on iOS */
 #app::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background:
-    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 58%, rgba(5,24,34,.5) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .07 0 0 0 0 .1 0 0 0 1.8 -.8'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: .32;
+  background: radial-gradient(ellipse 125% 92% at 50% 44%, transparent 60%, rgba(5,24,34,.3) 100%);
 }
 /* iOS keeps the page out of a Home Screen app's status-bar strip and paints it with the root background only (set to
    the world's top edge colour by the game). The veil fades that same colour down over the top of the world (under

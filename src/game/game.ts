@@ -2,7 +2,7 @@
 // settlements, going ashore, digging, treasure, the first voyage and the Captain's Log.
 import { heroize, updateHeroLight, inkScale } from '../world/hero';
 import { releaseDetached } from '../world/lifecycle';
-import { gradeUniforms } from '../world/materials';
+import { gradeUniforms, groundUniforms } from '../world/materials';
 import { OUTLINE } from '../world/style';
 import * as THREE from 'three';
 import { Store } from '../state/store';
@@ -109,6 +109,15 @@ const BACKUP_AFTER: Record<string, string> = {
   g_eyewall: 'The way through is charted',
   g_summit: 'The voyage is complete',
 };
+
+/** What each boat's reflection is made of (Ocean.setReflection): share of her length, height above the water, side colour. */
+const MIRROR: Record<string, { len: number; height: number; tint: string }> = {
+  dinghy: { len: 0.8, height: 1.9, tint: '#4d6a66' },
+  sloop: { len: 0.82, height: 3.4, tint: '#c47f12' },
+  brig: { len: 0.85, height: 3.2, tint: '#6b5236' },
+  ironwake: { len: 0.85, height: 3.0, tint: '#4c3b30' },
+};
+
 
 export class Game implements GameAPI {
   store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV, castCrew: pagePreviewCast() === 'c1' ? ['tomas', 'juno'] : null });
@@ -277,6 +286,7 @@ export class Game implements GameAPI {
     await loadModels((k) => void this.progress(0.05 + k * 0.3, 'Hauling salvage out of the deep…'), this.upgradeModelsNeeded());
     await this.progress(0.38, 'Flooding the world…');
     this.ocean = new Ocean(this.scene);
+    this.ocean.shadowsFrom(this.sunLight);
     await this.progress(0.5, 'Raising the last high ground…');
     this.env = new Environment(this.scene);
     await this.progress(0.62, 'Drowning the cities…');
@@ -1575,6 +1585,7 @@ export class Game implements GameAPI {
     u.uFogNear.value = a.fogNear;
     u.uFogFar.value = a.fogFar;
     u.uSkyColor.value.copy(a.skyHorizon);
+    groundUniforms.uSkyWet.value.copy(a.skyHorizon).lerp(a.skyTop, 0.35).multiplyScalar(0.8);
     u.uSkyTop.value.copy(a.skyTop);
     u.uStorm.value = a.storm;
     u.uNight.value = a.night;
@@ -3293,6 +3304,8 @@ export class Game implements GameAPI {
 
     const wl = this.ship.waterline;
     this.ocean.setHull(b.x, b.z, b.heading, wl.halfLen, wl.halfBeam, wl.twin, clamp(b.speed / 9, 0, 1));
+    const rf = MIRROR[this.store.data.vessel] ?? MIRROR.dinghy;
+    this.ocean.setReflection(wl.halfLen * rf.len, wl.halfBeam + wl.twin, rf.height, 1 - this.atmo.storm * 0.6, rf.tint);
 
     // wake trail in the water + foam spray
     if (b.speed > 1.2) {
