@@ -46,7 +46,7 @@ import { sideLead, type Lead } from './leads';
 import { GOALS } from '../data/progress';
 import { windEff, offWind, luffAmount, pointOfSail, bearAwaySide, luffLine, drawingLine, LUFF_WARN_AFTER, LUFF_WARN_COOLDOWN, NO_GO } from './pointOfSail';
 import { WindStreaks } from '../world/windStreaks';
-import { angleDiff, clamp, lerp, RNG } from '../core/noise';
+import { angleDiff, clamp, lerp, RNG, smoothstep } from '../core/noise';
 import { Wrecks, type Wreck } from './wrecks';
 import { SeaEvents } from './seaEvents';
 import { Vehicles } from './vehicles';
@@ -92,10 +92,6 @@ function weighted<T extends { w: number }>(rng: () => number, list: T[]): T {
 const HEAVE_SPEED = 3;
 /** Degrees the lens opens at full speed. */
 const RUSH_FOV = 7;
-const smooth01 = (k: number) => {
-  const x = clamp(k, 0, 1);
-  return x * x * (3 - 2 * x);
-};
 /** World size of a wake puff on a wide screen (it was 0.7, shared with every other splash). */
 const WAKE_PUFF = 0.55;
 /** spray is salt-scum bone like the shader's foam, never paper white */
@@ -3771,7 +3767,7 @@ export class Game implements GameAPI {
     target.y -= dist * this.winchCam * (this.camera.aspect < 1 ? 0.22 : innerHeight > 500 ? 0.12 : 0);
     this.camera.lookAt(target);
     // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
-    const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smooth01((this.boat.speed - 5) / 13) : 0;
+    const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smoothstep(5, 18, this.boat.speed) : 0;
     this.rush += (rush - this.rush) * (1 - Math.exp(-dt * 1.4));
     const fov = this.baseFov + this.rush * RUSH_FOV;
     if (Math.abs(fov - this.camera.fov) > 0.02) {

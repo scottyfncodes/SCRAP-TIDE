@@ -67,6 +67,8 @@ export class Narrator {
   private queue: { id: VoiceId; at: number }[] = [];
   private t = typeof performance === 'undefined' ? 0 : performance.now() / 1000;
   private until = 0;
+  /** the line on the air */
+  private telling: VoiceId | null = null;
   private waiting = false;
   private quest: string | null = null;
   private poll = 0;
@@ -165,6 +167,15 @@ export class Narrator {
       pack.hush();
       this.until = this.t;
     }
+    // the haul is in: how to work the winch is no longer news
+    if (this.telling === 'wren_winch' && !this.waiting && !n.winch) {
+      if (this.t < this.until) {
+        pack.hush();
+        g.ui.captionOff();
+        this.until = this.t + 0.4;
+      }
+      this.telling = null;
+    }
     // one line at a time: wait out the last caption and anyone else who is talking
     if (this.waiting || this.t < this.until || pack.busy) return;
     const next = this.queue.filter((q) => q.at <= this.t).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
@@ -174,6 +185,7 @@ export class Narrator {
     const text = VOICE_LINES[id];
     const who = SPEAKERS[id.split('_')[0]] ?? SPEAKERS.wren;
     this.waiting = true;
+    this.telling = id;
     // the caption never waits on the audio: if the voice file is slow to arrive or decode, the words go up anyway
     let shown = false;
     const show = (secs: number) => {

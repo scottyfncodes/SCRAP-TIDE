@@ -313,7 +313,8 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 .act:active { transform: translateY(3px); box-shadow: 0 1px 0 #6e5719, 0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.5); filter: brightness(.94); }
 .act.secondary:active { box-shadow: 0 1px 0 #06161e, 0 3px 8px rgba(0,0,0,.35); }
 .actions .act { flex-direction: column; gap: 2px; }
-.act .act-l { display: block; }
+.act .act-l { display: flex; align-items: center; justify-content: center; } /* two lines of words stand beside the icon, never under it */
+.act .act-l svg { flex: none; }
 .act .act-note { display: block; max-width: 100%; font: 600 12.5px/1.1 var(--label); letter-spacing: .3px; text-transform: none; opacity: .78; }
 .act.disabled, .act.disabled:active {
   background: linear-gradient(180deg, rgba(236,224,194,.08), rgba(236,224,194,0) 50%), var(--scratches), var(--plate-metal);

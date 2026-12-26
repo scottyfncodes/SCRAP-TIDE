@@ -943,7 +943,7 @@ export class UI {
    * the last). Used by the narrator (game/narration.ts); the voice itself plays through the audio pack.
    */
   caption(who: { name: string; tag: string; portrait: PortraitId }, text: string, life: number) {
-    this.captionEl?.remove();
+    this.captionOff();
     const c = el(`<div class="narr${this.modalOpen ? ' over' : ''}" style="--life:${life.toFixed(2)}s" role="status" aria-live="polite"><div class="narr-face">${portraitSVG(who.portrait)}</div><div class="narr-body"><div class="narr-who">${who.name} <span>${who.tag}</span><i></i><i></i><i></i></div><div class="narr-text">${text}</div></div></div>`);
     this.root.append(c);
     this.captionEl = c;
@@ -951,6 +951,10 @@ export class UI {
       c.remove();
       if (this.captionEl === c) this.captionEl = null;
     }, life * 1000 + 450);
+  }
+  captionOff() {
+    this.captionEl?.remove();
+    this.captionEl = null;
   }
   private captionEl: HTMLElement | null = null;
   /** A card or sheet opened or closed while someone was talking: the radio moves clear of it, or back. */
