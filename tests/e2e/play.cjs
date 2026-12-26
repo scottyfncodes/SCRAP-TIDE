@@ -178,6 +178,37 @@ const check = (name, ok, detail = '') => {
   await dismiss();
   check('Captain’s Log advanced past "Salvage the Sunken Tower"', await g(() => window.__game.store.data.goal >= 1));
 
+  // ── tapped with way on: she heaves to by herself and the winch opens; a tap at speed is never refused
+  const running = await g(() => {
+    const G = window.__game;
+    const s = G.salvage.all().find((s) => s.id !== 'sv_stump' && s.region === 'shallows' && G.salvage.usable(s));
+    G.ui.closePanel();
+    Object.assign(G.boat, { x: s.x + 6, z: s.z + 6, heading: 0.8, speed: 0, docked: false, anchored: false, busy: false });
+    return s.id;
+  });
+  await freshActions();
+  await g(() => { window.__game.boat.speed = 6; });
+  const tapped = await click(/SALVAGE/);
+  const hove = await page.waitForFunction(() => window.__game.ui.winchOpen, null, { timeout: 60000, polling: 50 }).then(() => g(() => window.__game.boat.speed), () => null);
+  check('SALVAGE tapped at speed: she heaves to and the winch opens', tapped && hove !== null && hove <= 3, JSON.stringify({ site: running, tapped, speed: hove }));
+  await page.click('.w-cancel', { timeout: 5000 }).catch(() => {});
+  await dismiss();
+
+  // ── one tap sells the finds and keeps the materials
+  const lot = await g(() => {
+    const G = window.__game, d = G.store.data;
+    const keep = [d.vault, d.gold];
+    d.vault = [{ id: 'rubber_duck', n: 3 }, { id: 'transistor_radio', n: 1 }, { id: 'scrap_metal', n: 4 }];
+    G.ui.openPanel('appraiser');
+    const b = document.querySelector('.sell-lot'), before = d.gold;
+    b?.click();
+    const out = { offered: !!b, gold: d.gold - before, left: d.vault.map((v) => `${v.id}x${v.n}`).join() };
+    G.ui.closePanel();
+    [d.vault, d.gold] = keep;
+    return out;
+  });
+  check('SELL THE FINDS sells every find in one tap and keeps the materials', lot.offered && lot.gold > 0 && lot.left === 'scrap_metalx4', JSON.stringify(lot));
+
   // ── engine & fuel
   await g(() => { const G = window.__game; G.store.data.upgrades.push('engine_outboard'); G.rebuildShip(); G.store.data.fuel = 40; });
   await dismiss();

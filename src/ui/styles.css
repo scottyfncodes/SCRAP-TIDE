@@ -160,10 +160,13 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
   box-shadow: 0 3px 10px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.12); font-family: var(--label); font-size: 14.5px; font-weight: 700; color: var(--ink);
   text-align: left; line-height: 1.15; cursor: pointer; outline: none;
 }
+/* the slip is thin; the thumb gets its full 44 px, grown downwards over open sea */
+.quest::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(100%, 44px); }
+.quest .q-side { z-index: 1; }
 .quest:focus-visible { box-shadow: 0 0 0 2px var(--hazard), 0 3px 10px rgba(0,0,0,.3); }
 .quest .q-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .quest .q-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quest .q-label { flex: none; font: 400 11.5px/1.2 var(--mono); letter-spacing: .3px; color: #6a2a16; text-transform: uppercase;
+.quest .q-label { flex: none; font: 400 12px/1.2 var(--mono); letter-spacing: .3px; color: #6a2a16; text-transform: uppercase;
   background: rgba(160,77,48,.14); padding: 1px 4px 0; border-radius: 2px; }
 .quest .q-label .ql-long { display: none; font-family: var(--label); font-weight: 700; letter-spacing: 1.1px; }
 .quest .q-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; }
@@ -187,7 +190,7 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 /* a full 44 px touch target without making the slip taller: grown downwards, never up over the goal's title (the
    line above is the card's own tap target, 3 px away) */
 .quest .q-side::before { content: ''; position: absolute; left: 0; right: -9px; top: -3px; bottom: -19px; }
-.quest .q-side .qs-tag { flex: none; padding: 2px 4px 1px; border-radius: 2px; border: 1px solid #8a8370; font: 700 11px/1 var(--label); letter-spacing: .9px; color: #5e594c; }
+.quest .q-side .qs-tag { flex: none; padding: 2px 4px 1px; border-radius: 2px; border: 1px solid #8a8370; font: 700 12px/1 var(--label); letter-spacing: .9px; color: #5e594c; }
 .quest .q-side .qs-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quest .q-side .qs-text::after { content: ' ›'; color: #8a8370; }
 .quest .q-side.on { color: var(--ink); }
@@ -385,7 +388,7 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 .narr-face svg { display: block; width: 100%; height: 100%; }
 .narr-body { min-width: 0; flex: 1; }
 .narr-who { display: flex; align-items: baseline; gap: 6px; font: 700 13px/1.1 var(--label); letter-spacing: 1.4px; text-transform: uppercase; color: var(--sun-gold); }
-.narr-who span { font: 400 11px/1 var(--mono); letter-spacing: .4px; text-transform: none; color: var(--bone-dim); margin-right: auto; }
+.narr-who span { font: 400 12px/1 var(--mono); letter-spacing: .4px; text-transform: none; color: var(--bone-dim); margin-right: auto; }
 .narr-who i { align-self: flex-end; width: 3px; border-radius: 1px; background: var(--sun-gold); animation: narrsig .7s ease-in-out infinite alternate; margin-left: -3px; }
 .narr-who i:nth-of-type(1) { height: 5px; } .narr-who i:nth-of-type(2) { height: 9px; animation-delay: .18s; } .narr-who i:nth-of-type(3) { height: 7px; animation-delay: .36s; }
 .narr-text { margin-top: 4px; font: 500 15.5px/1.32 var(--body); color: var(--bone); text-wrap: pretty; }
@@ -394,7 +397,7 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 @keyframes narrbar { to { transform: scaleX(0); } }
 @keyframes narrsig { from { transform: scaleY(.45); opacity: .6; } to { transform: scaleY(1); opacity: 1; } }
 body.calm .narr-who i { animation: none; }
-@media (min-aspect-ratio: 4/3) { .narr, .narr.over { top: auto; bottom: calc(var(--safe-b) + 176px); max-width: 520px; } .toasts { bottom: calc(var(--safe-b) + 270px); } }
+@media (min-aspect-ratio: 4/3) { .narr { top: auto; bottom: calc(var(--safe-b) + 176px); max-width: 520px; } .narr.over { top: calc(var(--safe-t) + 64px); bottom: auto; max-width: 520px; } .toasts { bottom: calc(var(--safe-b) + 270px); } }
 /* a phone browser with its bars showing: the radio takes less of the sea */
 @media (max-height: 700px) and (max-aspect-ratio: 4/3) { .narr { padding-top: 7px; padding-bottom: 7px; } .narr-face { width: 38px; height: 38px; } .narr-text { font-size: 14.5px; line-height: 1.26; margin-top: 2px; } }
 
@@ -711,7 +714,15 @@ body.calm .tape.playing::before { animation: none; }
   .radar.big { width: 96px; height: 96px; }
   .speed { min-width: 0; }
   .sheet-head h2 { font-size: 23px; }
-  .toasts { bottom: auto; top: calc(var(--safe-t) + 64px); max-width: 360px; }
+  .toasts { bottom: auto; top: calc(var(--safe-t) + 112px); max-width: 360px; }
+  /* the radio hangs under the goal, clear of the boat; with a panel up there is no room between, so over the goal */
+  .narr { bottom: auto; top: calc(var(--safe-t) + 42px); }
+  .narr.over { top: calc(var(--safe-t) + 6px); }
+  /* the winch stands beside the boat, not on her: the haul is worth watching */
+  .winch-wrap { justify-content: flex-end; padding-right: calc(var(--safe-r) + 12px); }
+  .winch { width: 326px; }
+  #ui:has(.winch-wrap) .narr.over { top: calc(var(--safe-t) + 88px); right: auto; margin: 0; max-width: calc(100vw - var(--safe-l) - var(--safe-r) - 366px); }
+  #ui:has(.winch-wrap) .toasts { visibility: hidden; }
   .region-banner { top: 16%; }
   .title-screen { padding-bottom: calc(var(--safe-b) + 4vh); }
   .title-screen .ts-logo { width: min(400px, 52vw); }
@@ -823,7 +834,7 @@ body.calm .quest.pulse { animation: none; }
 .harpoon-ring.hr-miss { opacity: .4; transition: opacity .3s; }
 .stamp { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; animation: stampin 2.1s ease-out forwards; z-index: 25; }
 /* a strip of dark tarpaulin behind the words: they land on open sky, a sheet of prices or a sunset alike */
-.stamp::before { content: ''; position: absolute; inset: -16px -64px; z-index: -1; background: linear-gradient(90deg, transparent, rgba(9,20,25,.86) 20% 80%, transparent); }
+.stamp::before { content: ''; position: absolute; inset: -16px -64px; z-index: -1; background: linear-gradient(90deg, transparent, rgba(9,20,25,.74) 20% 80%, transparent); }
 .stamp b { display: block; font: 900 34px/1 var(--display); color: var(--sc); letter-spacing: 2px; text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.5); }
 .stamp span { display: block; margin-top: 6px; font: 700 15px/1.2 var(--label); color: #efe6d2; text-shadow: 0 1px 3px #000; }
 @keyframes stampin { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
@@ -966,7 +977,7 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
 /* ── the $10 pass, Phase 3: honours ── */
 .honour-toast .gl { width: 26px; height: 26px; flex: none; color: #f0c445; }
 .honour-toast span { display: grid; line-height: 1.15; }
-.honour-toast small { font: 700 10px var(--label); letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+.honour-toast small { font: 700 12px var(--label); letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
 .honours { display: grid; gap: 7px; }
 .honour { display: flex; align-items: center; gap: 10px; padding: 9px 11px; background: rgba(246,248,243,.28); border: 1px solid rgba(26,26,23,.2); border-left: 4px solid rgba(26,26,23,.25); border-radius: 2px; }
 .honour .h-medal { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(26,26,23,.12); color: rgba(26,26,23,.35); }
@@ -989,7 +1000,7 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
 .unlock .u-list .gl { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--copper-dk); }
 .unlock .u-carry { font-size: 13px; margin-top: 4px; }
 .unlock .u-buy { width: 100%; margin-top: 10px; min-height: 50px; font-size: 15px; }
-.unlock .u-note { font: 600 11px var(--label); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); margin: 7px 0 10px; }
+.unlock .u-note { font: 600 12px var(--label); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-soft); margin: 7px 0 10px; }
 .unlock .r-ok { width: 100%; }
 /* a tall card (the restore form open, a short phone) scrolls inside the overlay rather than running off it */
 .reveal.unlock { overflow-y: auto; -webkit-overflow-scrolling: touch; align-items: safe center; padding: calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 12px); }
@@ -1003,4 +1014,4 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
 .unlock .u-restore-go { width: 100%; min-height: 46px; }
 .unlock .u-r-note { min-height: 1.2em; font: 600 13px/1.3 var(--body); color: #8a2c12; text-align: center; }
 .title-screen .ts-demo.ts-owned { color: var(--hazard); }
-.title-screen .ts-demo { margin-top: 8px; font: 700 11px var(--label); letter-spacing: 2.5px; text-transform: uppercase; color: var(--bone-dim); text-shadow: 0 1px 4px #000; }
+.title-screen .ts-demo { margin-top: 8px; font: 700 12px var(--label); letter-spacing: 2.5px; text-transform: uppercase; color: var(--bone-dim); text-shadow: 0 1px 4px #000; }

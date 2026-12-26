@@ -3767,7 +3767,7 @@ export class Game implements GameAPI {
     // the winch panel takes the bottom of the screen: look lower, so the boat and the catch coming up beside her ride
     // above it
     this.winchCam += ((this.ui.winchOpen ? 1 : 0) - this.winchCam) * (1 - Math.exp(-dt * 4));
-    target.y -= dist * this.winchCam * (this.camera.aspect < 1 ? 0.22 : 0.12);
+    target.y -= dist * this.winchCam * (this.camera.aspect < 1 ? 0.22 : innerHeight > 500 ? 0.12 : 0);
     this.camera.lookAt(target);
     // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
     const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smooth01((this.boat.speed - 5) / 13) : 0;
