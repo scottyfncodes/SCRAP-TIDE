@@ -282,6 +282,7 @@ export class Salvage {
       setTimeout(() => g.ui.revealFragment(frag.id, m.fragments.every((f) => s.data.fragments.includes(f))), 600);
     }
     s.commit();
+    g.ui.holdCards(SWING_MS + 150); // see it come aboard before any card (a milestone's, then the haul's own) covers it
     g.checkMilestones();
     // feedback: the haul breaks the surface (loop pass Phase 1: hit-stop, kick, debris, haptics scale with the haul)
     const worth = holdValue(s.data.cargo) - before;
@@ -310,7 +311,6 @@ export class Salvage {
       g.kick(0.35);
       g.haptic([60, 40, 60, 40, 140]);
     }
-    g.ui.holdCards(SWING_MS + 150); // see it come aboard before reading what it was
     if (loot.length) g.ui.revealChest(site.name, loot, `${grade}${overflow ? ` · ${overflow} items didn’t fit in the hold` : ''}`, best);
     else g.ui.toast(`${grade} Nothing worth keeping.`);
   }

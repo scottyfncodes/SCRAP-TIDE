@@ -3771,7 +3771,7 @@ export class Game implements GameAPI {
       const side = this.camera.aspect > 1 && innerHeight <= 500 ? dist * 0.62 : 0;
       target.x -= Math.cos(this.camYaw) * side;
       target.z += Math.sin(this.camYaw) * side;
-      target.y -= dist * (side ? 0.06 : this.camera.aspect < 1 ? 0.24 : 0.2);
+      target.y -= dist * (side ? 0.06 : this.camera.aspect < 1 ? 0.24 : 0.22);
     }
     this.camera.lookAt(target);
     // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
