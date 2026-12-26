@@ -3,7 +3,10 @@
 // material, or Driftholm once everything is in hand). Pure functions over the store and the world data.
 import { UPGRADES, VESSELS, type Cost, type VesselId } from '../data/ship';
 import { SALVAGE_SITES, type SalvageSiteDef } from '../data/world';
-import { item } from '../data/items';
+import { isLiving, item } from '../data/items';
+import { CONTRACT_MAP } from '../data/contracts';
+import { GOALS } from '../data/progress';
+import type { SaveData } from '../state/store';
 import { EYEWALL_CHART } from '../data/summit';
 
 /** Which goals are "build it" goals, and what they build. */
@@ -100,4 +103,24 @@ export function goalTarget(
     }
   }
   return best ? { x: best.x, z: best.z, site: best.id } : null;
+}
+
+/**
+ * What a captain can sell in one tap without regretting it: old-world finds, fish and curios. Kept back: building
+ * materials, anything still growing (that is the Green Choice), a find on display aboard, what the Log's current goal
+ * is short of, and enough of whatever a job in hand asks for.
+ */
+export function spares(s: { data: SaveData }): { id: string; n: number }[] {
+  const d = s.data;
+  const keep: Record<string, number> = {};
+  for (const m of goalCost(GOALS[d.goal]?.id ?? '')?.mats ?? []) keep[m.id] = m.n;
+  for (const a of d.contracts.active) {
+    const need = CONTRACT_MAP[a.id]?.need;
+    if (need?.item) keep[need.item] = (keep[need.item] ?? 0) + (need.n ?? 1);
+  }
+  for (const t of d.trophies) if (t) keep[t] = Math.max(keep[t] ?? 0, 1);
+  const have = new Map<string, number>();
+  for (const v of [...d.vault, ...d.cargo]) have.set(v.id, (have.get(v.id) ?? 0) + v.n);
+  return [...have].filter(([id]) => item(id).category !== 'resource' && !isLiving(id))
+    .map(([id, n]) => ({ id, n: n - (keep[id] ?? 0) })).filter((l) => l.n > 0);
 }

@@ -25,6 +25,24 @@ export const STEP_LINES: Record<string, VoiceId> = {
   free: 'wren_log',
 };
 
+const STEP_IDS = new Set<VoiceId>(Object.values(STEP_LINES));
+/** The story lines: told in a quiet moment, never ahead of an instruction. */
+const LORE = new Set<VoiceId>(['wren_intro']);
+
+/** Which waiting line goes next: what to do now, then the first word on a new system, then the story. */
+export function lineRank(id: VoiceId): number {
+  return id === 'wren_winch' ? 0 : id === 'wren_intro2' || STEP_IDS.has(id) ? 1 : LORE.has(id) ? 3 : 2;
+}
+
+/**
+ * Has a waiting line's moment passed? A step of the voyage already finished, or the winch already stowed: telling a
+ * captain how to do what they have just done is worse than saying nothing.
+ */
+export function lineStale(id: VoiceId, quest: string, winch: boolean): boolean {
+  if (id === 'wren_winch') return !winch;
+  return STEP_IDS.has(id) && STEP_LINES[quest] !== id;
+}
+
 /** What the narrator reads from the game each frame (the game owns these; several are private there). */
 export interface NarrState {
   luff: number;
@@ -33,6 +51,8 @@ export interface NarrState {
   storm: number;
   danger: number;
   winch: boolean;
+  /** the wheel is being pushed: the captain is trying to go somewhere */
+  helm: boolean;
   engine: boolean;
 }
 
@@ -91,9 +111,10 @@ export class Narrator {
     }
     if (!s.flags.includes('n_seeded')) s.flags.push('n_seeded');
     if (isNew) {
-      this.once('wren_intro', 0.6);
-      this.once('wren_intro2', 0.7);
-      this.once('wren_steer', 0.8);
+      // who is talking, then what to do; the story waits until she is under way
+      this.once('wren_intro2', 0.6);
+      this.once('wren_steer', 0.7);
+      this.once('wren_intro', 8);
     } else if (s.quest !== 'free' && STEP_LINES[s.quest]) this.say(STEP_LINES[s.quest], 2.5);
     else this.say('wren_back', 2.5);
   }
@@ -113,7 +134,7 @@ export class Narrator {
       if (line) this.once(line, 1.4);
     }
     // first sight of each system (checked twice a second)
-    this.luffT = n.luff > 0.5 && g.mode === 'sail' && !g.boat.docked && !g.boat.anchored ? this.luffT + dt : 0;
+    this.luffT = n.luff > 0.5 && n.helm && g.mode === 'sail' && !g.boat.docked && !g.boat.anchored ? this.luffT + dt : 0;
     this.poll -= dt;
     if (this.poll <= 0) {
       this.poll = 0.5;
@@ -133,11 +154,23 @@ export class Narrator {
       if (s.vessel === 'sloop') this.once('wren_trimaran', 3);
       if (Object.keys(s.discoveries).some(isLiving)) this.once('wren_green', 4);
     }
+    // lines whose moment has gone are dropped; the winch's is kept for the next time it opens
+    this.queue = this.queue.filter((q) => {
+      if (!lineStale(q.id, s.quest, n.winch)) return true;
+      if (q.id === 'wren_winch') s.flags = s.flags.filter((f) => f !== 'n_wren_winch');
+      return false;
+    });
+    // the winch is open and waiting on the player: she cuts herself short to explain it
+    if (n.winch && !this.waiting && this.queue.some((q) => q.id === 'wren_winch' && q.at <= this.t) && this.t < this.until) {
+      pack.hush();
+      this.until = this.t;
+    }
     // one line at a time: wait out the last caption and anyone else who is talking
     if (this.waiting || this.t < this.until || pack.busy) return;
-    const i = this.queue.findIndex((q) => q.at <= this.t);
-    if (i < 0) return;
-    const { id } = this.queue.splice(i, 1)[0];
+    const next = this.queue.filter((q) => q.at <= this.t).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
+    if (!next) return;
+    this.queue.splice(this.queue.indexOf(next), 1);
+    const { id } = next;
     const text = VOICE_LINES[id];
     const who = SPEAKERS[id.split('_')[0]] ?? SPEAKERS.wren;
     this.waiting = true;

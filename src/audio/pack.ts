@@ -233,6 +233,17 @@ class AudioPack {
     });
   }
 
+  /** Cut short whoever is speaking (something can't wait for the end of the line). */
+  hush() {
+    try {
+      this.speaking?.stop();
+    } catch {
+      /* already over */
+    }
+    this.speaking = null;
+    this.duck(false);
+  }
+
   sting(name: Stinger, vol = 0.8) {
     if (!this.ready() || audio.sfxVol <= 0) return;
     this.load(`stingers/stinger_${name}`).then((b) => b && this.play(b, audio.sfxBus, vol));

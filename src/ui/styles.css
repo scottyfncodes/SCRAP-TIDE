@@ -173,7 +173,8 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
   border: 1px solid rgba(122,48,24,.28); font: 600 12.5px/1.2 var(--label); letter-spacing: .2px; color: #5a2512; white-space: nowrap; }
 .quest .qn b { font: 400 12px/1 var(--mono); color: #8a2c12; }
 .quest .qn.met { display: none; background: none; border-color: transparent; padding-left: 2px; padding-right: 2px; color: #4f6a5c; }
-.quest .qn.met-sum { background: none; border-color: transparent; padding: 1px 1px 0; color: #4f6a5c; font-weight: 700; }
+.quest .qn.rest { display: none; }
+.quest .qn.met-sum, .quest .qn.rest-sum { background: none; border-color: transparent; padding: 1px 1px 0; color: #4f6a5c; font-weight: 700; }
 .quest .qn.done-all { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; background: rgba(229,198,94,.3); border-color: var(--hazard-dk); color: var(--ink); }
 .quest .q-need:has(.done-all) { flex: 0 1 auto; }
 .quest .q-hint { font-family: var(--body); font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-top: 4px; display: none; line-height: 1.25; }
@@ -198,8 +199,8 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 .quest.open .q-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 .quest.open .q-row { flex-wrap: wrap; align-items: stretch; }
 .quest.open .q-need { flex-wrap: wrap; flex: 1 1 100%; }
-.quest.open .qn.met { display: inline-flex; }
-.quest.open .qn.met-sum { display: none; }
+.quest.open .qn.met, .quest.open .qn.rest { display: inline-flex; }
+.quest.open .qn.met-sum, .quest.open .qn.rest-sum { display: none; }
 .quest.open .qn.done-all { white-space: normal; }
 .quest.open .q-hint { display: block; }
 .quest.open .q-side { flex: 1 1 100%; min-height: 30px; margin-top: 2px; padding: 0 2px; border-left: 0; border-top: 1px solid rgba(111,106,92,.35); font-size: 13px; }
@@ -269,7 +270,13 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 .stick[data-vessel="brig"] .knob { --cap: #8a9194; }
 .stick[data-vessel="ironwake"] .knob { --cap: #168d9c; }
 .stick .knob::after { content: ''; position: absolute; inset: 10px; border-radius: 50%; border: 1px solid rgba(236,224,194,.14); }
-.stick .stick-label { position: absolute; bottom: -17px; width: 100%; text-align: center; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--bone-2); letter-spacing: 3px; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.7); }
+.stick .pad { position: absolute; inset: 0; display: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.stick.afoot .pad { display: block; }
+.stick.afoot .wheel { display: none; }
+.stick.afoot .knob { --cap: #7a6540; }
+.stick.taught .stick-label { display: none; }
+/* over the wheel, not under it: the bottom edge of a phone has no room for a word */
+.stick .stick-label { position: absolute; top: -20px; width: 100%; text-align: center; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--bone-2); letter-spacing: 3px; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.7); }
 
 /* action plates: Sun Gold enamel on a brass bezel (HUD facelift: no hazard stripes) */
 .actions {
@@ -387,7 +394,9 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 @keyframes narrbar { to { transform: scaleX(0); } }
 @keyframes narrsig { from { transform: scaleY(.45); opacity: .6; } to { transform: scaleY(1); opacity: 1; } }
 body.calm .narr-who i { animation: none; }
-@media (min-aspect-ratio: 4/3) { .narr, .narr.over { top: auto; bottom: calc(var(--safe-b) + 176px); max-width: 520px; } }
+@media (min-aspect-ratio: 4/3) { .narr, .narr.over { top: auto; bottom: calc(var(--safe-b) + 176px); max-width: 520px; } .toasts { bottom: calc(var(--safe-b) + 270px); } }
+/* a phone browser with its bars showing: the radio takes less of the sea */
+@media (max-height: 700px) and (max-aspect-ratio: 4/3) { .narr { padding-top: 7px; padding-bottom: 7px; } .narr-face { width: 38px; height: 38px; } .narr-text { font-size: 14.5px; line-height: 1.26; margin-top: 2px; } }
 
 /* hull-strike flash */
 .hit-flash { position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
@@ -671,7 +680,7 @@ body.calm .tape.playing::before { animation: none; }
 .winch h3 { font-family: var(--display); font-weight: 400; font-size: 25px; margin: 0; color: var(--bone); }
 .winch .w-sub { font-family: var(--mono); font-size: 12px; color: var(--bone-dim); margin: 2px 0 10px; }
 .w-track { position: relative; height: 36px; border-radius: 9px; background: repeating-linear-gradient(90deg, #071c26 0 18px, #0c2632 18px 20px); overflow: hidden; border: 1px solid #000; box-shadow: inset 0 0 10px rgba(0,0,0,.8); }
-.w-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, rgba(22,141,156,.85), rgba(35,70,63,.85)); box-shadow: 0 0 14px rgba(22,141,156,.6) inset; border-left: 2px solid #6fd0d8; border-right: 2px solid #6fd0d8; }
+.w-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, #4fa889, #2c6b57); box-shadow: 0 0 14px rgba(143,222,190,.45) inset; border-left: 2px solid #a5e3c8; border-right: 2px solid #a5e3c8; } /* verdigris: the green the winch line talks about */
 .w-needle { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2.5px; background: var(--hazard); box-shadow: 0 0 8px var(--hazard); }
 .w-pips { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
 .w-pips i { width: 16px; height: 16px; border-radius: 2px; background: #071c26; border: 1px solid var(--line); }
@@ -813,6 +822,8 @@ body.calm .quest.pulse { animation: none; }
 .harpoon-ring.hr-perfect .hr-ring, .harpoon-ring.hr-hit .hr-ring { stroke: #f0c445; stroke-width: 10; }
 .harpoon-ring.hr-miss { opacity: .4; transition: opacity .3s; }
 .stamp { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; animation: stampin 2.1s ease-out forwards; z-index: 25; }
+/* a strip of dark tarpaulin behind the words: they land on open sky, a sheet of prices or a sunset alike */
+.stamp::before { content: ''; position: absolute; inset: -16px -64px; z-index: -1; background: linear-gradient(90deg, transparent, rgba(9,20,25,.86) 20% 80%, transparent); }
 .stamp b { display: block; font: 900 34px/1 var(--display); color: var(--sc); letter-spacing: 2px; text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.5); }
 .stamp span { display: block; margin-top: 6px; font: 700 15px/1.2 var(--label); color: #efe6d2; text-shadow: 0 1px 3px #000; }
 @keyframes stampin { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
@@ -849,8 +860,9 @@ body.calm .quest.pulse { animation: none; }
 .reveal.tier-rare .r-kicker, .reveal.tier-legendary .r-kicker { margin-top: 34px; }
 
 /* ── loop pass, Phase 3: the Daily Tide ── */
-.daily-btn { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 6px 0 4px; }
-.daily-btn small { font-size: 12px; letter-spacing: .5px; font-weight: 600; opacity: .85; text-transform: none; }
+.daily-btn, .sell-lot { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 6px 0 4px; }
+.sell-lot { margin-bottom: 12px; }
+.daily-btn small, .sell-lot small { font-size: 12px; letter-spacing: .5px; font-weight: 600; opacity: .85; text-transform: none; }
 .daily-end .d-score { width: 100%; border-collapse: collapse; margin: 10px 0 6px; font-size: 14px; }
 .daily-end .d-score td { padding: 4px 6px; border-bottom: 1px solid rgba(13,17,19,.12); }
 .daily-end .d-score td:last-child { text-align: right; font-weight: 700; font-family: var(--mono); }

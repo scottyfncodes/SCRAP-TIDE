@@ -1,0 +1,28 @@
+{
+ "version": 1, "product": "game", "viewports": ["phone", "desktop"],
+ "shots": [
+  {"id": "title", "name": "Title, fully loaded", "kind": "title", "steps": [],
+   "wait_for": {"js": "!!document.querySelector('.title-screen .act') && !document.querySelector('#loading') && !!(window.__game && window.__game.ship)", "timeout_ms": 90000}},
+  {"id": "under-way", "name": "Under way in the trimaran", "kind": "play",
+   "steps": [{"goto": "?ship=trimaran&upgrades=all"}, {"wait": ".title-screen .act"}, {"click": ".title-screen .act"},
+    {"eval": "window.__cards = setInterval(() => document.querySelector('.reveal button')?.click(), 200); const g = window.__game; setTimeout(() => { g.boat.docked = false; g.boat.x = -20; g.boat.z = 90; g.boat.heading = g.camYaw = Math.PI; g.engineOn = true; window.__helm = setInterval(() => { g.ui.joy.y = 1; }, 16); }, 1500)"}],
+   "wait_for": {"js": "!window.__game.boat.docked && window.__game.boat.speed > 9 && !document.querySelector('.reveal')", "timeout_ms": 90000}},
+  {"id": "the-haul", "name": "The haul", "kind": "moment", "moment": "the-haul",
+   "steps": [{"goto": "?ship=skiff"}, {"wait": ".title-screen .act"}, {"click": ".title-screen .act"},
+    {"eval": "window.__cards = setInterval(() => { if (!window.__hauling) document.querySelector('.reveal button')?.click(); }, 200); const g = window.__game; setTimeout(() => { const s = g.salvage.all().find((s) => s.id === 'sv_stump'); g.boat.docked = false; g.boat.x = s.x - 9; g.boat.z = s.z - 9; g.boat.speed = 0; }, 1200); setTimeout(() => { window.__hauling = true; g.salvage.begin(); window.__reel = setInterval(() => { const n = document.querySelector('.w-needle'), z = document.querySelector('.w-zone'); if (!n || !z) return; const p = parseFloat(n.style.left), l = parseFloat(z.style.left), w = parseFloat(z.style.width); if (Math.abs(p - l - w / 2) < w * 0.12) document.querySelector('.w-reel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 8); }, 4000)"}],
+   "sequence": {"before": {"js": "!!document.querySelector('.w-pips i.hit')"}, "after_ms": 900},
+   "wait_for": {"js": "!!document.querySelector('.stamp')", "timeout_ms": 90000}},
+  {"id": "rogue-wave", "name": "The rogue wave", "kind": "moment", "moment": "rogue-wave",
+   "steps": [{"goto": "?event=rogue_wave&ship=trimaran&upgrades=all"}, {"wait": ".title-screen .act"}, {"click": ".title-screen .act"},
+    {"eval": "window.__cards = setInterval(() => document.querySelector('.reveal button')?.click(), 200)"}],
+   "wait_for": {"js": "[...document.querySelectorAll('.stamp')].some((s) => /ROGUE/i.test(s.textContent))", "timeout_ms": 90000}},
+  {"id": "swamped", "name": "Swamped", "kind": "fail",
+   "steps": [{"goto": "?ship=trimaran"}, {"wait": ".title-screen .act"}, {"click": ".title-screen .act"},
+    {"eval": "window.__cards = setInterval(() => { if (!window.__sunk) document.querySelector('.reveal button')?.click(); }, 200); const g = window.__game; setTimeout(() => { g.boat.docked = false; g.boat.x = -20; g.boat.z = 90; }, 1200); setTimeout(() => { window.__sunk = true; g.damage(9999, 'The sea comes over the rails'); }, 4000)"}],
+   "wait_for": {"js": "/Towed home/.test(document.querySelector('.reveal')?.textContent ?? '')", "timeout_ms": 90000}},
+  {"id": "haul-card", "name": "What the sea gave up", "kind": "results",
+   "steps": [{"goto": "?ship=skiff"}, {"wait": ".title-screen .act"}, {"click": ".title-screen .act"},
+    {"eval": "window.__cards = setInterval(() => { if (!window.__hauling) document.querySelector('.reveal button')?.click(); }, 200); const g = window.__game; setTimeout(() => { const s = g.salvage.all().find((s) => s.id === 'sv_stump'); g.boat.docked = false; g.boat.x = s.x - 9; g.boat.z = s.z - 9; g.boat.speed = 0; }, 1200); setTimeout(() => { window.__hauling = true; g.salvage.begin(); window.__reel = setInterval(() => { const n = document.querySelector('.w-needle'), z = document.querySelector('.w-zone'); if (!n || !z) return; const p = parseFloat(n.style.left), l = parseFloat(z.style.left), w = parseFloat(z.style.width); if (Math.abs(p - l - w / 2) < w * 0.12) document.querySelector('.w-reel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 8); }, 4000)"}],
+   "wait_for": {"js": "/HAUL IT ABOARD/i.test(document.querySelector('.reveal')?.textContent ?? '')", "timeout_ms": 90000}}
+ ]
+}

@@ -412,7 +412,7 @@ export function drawTreasureMap(canvas: HTMLCanvasElement, map: TreasureMapDef, 
   ctx.fillText(map.name.toUpperCase(), 16, 30);
   ctx.font = `9px ${MONO}`;
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(`SURVEY SHEET ${map.island.toUpperCase()} · ${Math.round(isl.x)}${isl.x >= 0 ? 'E' : 'W'} ${Math.abs(Math.round(isl.z))}${isl.z >= 0 ? 'S' : 'N'}`, 16, 43);
+  ctx.fillText(`SURVEY SHEET ${map.island.toUpperCase()} · ${Math.abs(Math.round(isl.x))}${isl.x >= 0 ? 'E' : 'W'} ${Math.abs(Math.round(isl.z))}${isl.z >= 0 ? 'S' : 'N'}`, 16, 43);
   neatLine(ctx, W, H);
 
   // Missing pieces are torn away.

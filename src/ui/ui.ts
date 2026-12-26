@@ -1,5 +1,5 @@
 // DOM UI: HUD, touch controls, panels (harbor, catalog, maps, ship, cargo, settings), reveals.
-import { goalNeeds, goalProgressText } from '../game/goalHelp';
+import { goalNeeds, goalProgressText, spares } from '../game/goalHelp';
 import { pickLine, CHARACTER_MAP } from '../data/characters';
 import { ARCS } from '../data/arcs';
 import { openRumours, canReach } from '../game/leads';
@@ -26,7 +26,7 @@ import { pack, TAPES } from '../audio/pack';
 import { wordmarkSVG } from './brand';
 import { glyph, type Glyph } from './glyphs';
 import { portraitSVG, type PortraitId } from './portraits';
-import { wheelSVG } from './helmWheel';
+import { walkPadSVG, wheelSVG } from './helmWheel';
 import { PERFECT_SHARE, pullGrade } from '../game/haul';
 import { clockText } from '../game/trip';
 import { tierOf, tierRank, TIER_COLOR, TIER_LABEL, SETS, SET_MAP, bonusText, type Tier } from '../data/loot';
@@ -43,6 +43,7 @@ import { migrate } from '../state/store';
 export interface GameAPI {
   store: Store;
   sell(id: string, n: number): void;
+  sellSpares(): void;
   buyUpgrade(id: string): void;
   buyVessel(id: string): void;
   buyCosmetic(id: string): void;
@@ -93,6 +94,8 @@ export interface Action {
   primary?: boolean;
   glow?: boolean;
   disabled?: boolean;
+  /** never the gold plate, even when it is the only one: nice to have, not what this moment is about */
+  quiet?: boolean;
   /** a short second line: what the button acts on, or why it can't yet */
   note?: string;
 }
@@ -108,7 +111,8 @@ const ICON = {
 const el = (html: string) => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
-  return t.content.firstElementChild as HTMLElement;
+  // out of the template's inert document: a canvas still in there quietly refuses every `ctx.font` (blank lettering)
+  return document.adoptNode(t.content.firstElementChild as HTMLElement);
 };
 
 function costHTML(store: Store, c: Cost) {
@@ -277,7 +281,7 @@ export class UI {
     this.hud.append(top);
 
     // joystick
-    const stick = el(`<div class="stick" data-vessel="${this.store.data.vessel}">${wheelSVG(this.store.data.vessel)}<div class="knob"></div><div class="stick-label">STEER</div></div>`);
+    const stick = el(`<div class="stick" data-vessel="${this.store.data.vessel}">${wheelSVG(this.store.data.vessel)}${walkPadSVG()}<div class="knob"></div><div class="stick-label">STEER</div></div>`);
     const knob = stick.querySelector('.knob') as HTMLElement;
     this.stickEl = stick;
     this.wheelEl = stick.querySelector('.wheel') as SVGElement;
@@ -384,7 +388,7 @@ export class UI {
         upd();
       }
       if (k === ' ' || k === 'e') {
-        const b = this.actionsEl.querySelector<HTMLElement>('.act:not(.secondary)');
+        const b = this.actionsEl.querySelector<HTMLElement>('.act'); // the first is what this moment is about, gold or quiet
         b?.click();
       }
       if (k === 'escape') {
@@ -438,16 +442,20 @@ export class UI {
     const gid = GOALS[s.data.goal]?.id ?? '';
     const needs = s.data.quest === 'free' && !demoDone ? goalNeeds(s, gid) : null;
     const done = !!needs && needs.every((n) => n.have >= n.need);
+    const short = needs?.filter((n) => n.have < n.need) ?? [];
+    const side = s.data.quest === 'free' ? this.game.sideLead() : null;
+    // folded, the tag names the first missing materials and counts the rest (tap it open for the list)
+    const chips = side && innerHeight > innerWidth ? 1 : 2; // upright, the tag shares its line with the side lead
     const needHTML = demoDone ? `<span class="qn done-all">${DEMO_LOG_DONE.chip}</span>` : !needs ? '' : done ? `<span class="qn done-all">${goalProgressText(s, gid)}</span>`
-      : needs.map((n) => (n.have >= n.need ? `<span class="qn met">✓ ${n.name}</span>` : `<span class="qn">${n.name} <b>${Math.min(n.have, n.need)}/${n.need}</b></span>`)).join('')
+      : needs.map((n) => (n.have >= n.need ? `<span class="qn met">✓ ${n.name}</span>` : `<span class="qn${short.indexOf(n) >= chips ? ' rest' : ''}">${n.name} <b>${Math.min(n.have, n.need)}/${n.need}</b></span>`)).join('')
         // folded, the met needs are one tick count rather than a name each
+        + (short.length > chips ? `<span class="qn rest-sum" aria-hidden="true">+${short.length - chips}</span>` : '')
         + (needs.some((n) => n.have >= n.need) ? `<span class="qn met-sum" aria-hidden="true">✓${needs.filter((n) => n.have >= n.need).length}</span>` : '');
     const qn = this.questEl.querySelector('.q-need') as HTMLElement;
     if (qn.innerHTML !== needHTML) qn.innerHTML = needHTML;
     qn.style.display = needHTML ? '' : 'none';
     let rowShown = !!needHTML;
     // the second road: one optional lead beside the main goal, tap to follow it instead
-    const side = s.data.quest === 'free' ? this.game.sideLead() : null;
     const qs = this.questEl.querySelector('.q-side') as HTMLElement;
     const tag = side ? (s.data.followSide ? 'FOLLOWING' : 'SIDE LEAD') : '';
     const sideText = side ? side.label : '';
@@ -478,7 +486,7 @@ export class UI {
     this.lastActionsKey = key;
     this.actionsEl.innerHTML = '';
     list.forEach((a, i) => {
-      const b = el(`<button class="act ${i > 0 ? 'secondary' : ''} ${a.glow ? 'glow' : ''} ${a.disabled ? 'disabled' : ''}"><span class="act-l">${a.icon ? glyph(a.icon) : ''}${a.label}</span>${a.note ? ` <small class="act-note">${a.note}</small>` : ''}</button>`);
+      const b = el(`<button class="act ${i > 0 || a.quiet ? 'secondary' : ''} ${a.glow ? 'glow' : ''} ${a.disabled ? 'disabled' : ''}"><span class="act-l">${a.icon ? glyph(a.icon) : ''}${a.label}</span>${a.note ? ` <small class="act-note">${a.note}</small>` : ''}</button>`);
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         audio.unlock();
@@ -509,6 +517,12 @@ export class UI {
       this.hud.querySelectorAll(q).forEach((e) => {
         if (vis(e)) bottom = Math.min(bottom, e.getBoundingClientRect().top);
       });
+    }
+    // the radio card, while someone is on it (it hangs under the HUD upright, and stands over the controls lying down)
+    const cap = this.captionEl?.getBoundingClientRect();
+    if (cap) {
+      if (cap.top < h / 2) top = Math.max(top, cap.bottom);
+      else bottom = Math.min(bottom, cap.top);
     }
     const R = 22; // marker radius
     this.prCache = { l: R + 10, t: top + R + 8, r: w - R - 10, b: Math.max(top + 2 * R + 40, bottom - R - 30) };
@@ -545,7 +559,7 @@ export class UI {
    * `sail`, the dial also shows the bow (`heading`, same convention) against the no-go wedge, and the label names the
    * point of sail; `luff` (0..1) lights the wedge while the sail is luffing.
    */
-  setSpeed(knots: number | null, windAngle: number, eff: number, motoring = false, sail?: { heading: number; point: PointOfSail; luff: number }) {
+  setSpeed(knots: number | null, windAngle: number, eff: number, motoring = false, sail?: { heading: number; point: PointOfSail; luff: number; still?: string | null }) {
     if (knots === null) {
       this.speedEl.style.display = 'none';
       return;
@@ -554,16 +568,17 @@ export class UI {
     // the wedge and arrow sit on the side the wind comes from: half a turn from where it blows
     (this.speedEl.querySelector('.wd-wind') as SVGElement).style.transform = `rotate(${windAngle + Math.PI}rad)`;
     (this.speedEl.querySelector('.wd-boat') as SVGElement).style.transform = `rotate(${sail ? sail.heading : 0}rad)`;
-    const luffing = !!sail && !motoring && sail.luff > 0.5;
+    const still = sail?.still ?? null; // not under way: no point of sail to name
+    const luffing = !!sail && !motoring && !still && sail.luff > 0.5;
     this.speedEl.classList.toggle('luffing', luffing);
     const kn = this.speedEl.querySelector('.kn')!;
     kn.querySelector('b')!.textContent = knots.toFixed(1);
     const sm = this.speedEl.querySelector('small')!;
-    const pos = sail && !motoring ? SAIL_LABEL[sail.point] : null;
-    const label = motoring ? 'under power' : pos ? pos.label : eff > 0.92 ? 'good wind' : eff > 0.7 ? 'fair wind' : 'into the wind';
+    const pos = sail && !motoring && !still ? SAIL_LABEL[sail.point] : null;
+    const label = still ?? (motoring ? 'under power' : pos ? pos.label : eff > 0.92 ? 'good wind' : eff > 0.7 ? 'fair wind' : 'into the wind');
     if (sm.textContent !== label) {
       sm.textContent = label;
-      sm.className = `pos ${motoring ? 'power' : pos ? pos.cls : eff > 0.92 ? 'good' : eff > 0.7 ? '' : 'bad'}`;
+      sm.className = `pos ${still ? '' : motoring ? 'power' : pos ? pos.cls : eff > 0.92 ? 'good' : eff > 0.7 ? '' : 'bad'}`;
     }
   }
 
@@ -577,11 +592,11 @@ export class UI {
    * The trip strip (loop pass Phase 1): what the hold is worth, how far the nearest dock is (the arrow points at
    * it, camera-relative), and the squall clock. `left` null = no clock on this trip (the First Voyage).
    */
-  setTrip(t: { hold: number; dock: number; dockAngle: number; left: number | null; frac: number; phase: string; show: boolean }) {
+  setTrip(t: { hold: number; dock: number | null; dockAngle: number; left: number | null; frac: number; phase: string; show: boolean }) {
     const strip = this.hud.querySelector('.trip') as HTMLElement;
     strip.style.display = t.show ? '' : 'none';
     if (!t.show) return;
-    const key = `${t.hold}|${Math.round(t.dock / 5)}|${Math.round(t.dockAngle * 20)}|${t.left === null ? '-' : Math.ceil(t.left)}|${t.phase}`;
+    const key = `${t.hold}|${t.dock === null ? '-' : Math.round(t.dock / 5)}|${Math.round(t.dockAngle * 20)}|${t.left === null ? '-' : Math.ceil(t.left)}|${t.phase}`;
     if (key === this.lastTrip) return;
     this.lastTrip = key;
     const hold = strip.querySelector('.t-hold b')!;
@@ -591,7 +606,8 @@ export class UI {
       void (strip.querySelector('.t-hold') as HTMLElement).offsetWidth;
       strip.querySelector('.t-hold')!.classList.add('bump');
     }
-    strip.querySelector('.t-dock b')!.textContent = t.dock >= 1000 ? `${(t.dock / 1000).toFixed(1)}k` : String(Math.round(t.dock / 5) * 5);
+    (strip.querySelector('.t-dock') as HTMLElement).style.display = t.dock === null ? 'none' : ''; // ashore: no bearing to a dock
+    if (t.dock !== null) strip.querySelector('.t-dock b')!.textContent = t.dock >= 1000 ? `${(t.dock / 1000).toFixed(1)}k` : String(Math.round(t.dock / 5) * 5);
     (strip.querySelector('.t-dock svg') as SVGElement).style.transform = `rotate(${t.dockAngle}rad)`;
     const bar = strip.querySelector('.t-bar') as HTMLElement;
     const clock = strip.querySelector('.t-clock') as HTMLElement;
@@ -640,6 +656,7 @@ export class UI {
   /** A big, short banner in the middle of the screen (banking a hold, a perfect haul). */
   stamp(title: string, sub = '', color = '#f0c445') {
     const n = el(`<div class="stamp" style="--sc:${color}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`);
+    this.hud.querySelector('.stamp')?.remove(); // one at a time: the newest news takes the place, never prints over the last
     this.hud.append(n);
     setTimeout(() => n.remove(), 2100);
     this.stampHeld = performance.now() + STAMP_HOLD_MS;
@@ -659,6 +676,18 @@ export class UI {
     this.wheelEl.replaceWith(svg);
     this.wheelEl = svg;
   }
+
+  /** Ashore the captain walks: the helm gives way to a plain walking pad in the same place (the thumb never moves). */
+  setAfoot(on: boolean, teach: boolean) {
+    const key = `${on}|${teach}`;
+    if (key === this.lastAfoot) return;
+    this.lastAfoot = key;
+    this.stickEl.classList.toggle('afoot', on);
+    // the word under the thumb is for a first voyage; after that the control speaks for itself
+    this.stickEl.classList.toggle('taught', !teach);
+    this.stickEl.querySelector('.stick-label')!.textContent = on ? 'WALK' : 'STEER';
+  }
+  private lastAfoot = '';
 
   setCritical(on: boolean) {
     this.hud.classList.toggle('hull-critical', on);
@@ -762,7 +791,7 @@ export class UI {
   /** the winch mini-game is up (the narrator explains it the first time) */
   winchOpen = false;
 
-  openWinch(o: { title: string; sub: string; window: number; speed: number; pulls: number; crane?: boolean; perfectShare?: number }): Promise<number> {
+  openWinch(o: { title: string; sub: string; window: number; speed: number; pulls: number; crane?: boolean; perfectShare?: number; /** each pull as it lands: its grade, and how far up the catch now is (0..1) */ onPull?: (grade: 'miss' | 'hit' | 'perfect', k: number) => void }): Promise<number> {
     return new Promise((resolve) => {
       this.panelOpen = true;
       this.winchOpen = true;
@@ -816,9 +845,10 @@ export class UI {
         pull++;
         audio.reel(ok);
         if (grade === 'perfect') audio.perfect();
+        o.onPull?.(grade, pull / o.pulls);
         this.game.haptic(grade === 'perfect' ? [20, 30, 40] : ok ? 25 : [10, 30, 10]);
         msg.textContent = grade === 'perfect' ? 'PERFECT! Bonus loot!' : ok ? ['Got a bite of steel!', 'It’s coming up!', 'Heavy… heavy… YES!'][hits - 1] ?? 'Hauled!' : 'Slipped, but it’s still on the hook';
-        msg.style.color = grade === 'perfect' ? '#a87400' : ok ? '#0e6670' : '#8a5a2a';
+        msg.style.color = grade === 'perfect' ? '#f0c445' : ok ? '#a5e3c8' : '#f0a27a';
         wrap.querySelector('.winch')!.classList.remove('w-pop');
         void (wrap.querySelector('.winch') as HTMLElement).offsetWidth;
         if (grade === 'perfect') wrap.querySelector('.winch')!.classList.add('w-pop');
@@ -923,6 +953,10 @@ export class UI {
     }, life * 1000 + 450);
   }
   private captionEl: HTMLElement | null = null;
+  /** A card or sheet opened or closed while someone was talking: the radio moves clear of it, or back. */
+  private seatCaption() {
+    this.captionEl?.classList.toggle('over', this.modalOpen);
+  }
 
   toast(text: string, opts: { icon?: string; color?: string; life?: number } = {}) {
     const t = el(`<div class="toast" style="--c:${opts.color ?? '#f4c542'};--life:${opts.life ?? 2.6}s">${opts.icon ? iconSVG(opts.icon, { size: 28 }) : ''}<span>${text}</span></div>`);
@@ -958,9 +992,11 @@ export class UI {
     const make = this.revealQueue.shift();
     if (!make) {
       this.revealOpen = false;
+      this.seatCaption();
       return;
     }
     this.revealOpen = true;
+    this.seatCaption();
     const node = make();
     const close = () => {
       node.remove();
@@ -1039,7 +1075,7 @@ export class UI {
         <canvas class="map-canvas" style="position:relative;margin-top:8px"></canvas>
         <div class="r-desc">${mapComplete ? 'All the pieces fit. Study it in MAPS.' : `Part of “${m.name}”. The rest is somewhere else…`}</div>
         <button class="btn r-ok" style="min-width:160px">${mapComplete ? 'Study the map' : 'Keep it safe'}</button></div></div>`);
-      drawTreasureMap(node.querySelector('canvas')!, m, this.store.data.fragments);
+      drawTreasureMap(node.querySelector('canvas')!, m, this.store.data.fragments, 2);
       if (mapComplete) node.querySelector('.r-ok')!.addEventListener('click', () => setTimeout(() => this.openPanel('maps', m.id), 50));
       return node;
     });
@@ -1482,6 +1518,7 @@ export class UI {
     this.sheet = null;
     this.panelOpen = false;
     this.mapOpen = false;
+    this.seatCaption();
     this.game.setShowcase(false);
   }
 
@@ -1502,6 +1539,7 @@ export class UI {
     });
     this.root.append(wrap);
     this.sheet = wrap;
+    this.seatCaption();
     return { body: wrap.querySelector('.sheet-body') as HTMLElement, tabs: wrap.querySelector('.tabs') as HTMLElement, wrap };
   }
 
@@ -1598,7 +1636,9 @@ export class UI {
     // dock contracts (loop pass Phase 2): three rotating jobs, paid when you dock, refilled straight away
     const today = this.game.today();
     const best = s.data.daily.best[today];
-    html += `<button class="act daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${liveStreak(s.data.daily.last, s.data.daily.streak, today)}-day streak · same sea for everyone</small></button>`;
+    // not on the First Voyage: one thing at a time, and it needs a boat that can win it
+    const streak = liveStreak(s.data.daily.last, s.data.daily.streak, today);
+    if (s.data.quest === 'free') html += `<button class="act daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${streak ? `${streak}-day streak · ` : ''}same sea for everyone</small></button>`;
     html += `<div class="section-title">Dock board <small>${s.data.jobs.done} done · paid on docking</small></div>`;
     for (const j of s.data.jobs.board) {
       const prog = j.kind === 'bank' ? `${Math.min(j.progress, j.n)}/${j.n}g` : `${Math.min(j.progress, j.n)}/${j.n}`;
@@ -1743,12 +1783,22 @@ export class UI {
       const ids = Object.keys(stacks).sort((a, b) => item(b).value - item(a).value);
       const total = ids.reduce((sum, id) => sum + item(id).value * stacks[id], 0);
       body.innerHTML = `<div class="speech"><b>${trader.name.split(' ')[0]}:</b> ${ids.length ? `“A fair price for any of it. Your Catalog keeps the record forever, even if you sell. Total worth: <b>${total}g</b>.”` : '“Nothing to trade! Go pull something out of the sea.”'}</div>`;
+      const lot = spares(s);
+      if (lot.length > 1) {
+        const worth = lot.reduce((sum, l) => sum + Math.round(item(l.id).value * l.n * s.stats.sellMul), 0);
+        const b = el(`<button class="act sell-lot"><span>${glyph('coin')}Sell the finds · ${worth}g</span><small>${lot.reduce((a, l) => a + l.n, 0)} items · keeps materials, plants and what your jobs need</small></button>`);
+        b.addEventListener('click', () => {
+          this.game.sellSpares();
+          render();
+        });
+        body.append(b);
+      }
       for (const id of ids) {
         const d = item(id);
         const n = stacks[id];
         const isTrophy = s.data.trophies.includes(id);
         const row = el(`<div class="row" style="border-color:${RARITY_COLOR[d.rarity]}">${iconSVG(id)}<div class="r-main"><div class="r-title">${d.name} ×${n}</div><div class="r-sub">${d.value}g each · ${RARITY_LABEL[d.rarity]}${d.displayable ? ' · can be displayed on your ship' : ''}${d.category === 'resource' ? ' · used for upgrades & crafting' : ''}</div></div>
-          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn s1">Sell 1</button>${n > 1 ? `<button class="btn ghost sa">All ${d.value * n}g</button>` : ''}</div></div>`);
+          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn ghost s1">Sell 1</button>${n > 1 ? `<button class="btn ghost sa">All ${d.value * n}g</button>` : ''}</div></div>`);
         if (isTrophy) row.querySelector('.r-sub')!.innerHTML += ' · <b>on display</b>';
         row.querySelector('.s1')!.addEventListener('click', () => {
           this.game.sell(id, 1);

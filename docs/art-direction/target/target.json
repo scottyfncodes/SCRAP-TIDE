@@ -1,0 +1,7 @@
+{
+ "kind": "kept",
+ "screen": "Under way in the Scrap Trimaran off Driftholm (phone 390x664 at 2x, desktop 1440x900); play.png is the winch on the first wreck",
+ "why": "The whole idea in one frame: her, built from a school bus and road signs, a broken wake behind her, the drowned city ahead, and a HUD cut from the same plate that covers none of it.",
+ "frames": {"phone": "phone.png", "desktop": "desktop.png", "play": "play.png"},
+ "how": "Preview build ?ship=trimaran&upgrades=all, no staging beyond position and heading"
+}

@@ -107,3 +107,16 @@ const WHEELS: Record<VesselId, () => string> = { dinghy: SKIFF, sloop: TRIMARAN,
 export function wheelSVG(vessel: VesselId | string): string {
   return (WHEELS[vessel as VesselId] ?? SKIFF)();
 }
+
+/**
+ * Ashore (the same control, the same place under the thumb): the worn rope ring of a pad to walk with, a brass arrow at
+ * each quarter and the captain's boot prints crossing it. Nothing on it turns.
+ */
+export function walkPadSVG(): string {
+  const boot = (x: number, y: number, r: number) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-3.4-9c.8-2.6 5.9-2.6 6.7 0 .7 3.2-.3 6.2-.7 8.8h-5.2c-.5-2.6-1.5-5.6-.8-8.8zM-2.6 1.8h5.1c.3 2 .1 3.8-.6 5-.9 1.3-3 1.3-3.9 0-.7-1.2-.9-3-.6-5z"/></g>`;
+  return `<svg class="pad" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="60" fill="rgba(8,18,22,.42)"/>
+<g fill="none"><circle cx="75" cy="75" r="62" stroke="#0d1214" stroke-width="13"/><circle cx="75" cy="75" r="62" stroke="#a58a5c" stroke-width="9.5"/>
+<circle cx="75" cy="75" r="62" stroke="#6f5a37" stroke-width="9.5" stroke-dasharray="1.8 5.2"/><circle cx="75" cy="75" r="64.5" stroke="#d3bd90" stroke-width="1.4" stroke-dasharray="4 3" opacity=".8"/></g>
+<g fill="#e5c65e" stroke="#0d1214" stroke-width="1.6" stroke-linejoin="round">${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a} 75 75)" d="M75 21.5 82.5 32.5 75 29.8 67.5 32.5Z"/>`).join('')}</g>
+<g fill="#ece0c2" opacity=".3">${boot(47, 92, 28)}${boot(58, 104, 20)}${boot(94, 47, 24)}${boot(105, 58, 32)}</g></svg>`;
+}
