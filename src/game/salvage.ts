@@ -172,6 +172,10 @@ export class Salvage {
     this.lift = { site, obj, rope, at: 0, to: 0.12, home: -1 };
     this.riseCatch(0);
   }
+  /** The catch is on its way over the rail (the moment worth watching). */
+  get swinging() {
+    return !!this.lift && this.lift.home >= 0;
+  }
   private castLoose() {
     if (!this.lift) return;
     this.g.scene.remove(this.lift.rope);

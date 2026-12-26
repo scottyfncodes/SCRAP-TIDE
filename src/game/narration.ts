@@ -52,7 +52,7 @@ export interface NarrState {
   storm: number;
   danger: number;
   winch: boolean;
-  /** a rogue wave is standing over her, or she is going under: nobody talks through that */
+  /** a rogue wave is standing over her, she is going under, or the catch is swinging aboard: nobody talks through that */
   wave: boolean;
   /** the wheel is being pushed: the captain is trying to go somewhere */
   helm: boolean;

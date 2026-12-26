@@ -569,7 +569,7 @@ body.calm .narr-who i { animation: none; }
   width: min(460px, 88vw); margin: 6px auto 0; font-weight: 400; }
 .title-screen .ts-sub { color: var(--bone-2); font-family: var(--label); font-weight: 600; font-size: 17px; letter-spacing: 1.5px; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.7); margin: 10px 0 24px; }
 .title-screen .act { margin: 0 auto; min-width: 230px; font-size: 20px; }
-.title-screen .ts-small { color: var(--bone-dim); font-family: var(--mono); font-size: 12px; margin-top: 16px; text-shadow: 0 1px 4px #000; }
+.title-screen .ts-small { text-wrap: balance; color: var(--bone-dim); font-family: var(--mono); font-size: 12px; margin-top: 16px; text-shadow: 0 1px 4px #000; }
 
 .fade { position: absolute; inset: 0; background: var(--oil); opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 50; }
 .fade.on { opacity: 1; }
