@@ -3672,9 +3672,10 @@ export class Game implements GameAPI {
         this.camYaw = 0.25;
       }
       this.camYaw += dt * 0.05;
-      target.set(this.boat.x, 4, this.boat.z + 6);
-      dist = 30;
-      pitch = 0.26;
+      // low and close, so your own boat rides on the water above the wordmark with the harbour behind her
+      dist = 13 + this.ship.length;
+      target.set(this.boat.x, 3.4, this.boat.z);
+      pitch = this.camera.aspect < 1 ? 0.13 : 0.08;
     } else if (this.cine) {
       // an ending: a slow turn round the place, from well out and up
       this.camYaw += dt * 0.09;
@@ -3765,6 +3766,13 @@ export class Game implements GameAPI {
     // above it
     this.winchCam += ((this.ui.winchOpen ? 1 : 0) - this.winchCam) * (1 - Math.exp(-dt * 4));
     target.y -= dist * this.winchCam * (this.camera.aspect < 1 ? 0.22 : innerHeight > 500 ? 0.12 : 0);
+    if (!this.started) {
+      // the title's lettering has the lower half; on a phone on its side it has the whole middle, so she stands left of it
+      const side = this.camera.aspect > 1 && innerHeight <= 500 ? dist * 0.62 : 0;
+      target.x -= Math.cos(this.camYaw) * side;
+      target.z += Math.sin(this.camYaw) * side;
+      target.y -= dist * (side ? 0.06 : this.camera.aspect < 1 ? 0.24 : 0.2);
+    }
     this.camera.lookAt(target);
     // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
     const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smoothstep(5, 18, this.boat.speed) : 0;

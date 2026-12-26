@@ -1490,7 +1490,7 @@ export class UI {
       <h1 class="ts-logo">${wordmarkSVG()}</h1>
       <div class="ts-sub">The world drowned. You didn’t.</div>
       <button class="act glow">${isNew ? 'Set Sail' : 'Continue Voyage'}</button>
-      <div class="ts-small">${isNew ? 'Best with sound on · Add to Home Screen for full-screen' : `${this.store.discoveryCount} discoveries · ${this.store.data.gold} gold · ${VESSELS[this.store.data.vessel].name}`}</div>
+      <div class="ts-small">${isNew ? `Best with sound on${matchMedia('(pointer: coarse)').matches ? ' · Add to Home Screen for full-screen' : ''}` : `${this.store.discoveryCount} discoveries · ${this.store.data.gold} gold · ${VESSELS[this.store.data.vessel].name}`}</div>
       ${isNew ? '' : this.titleDaily()}
       ${this.store.full ? '' : `<div class="ts-demo">Free demo · ${DEMO.zone}</div>`}
     </div></div>`);
