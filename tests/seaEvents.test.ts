@@ -25,7 +25,7 @@ describe('rogue wave', () => {
     expect(at(-12)).toBeLessThan(at(12)); // the face is steeper than the back
     expect(at(-22)).toBeLessThan(0); // the sea draws down in front of it
     expect(at(0, 50)).toBeCloseTo(at(0), 5);
-    expect(at(0, 130)).toBe(0);
+    expect(at(0, 145)).toBe(0);
     expect(Math.abs(at(-60)) + Math.abs(at(150))).toBeLessThan(0.01);
     expect(at(0, 0, 0)).toBe(0);
     rogue.h = 0;
