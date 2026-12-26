@@ -11,6 +11,7 @@
 // Pure decisions (dodge, steal, creature hit) are exported for the tests; the class drives the scene.
 import * as THREE from 'three';
 import type { Game } from './game';
+import { rogue } from '../world/ocean';
 import { angleDiff } from '../core/noise';
 import { heightAt } from '../world/terrain';
 import { model } from '../world/assets';
@@ -23,6 +24,10 @@ export function rideWave(boatHeading: number, waveFrom: number, speed: number): 
   // the wave travels from `waveFrom` toward the boat; meeting it bow-on means heading toward waveFrom
   return Math.abs(angleDiff(boatHeading, waveFrom)) < (40 * Math.PI) / 180 && speed > 1.5;
 }
+
+/** How fast it closes on the boat (m/s), and how high it stands when it meets her. */
+const WAVE_SPEED = 22;
+const WAVE_H = 9.5;
 
 /** How hard a rogue wave hits a boat it catches on the beam (before armour). */
 export const WAVE_HIT = 26;
@@ -60,6 +65,8 @@ export class SeaEvents {
   clear() {
     for (const a of this.active) this.cleanup(a);
     this.active = [];
+    this.passing = null;
+    rogue.h = 0;
   }
 
   /** Start an event now (also used by the ?event= preview and tests). */
@@ -71,9 +78,7 @@ export class SeaEvents {
     switch (kind) {
       case 'rogue_wave': {
         const from = b.heading + (Math.random() < 0.5 ? 1 : -1) * (Math.PI / 2 + (Math.random() - 0.5) * 0.6);
-        const wall = waveMesh();
-        g.scene.add(wall);
-        a.data = { from, wall, dist: 150, hit: false };
+        a.data = { from, dist: 150, hit: false };
         g.ui.stamp('ROGUE WAVE!', 'Turn your bow into it and keep moving', '#e9fbf6');
         audio.squallWarn();
         g.haptic([60, 40, 60]);
@@ -151,7 +156,6 @@ export class SeaEvents {
   }
   private cleanup(a: Active) {
     const s = this.g.scene;
-    if (a.data.wall) s.remove(a.data.wall);
     if (a.data.boat) s.remove(a.data.boat);
     if (a.data.body) s.remove(a.data.body);
     if (a.kind === 'raiders' && !a.done) this.g.raiderRun.clear();
@@ -175,6 +179,15 @@ export class SeaEvents {
     if (d.trip.on && !b.docked && g.mode === 'sail' && g.tripClock()) {
       while (this.next < this.plan.length && d.trip.t >= this.plan[this.next].at) this.trigger(this.plan[this.next++].kind);
     }
+    if (this.passing) {
+      this.passing.dist -= dt * WAVE_SPEED;
+      this.raiseWave(this.passing.from, this.passing.dist);
+      if (this.passing.rode && this.passing.dist < -18) {
+        this.passing.rode = false;
+        g.ui.stamp('RODE IT!', 'Bow into the wave', '#e9fbf6');
+      }
+      if (rogue.h <= 0) this.passing = null;
+    }
     for (const a of this.active) {
       if (a.done) continue;
       a.t += dt;
@@ -190,31 +203,42 @@ export class SeaEvents {
     this.active = this.active.filter((a) => !a.done);
   }
 
+  /** The wave after it has met the boat: it rolls on under her and dies away astern. */
+  private passing: { from: number; dist: number; rode?: boolean } | null = null;
+
+  /** Stand the wave up in the sea, `dist` metres from the boat on the side it comes from (past her when negative). */
+  private raiseWave(from: number, dist: number) {
+    const g = this.g, b = g.boat;
+    rogue.s = Math.sin(from);
+    rogue.c = Math.cos(from);
+    rogue.x = b.x + rogue.s * dist;
+    rogue.z = b.z + rogue.c * dist;
+    // it gathers as it comes, and spends itself astern
+    rogue.h = WAVE_H * Math.min(1, 0.45 + (150 - dist) / 110) * Math.min(1, Math.max(0, (90 + dist) / 60));
+    // spray torn off the lip
+    if (rogue.h > 2 && Math.random() < 0.8) {
+      const along = (Math.random() - 0.5) * 80;
+      const x = rogue.x + rogue.c * along, z = rogue.z - rogue.s * along;
+      const y = g.ocean.sample(x, z, g.renderT).y;
+      if (y > 2) g.foam.emit(new THREE.Vector3(x, y + 0.2, z), 3, '#ffffff', 1.8, 2, 1.1, 5, 1.6);
+    }
+  }
+
   private updateWave(a: Active, dt: number) {
     const g = this.g, b = g.boat;
-    a.data.dist -= dt * 22;
-    const fx = Math.sin(a.data.from), fz = Math.cos(a.data.from);
-    const w = a.data.wall as THREE.Object3D;
-    w.position.set(b.x + fx * a.data.dist, 0, b.z + fz * a.data.dist);
-    w.rotation.y = a.data.from; // the face (local -z) looks back at the boat
-    // spray blowing off the lip
-    if (Math.random() < 0.7) {
-      const along = (Math.random() - 0.5) * 80;
-      const rx = Math.cos(a.data.from), rz = -Math.sin(a.data.from);
-      g.foam.emit(new THREE.Vector3(w.position.x + rx * along - fx * 2, 6 * w.scale.y, w.position.z + rz * along - fz * 2), 2, '#ffffff', 1.4, 1.5, 1.1, 4, 1.2);
-    }
-    const rise = Math.min(1, (150 - a.data.dist) / 40);
-    w.scale.set(1, 0.4 + rise * 0.8, 1);
+    a.data.dist -= dt * WAVE_SPEED;
+    this.raiseWave(a.data.from, a.data.dist);
     if (a.data.dist < 60 && !a.data.warned) {
       a.data.warned = true;
       g.ui.toast(rideWave(b.heading, a.data.from, b.speed) ? 'Bow on. Hold her steady!' : 'Turn INTO the wave!', { color: '#e9fbf6', life: 2 });
     }
     if (a.data.dist <= 4 && !a.data.hit) {
       a.data.hit = true;
+      this.passing = { from: a.data.from, dist: a.data.dist };
       if (g.vehicles.active === 'runner' && Math.hypot(g.vehicles.rx - b.x, g.vehicles.rz - b.z) < 40) g.vehicles.crash('A rogue wave took you');
       if (rideWave(b.heading, a.data.from, b.speed)) {
         g.jump?.(1.2);
-        g.ui.stamp('RODE IT!', 'Bow into the wave', '#e9fbf6');
+        this.passing.rode = true; // said once she is over the top, not across the climb
         this.finish(a, true);
       } else {
         g.damage(WAVE_HIT, 'Rogue wave on the beam!');
@@ -275,45 +299,6 @@ export class SeaEvents {
     }
     if (Math.hypot(b.x - w.site.x, b.z - w.site.z) > 900) this.finish(a, false);
   }
-}
-
-/**
- * A rogue wave: a long ridge of sea-coloured water that steepens into a curling lip, with a white foam crest
- * (extruded profile, code-built; the foam spray along the lip is emitted every frame by updateWave).
- */
-function waveMesh(): THREE.Object3D {
-  const g = new THREE.Group();
-  const sh = new THREE.Shape();
-  // cross-section in (forward, up): long back slope, steep face, a lip curling over the face
-  sh.moveTo(-14, -1);
-  sh.quadraticCurveTo(-6, 1.5, -1, 5.2);
-  sh.quadraticCurveTo(0.6, 6.6, 2.4, 6.1);
-  sh.quadraticCurveTo(3.4, 5.6, 2.6, 4.7);
-  sh.quadraticCurveTo(2.2, 2.4, 4, -1);
-  sh.lineTo(-14, -1);
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: 90, bevelEnabled: false, curveSegments: 10 });
-  geo.translate(0, 0, -45);
-  geo.rotateY(Math.PI / 2); // the profile's forward axis becomes local -z: the face points along -z
-  // deep sea at the foot, glassy sea-glass near the lip (vertex colours by height)
-  const pos = geo.getAttribute('position');
-  const col = new Float32Array(pos.count * 3);
-  const lo = new THREE.Color('#0f3c4a'), hi = new THREE.Color('#4fb3b8'), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    c.copy(lo).lerp(hi, Math.min(1, Math.max(0, (pos.getY(i) + 1) / 7)));
-    col.set([c.r, c.g, c.b], i * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const body = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, transparent: true, opacity: 0.95 }));
-  g.add(body);
-  const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 90, 8), new THREE.MeshBasicMaterial({ color: 0xe9fbf6 }));
-  lip.rotation.z = Math.PI / 2;
-  lip.position.set(0, 5.9, -1.9);
-  g.add(lip);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(90, 3.2), new THREE.MeshBasicMaterial({ color: 0xcfeef0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
-  face.position.set(0, 3.3, -3.2);
-  face.rotation.x = 0.35;
-  g.add(face);
-  return g;
 }
 
 /** A rival scavenger: the GITCRAFT outpost kit's scrap boat with a red rag of a sail; a box hull if missing. */
