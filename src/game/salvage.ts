@@ -213,6 +213,7 @@ export class Salvage {
     g.dirt.emit(p, 4 + Math.round(8 * k), '#6b4a33', 1.4, 2.6, 0.9, 8, 0.3); // rust and weed shaken off as it comes
     g.flip.burst('splash', p.clone().setY(0.8), 1.8 + 1.6 * k, 1.8 + 1.6 * k, 0.6);
     g.kick(grade === 'perfect' ? 0.12 : 0.06);
+    audio.creak(); // her timbers take the weight
   }
 
   private finish(site: SalvageSiteDef, hits: number, perfects = 0) {

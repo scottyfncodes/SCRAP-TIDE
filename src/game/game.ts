@@ -3640,7 +3640,7 @@ export class Game implements GameAPI {
     const find = this.nearestFind();
     const q = this.store.data.quest;
     if (find) acts.push({ id: 'search', label: find.def.kind === 'plant' ? 'TAKE IT ABOARD' : find.def.requiresUpgrade ? (this.store.has(find.def.requiresUpgrade) ? 'LIGHT IT UP' : 'LOOK INSIDE') : find.def.kind === 'bottle' ? 'OPEN BOTTLE' : 'SEARCH', icon: find.def.kind === 'plant' ? 'sprout' : find.def.requiresUpgrade ? 'torch' : 'lens', glow: true });
-    acts.push({ id: 'dig', icon: 'shovel', label: 'DIG', glow: q === 'dig_x' && best < 2.6 });
+    acts.push({ id: 'dig', icon: 'shovel', label: 'DIG', glow: q === 'dig_x' && best < 2.6, quiet: q === 'find_bottle' });
     // the way back aboard is always one tap, as going ashore is: beside the landing it is BOARD, further off the
     // captain is rowed back to her (the marker shows the landing, where she lies off the beach)
     const boatD = Math.hypot(f.landX - f.x, f.landZ - f.z);

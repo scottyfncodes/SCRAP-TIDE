@@ -843,7 +843,7 @@ export class UI {
         if (ok) hits++;
         if (grade === 'perfect') perfects++;
         pull++;
-        audio.reel(ok);
+        audio.reel(ok, ok && o.pulls > 1 ? (hits - 1) / (o.pulls - 1) : 0);
         if (grade === 'perfect') audio.perfect();
         o.onPull?.(grade, pull / o.pulls);
         this.game.haptic(grade === 'perfect' ? [20, 30, 40] : ok ? 25 : [10, 30, 10]);
