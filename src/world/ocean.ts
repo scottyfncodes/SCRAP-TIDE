@@ -476,12 +476,12 @@ void main() {
     float age = mix(a.z, b.z, h);
     float a01 = clamp(age / uWakeShape.y, 0.0, 1.0);
     float w = (wakeBase + age * ${WAKE_SPREAD.toFixed(2)}) * uWakeShape.x;
-    if (d > w * 1.3) continue;
+    float aw = (0.24 + age * 0.3) * uWakeShape.x; // half the width of a crest of the V, below
+    if (d > min(w * 1.3, max(w * 1.05, w * 0.94 + aw))) continue; // past the churned water and the V: nothing to draw
     // the wash: as wide as the stern left it (it does not open with the V), boiling at first, then rags
     float ww = (wakeBase * 0.72 + age * 0.35) * uWakeShape.x;
     float core = (1.0 - smoothstep(ww * 0.35, ww * 1.15, d)) * mix(0.98, 0.2, smoothstep(0.0, 0.7, a01)) * (1.0 - smoothstep(0.55, 1.0, a01));
     // the V: a crest that starts at the hull's quarter and runs outward, narrow, widening and tearing as it goes
-    float aw = (0.24 + age * 0.3) * uWakeShape.x;
     float arms = (1.0 - smoothstep(aw * 0.2, aw, abs(d - w * 0.94))) * (0.74 - 0.5 * a01) * (1.0 - smoothstep(0.6, 1.0, a01)) * side;
     aer = max(aer, (1.0 - smoothstep(w * 0.1, w * 1.05, d)) * (1.0 - a01) * mix(a.w, b.w, h));
     wk = max(wk, max(core, arms) * mix(a.w, b.w, h));
@@ -510,7 +510,7 @@ void main() {
   float streaks = smoothstep(0.78, 0.96, noise(vec2(along * 0.025 - t * 0.12, across * 0.55)) * 0.8 + noise(p * 0.4) * 0.2);
   foam = max(foam, streaks * (0.35 + uStorm * 0.6) * smoothstep(2.0, 6.0, depth));
   foam *= 1.0 - oil * 0.7;
-  col = mix(col, vec3(0.10, 0.36, 0.37) * uAmbient, aer * (0.2 + 0.26 * noise(p * 0.55 + t * 0.05)) * (1.0 - uNight * 0.5));
+  if (aer > 0.0) col = mix(col, vec3(0.10, 0.36, 0.37) * uAmbient, aer * (0.2 + 0.26 * noise(p * 0.55 + t * 0.05)) * (1.0 - uNight * 0.5));
   // surf and scum tear along the same web, so a broad patch is lace and never a flat white shape
   // (0.29: below it even the densest web leaves nothing, and most of the sea has no foam to tear)
   if (foam <= 0.29) foam = 0.0;
