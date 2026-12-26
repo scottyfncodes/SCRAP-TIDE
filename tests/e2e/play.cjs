@@ -209,6 +209,17 @@ const check = (name, ok, detail = '') => {
   });
   check('SELL THE FINDS sells every find in one tap and keeps the materials', lot.offered && lot.gold > 0 && lot.left === 'scrap_metalx4', JSON.stringify(lot));
 
+  // ── a big haul on a phone on its side: the button that closes the card is on the screen
+  await dismiss();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await g(() => window.__game.ui.revealChest('The Sunken Tower', ['tidebreaker_bell', 'gold_bar', 'sea_emerald', 'turtle_idol', 'transistor_radio', 'rubber_duck', 'scrap_metal', 'wire'].map((id) => ({ id, n: 1 })), 'Perfect haul!', 'legendary'));
+  await page.waitForSelector('.reveal .r-ok');
+  await page.waitForTimeout(900); // the card pops in
+  const card = await g(() => { const r = document.querySelector('.reveal .r-ok').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), screen: innerHeight }; });
+  check('a big haul fits a phone on its side, button and all', card.top > 0 && card.bottom <= card.screen, JSON.stringify(card));
+  await dismiss();
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // ── engine & fuel
   await g(() => { const G = window.__game; G.store.data.upgrades.push('engine_outboard'); G.rebuildShip(); G.store.data.fuel = 40; });
   await dismiss();

@@ -10,9 +10,12 @@ import { haulRolls, perfectBonus } from './haul';
 import { holdValue } from './trip';
 import { tierOf, bestTier } from '../data/loot';
 import { model } from '../world/assets';
+import { smoothstep } from '../core/noise';
 
 /** churned water: salt scum the colour of old bone, as the sea's own foam (world/ocean.ts) */
 const SCUM = '#e8efe9';
+/** how long the catch takes from the sea to the hold after the last pull; the haul card waits for it */
+const SWING_MS = 750;
 
 function roll(rng: () => number, list: LootRoll[]) {
   const total = list.reduce((a, b) => a + b.w, 0);
@@ -138,8 +141,8 @@ export class Salvage {
         audio.winch(false);
         g.boat.busy = false;
         g.engineOn = motoring && g.store.data.fuel > 0;
-        this.castLoose();
-        if (hits < 0) return; // cancelled
+        if (hits < 0) return this.castLoose(); // cancelled
+        if (this.lift) this.lift.home = 0;
         // the crane lifts in two pulls: scale to the three-pull payout (2/2 = 3/3)
         const k = 3 / pulls;
         this.finish(site, Math.round(hits * k), Math.round(g.ui.lastPerfects * k));
@@ -147,7 +150,7 @@ export class Salvage {
   }
 
   // ── the line over the side while the winch is up: a taut rope, and the catch rising on it pull by pull ──
-  private lift: { site: SalvageSiteDef; obj: THREE.Object3D | null; rope: THREE.Mesh; at: number; to: number } | null = null;
+  private lift: { site: SalvageSiteDef; obj: THREE.Object3D | null; rope: THREE.Mesh; at: number; to: number; home: number } | null = null;
   private static ROPE = new THREE.CylinderGeometry(0.026, 0.026, 1, 5);
   private static ROPE_MAT = new THREE.MeshStandardMaterial({ color: '#8d7a56', roughness: 1 });
 
@@ -166,7 +169,7 @@ export class Salvage {
     const obj = model('tb_debris_kit', 'cache_crate');
     this.g.scene.add(rope);
     if (obj) this.g.scene.add(obj);
-    this.lift = { site, obj, rope, at: 0, to: 0.12 };
+    this.lift = { site, obj, rope, at: 0, to: 0.12, home: -1 };
     this.riseCatch(0);
   }
   private castLoose() {
@@ -186,6 +189,16 @@ export class Salvage {
     p.y = sea - 2.4 + 2.6 * l.at;
     // from the gunwale down to the catch, heeling with her
     const rail = g.shipPoint(new THREE.Vector3(g.ship.beam * 0.6 * side, 1.05, 0.5));
+    if (l.home >= 0) {
+      // the last pull: up out of the sea, over the rail and down into the hold
+      l.home = Math.min(1, l.home + (dt * 1000) / SWING_MS);
+      const k = smoothstep(0, 1, l.home);
+      p.lerp(g.shipPoint(new THREE.Vector3(0, 1.3, -0.4)), k);
+      p.y += Math.sin(Math.PI * k) * 1.9;
+      rail.lerp(g.shipPoint(new THREE.Vector3(0, 4.2, 0)), Math.min(1, k * 2));
+      l.obj?.scale.setScalar(1 - 0.6 * smoothstep(0.75, 1, l.home));
+      if (l.home >= 1) return this.castLoose();
+    }
     const span = rail.distanceTo(p);
     l.rope.position.copy(rail).lerp(p, 0.5);
     l.rope.scale.y = span;
@@ -195,7 +208,7 @@ export class Salvage {
       l.obj.rotation.set(Math.sin(g.renderT * 1.7) * 0.12, g.renderT * 0.35, Math.sin(g.renderT * 2.3) * 0.1);
     }
     // air coming up from whatever it was wedged in
-    if (Math.random() < dt * (3 + 9 * l.at)) g.foam.emit(p.clone().setY(sea + 0.05), 2, SCUM, 0.5, 0.7, 0.6, 4, 0.5);
+    if (l.home < 0 && Math.random() < dt * (3 + 9 * l.at)) g.foam.emit(p.clone().setY(sea + 0.05), 2, SCUM, 0.5, 0.7, 0.6, 4, 0.5);
   }
 
   /** One pull on the line, felt in the world: she heels to the weight and the water boils over the catch as it rises. */
@@ -297,6 +310,7 @@ export class Salvage {
       g.kick(0.35);
       g.haptic([60, 40, 60, 40, 140]);
     }
+    g.ui.holdCards(SWING_MS + 150); // see it come aboard before reading what it was
     if (loot.length) g.ui.revealChest(site.name, loot, `${grade}${overflow ? ` · ${overflow} items didn’t fit in the hold` : ''}`, best);
     else g.ui.toast(`${grade} Nothing worth keeping.`);
   }

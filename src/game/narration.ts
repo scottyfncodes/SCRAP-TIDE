@@ -40,6 +40,7 @@ export function lineRank(id: VoiceId): number {
  */
 export function lineStale(id: VoiceId, quest: string, winch: boolean): boolean {
   if (id === 'wren_winch') return !winch;
+  if (winch && id === STEP_LINES.first_haul) return true; // the hook is down: she is already doing it
   return STEP_IDS.has(id) && STEP_LINES[quest] !== id;
 }
 
@@ -51,6 +52,8 @@ export interface NarrState {
   storm: number;
   danger: number;
   winch: boolean;
+  /** a rogue wave is standing over her: nobody talks through that */
+  wave: boolean;
   /** the wheel is being pushed: the captain is trying to go somewhere */
   helm: boolean;
   engine: boolean;
@@ -177,7 +180,7 @@ export class Narrator {
       this.telling = null;
     }
     // one line at a time: wait out the last caption and anyone else who is talking
-    if (this.waiting || this.t < this.until || pack.busy) return;
+    if (this.waiting || this.t < this.until || pack.busy || n.wave) return;
     const next = this.queue.filter((q) => q.at <= this.t).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
     if (!next) return;
     this.queue.splice(this.queue.indexOf(next), 1);

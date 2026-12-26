@@ -12,7 +12,7 @@ import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
 import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, captainFile } from '../world/assets';
-import { oceanState, crestHeight, rogueHeight } from '../world/ocean';
+import { oceanState, crestHeight, rogue, rogueHeight } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
 import { Environment } from '../world/environment';
@@ -2959,7 +2959,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
+    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
     for (const c of this.ship.crew) c.mixer.update(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;

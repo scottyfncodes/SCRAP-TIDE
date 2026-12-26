@@ -659,10 +659,14 @@ export class UI {
     this.hud.querySelector('.stamp')?.remove(); // one at a time: the newest news takes the place, never prints over the last
     this.hud.append(n);
     setTimeout(() => n.remove(), 2100);
-    this.stampHeld = performance.now() + STAMP_HOLD_MS;
+    this.holdCards(STAMP_HOLD_MS);
   }
   /** Until when a card waits so it doesn't cover a stamp still slamming in (see queueReveal). */
   private stampHeld = 0;
+  /** Something worth seeing is happening at sea: the next card waits this long for it. */
+  holdCards(ms: number) {
+    this.stampHeld = Math.max(this.stampHeld, performance.now() + ms);
+  }
 
   private stickEl!: HTMLElement;
   private wheelEl!: SVGElement;

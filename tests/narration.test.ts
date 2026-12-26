@@ -39,6 +39,7 @@ describe('narration', () => {
   it('never explains a step already done, or a winch already stowed', () => {
     expect(lineStale(STEP_LINES.first_haul, 'first_haul', false)).toBe(false);
     expect(lineStale(STEP_LINES.first_haul, 'bank_haul', false)).toBe(true);
+    expect(lineStale(STEP_LINES.first_haul, 'first_haul', true)).toBe(true); // tap Salvage, said with the hook already down
     expect(lineStale('wren_winch', 'first_haul', true)).toBe(false);
     expect(lineStale('wren_winch', 'first_haul', false)).toBe(true);
     expect(lineStale('wren_intro', 'bank_haul', false)).toBe(false);
