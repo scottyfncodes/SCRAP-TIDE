@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { goalNeeds, goalProgressText, goalTarget, missingMats } from '../src/game/goalHelp';
+import { goalNeeds, goalProgressText, goalTarget, missingMats, spares } from '../src/game/goalHelp';
 import { SALVAGE_SITES } from '../src/data/world';
+import { GOALS } from '../src/data/progress';
+import { CONTRACTS } from '../src/data/contracts';
 
 const store = (gold: number, owned: Record<string, number>) => ({ data: { gold }, countOwned: (id: string) => owned[id] ?? 0 });
 const HOME = { x: 5.5, z: 200 };
@@ -52,5 +54,24 @@ describe('Captain’s Log help for build goals', () => {
     expect(goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toBeNull();
     // a ready site still wins over any refilling one
     expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, all, () => 0)?.site).toBe('sv_stump');
+  });
+});
+
+describe('selling the finds in one tap', () => {
+  const save = (over: object) => ({ data: { goal: 0, contracts: { active: [] }, trophies: [], vault: [], cargo: [], ...over } }) as unknown as Parameters<typeof spares>[0];
+  it('takes old-world finds from the vault and the hold, and leaves materials and living things', () => {
+    const v = save({ vault: [{ id: 'transistor_radio', n: 1 }, { id: 'scrap_metal', n: 9 }, { id: 'seed_packet', n: 1 }], cargo: [{ id: 'transistor_radio', n: 1 }, { id: 'rubber_duck', n: 2 }] });
+    expect(spares(v)).toEqual([{ id: 'transistor_radio', n: 2 }, { id: 'rubber_duck', n: 2 }]);
+  });
+  it('keeps what a job in hand asks for and the find on display', () => {
+    const job = CONTRACTS.find((c) => c.need.item === 'transistor_radio')!;
+    const v = save({ contracts: { active: [{ id: job.id }] }, trophies: ['rubber_duck', null], vault: [{ id: 'transistor_radio', n: 3 }, { id: 'rubber_duck', n: 1 }] });
+    expect(spares(v)).toEqual([{ id: 'transistor_radio', n: 2 }]);
+  });
+  it('never offers a material the Log is asking for', () => {
+    for (let goal = 0; goal < GOALS.length; goal++) {
+      const need = goalNeeds(store(0, {}), GOALS[goal].id)?.filter((n) => n.id !== 'gold') ?? [];
+      expect(spares(save({ goal, vault: need.map((n) => ({ id: n.id, n: n.need })) })), GOALS[goal].id).toEqual([]);
+    }
   });
 });

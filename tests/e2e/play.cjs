@@ -178,6 +178,48 @@ const check = (name, ok, detail = '') => {
   await dismiss();
   check('Captain’s Log advanced past "Salvage the Sunken Tower"', await g(() => window.__game.store.data.goal >= 1));
 
+  // ── tapped with way on: she heaves to by herself and the winch opens; a tap at speed is never refused
+  const running = await g(() => {
+    const G = window.__game;
+    const s = G.salvage.all().find((s) => s.id !== 'sv_stump' && s.region === 'shallows' && G.salvage.usable(s));
+    G.ui.closePanel();
+    Object.assign(G.boat, { x: s.x + 6, z: s.z + 6, heading: 0.8, speed: 0, docked: false, anchored: false, busy: false });
+    return s.id;
+  });
+  await freshActions();
+  await g(() => { window.__game.boat.speed = 6; });
+  const tapped = await click(/SALVAGE/);
+  const hove = await page.waitForFunction(() => window.__game.ui.winchOpen, null, { timeout: 60000, polling: 50 }).then(() => g(() => window.__game.boat.speed), () => null);
+  check('SALVAGE tapped at speed: she heaves to and the winch opens', tapped && hove !== null && hove <= 3, JSON.stringify({ site: running, tapped, speed: hove }));
+  await page.click('.w-cancel', { timeout: 5000 }).catch(() => {});
+  await dismiss();
+
+  // ── one tap sells the finds and keeps the materials
+  const lot = await g(() => {
+    const G = window.__game, d = G.store.data;
+    const keep = [d.vault, d.gold];
+    d.vault = [{ id: 'rubber_duck', n: 3 }, { id: 'transistor_radio', n: 1 }, { id: 'scrap_metal', n: 4 }];
+    G.ui.openPanel('appraiser');
+    const b = document.querySelector('.sell-lot'), before = d.gold;
+    b?.click();
+    const out = { offered: !!b, gold: d.gold - before, left: d.vault.map((v) => `${v.id}x${v.n}`).join() };
+    G.ui.closePanel();
+    [d.vault, d.gold] = keep;
+    return out;
+  });
+  check('SELL THE FINDS sells every find in one tap and keeps the materials', lot.offered && lot.gold > 0 && lot.left === 'scrap_metalx4', JSON.stringify(lot));
+
+  // ── a big haul on a phone on its side: the button that closes the card is on the screen
+  await dismiss();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await g(() => window.__game.ui.revealChest('The Sunken Tower', ['tidebreaker_bell', 'gold_bar', 'sea_emerald', 'turtle_idol', 'transistor_radio', 'rubber_duck', 'scrap_metal', 'wire'].map((id) => ({ id, n: 1 })), 'Perfect haul!', 'legendary'));
+  await page.waitForSelector('.reveal .r-ok');
+  await page.waitForTimeout(900); // the card pops in
+  const card = await g(() => { const r = document.querySelector('.reveal .r-ok').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), screen: innerHeight }; });
+  check('a big haul fits a phone on its side, button and all', card.top > 0 && card.bottom <= card.screen, JSON.stringify(card));
+  await dismiss();
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // ── engine & fuel
   await g(() => { const G = window.__game; G.store.data.upgrades.push('engine_outboard'); G.rebuildShip(); G.store.data.fuel = 40; });
   await dismiss();
@@ -528,11 +570,13 @@ const check = (name, ok, detail = '') => {
     if (await page.$('.sheet')) await g(() => window.__game.ui.closePanel());
     // swamped: the hold is lost, gold, vault and upgrades never
     await teleport({ x: 40, z: 110, h: 0 });
-    await g(() => { const G = window.__game; G.tripStart(); G.store.addCargo('wire', 3); G.store.addCargo('sun_mask', 1); window.__keep = { gold: G.store.data.gold, vault: JSON.stringify(G.store.data.vault), ups: G.store.data.upgrades.join() }; G.store.data.hull = 1; G.damage(50, null); });
+    await g(() => { const G = window.__game; G.tripStart(); G.store.addCargo('wire', 3); G.store.addCargo('sun_mask', 1); window.__keep = { gold: G.store.data.gold, vault: JSON.stringify(G.store.data.vault), ups: G.store.data.upgrades.join() }; G.store.data.hull = 1; window.__under = 0; window.__watch = setInterval(() => { if (!G.boat.docked) window.__under = Math.max(window.__under, G.ocean.sample(G.boat.x, G.boat.z, G.renderT).y - G.shipRoot.position.y); }, 30); G.damage(50, null); });
     // the tow home runs behind a fade on a timer: on CI's slow renderer it can land seconds later, so wait for it
     // (otherwise it re-docks the boat after the next step has already put her back to sea)
     await page.waitForFunction(() => { const G = window.__game; return G.boat.docked && !G.store.data.trip.on; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
     await page.waitForTimeout(400);
+    const under = await g(() => { clearInterval(window.__watch); const G = window.__game; return { under: window.__under, afloat: G.shipRoot.position.y - G.ocean.sample(G.boat.x, G.boat.z, G.renderT).y, tilt: Math.abs(G.shipRoot.rotation.x), swamping: G.swamping }; });
+    check('swamped: she goes under in plain sight before the tow, and lies level at the pier after it', under.under > 1 && under.afloat > -0.5 && under.tilt < 0.15 && !under.swamping, JSON.stringify(under));
     const sunk = await g(() => { const d = window.__game.store.data; return { cargo: d.cargo.map((c) => c.id), gold: d.gold === window.__keep.gold, vault: JSON.stringify(d.vault) === window.__keep.vault, ups: d.upgrades.join() === window.__keep.ups, lost: d.loop.tripsLost }; });
     check('swamped: the hold goes over the side (story finds stay); gold, vault and upgrades are untouched', sunk.cargo.join() === 'sun_mask' && sunk.gold && sunk.vault && sunk.ups && sunk.lost >= 1, JSON.stringify(sunk));
     await dismiss();

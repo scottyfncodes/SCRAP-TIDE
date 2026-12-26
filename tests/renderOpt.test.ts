@@ -4,7 +4,7 @@
 // unrolling with the switch the page asked for, and the wake box never cuts off a pixel the wake loop can touch.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { leanOceanFrag, OCEAN_FRAG, wakeBox, WAKE_N } from '../src/world/ocean';
+import { leanOceanFrag, OCEAN_FRAG, wakeBox, WAKE_N, WAKE_SPREAD } from '../src/world/ocean';
 import { leanDomeFrag, DOME_FRAG } from '../src/world/sky';
 import { parseOpt, patchPointLights, isLit, SKIP_DEFINE, KEEP_DEFINE } from '../src/world/renderOpt';
 
@@ -75,7 +75,7 @@ describe('the wake box', () => {
       if (L2 > 64) continue;
       const h = Math.min(1, Math.max(0, ((px - a.x) * abx + (pz - a.y) * abz) / Math.max(L2, 1e-4)));
       const d = Math.hypot(px - a.x - abx * h, pz - a.y - abz * h);
-      const w = (base + (a.z + (b.z - a.z) * h) * 0.55) * shape.x;
+      const w = (base + (a.z + (b.z - a.z) * h) * WAKE_SPREAD) * shape.x;
       if (d <= w * 1.3) return true;
     }
     return false;

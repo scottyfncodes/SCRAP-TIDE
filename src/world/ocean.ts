@@ -12,7 +12,9 @@ import { NOISE_GLSL, noiseTexture } from './skyTex';
 const DEPTH_RES = 512;
 export const WAKE_N = 24;
 /** Seconds a wake puff lasts on a wide screen (was 3.2 s, growing to 6 m radius; now ~2.9 m at most). */
-const WAKE_LIFE = 2.3;
+const WAKE_LIFE = 2.5;
+/** How fast the wake opens, metres a second each side: the V behind a boat under way. */
+export const WAKE_SPREAD = 1.5;
 
 // direction (x,z), wavelength, amplitude weight, steepness
 const WAVES = [
@@ -30,10 +32,29 @@ export function waveAmp(depth: number, swell: number, storm = oceanState.storm) 
   return (0.22 + 0.78 * smoothstep(0.5, 10, depth)) * (1 + swell * 1.6) * (1 + storm * 2.4);
 }
 
+/**
+ * The rogue wave (src/game/seaEvents.ts): one long ridge of the sea itself, so everything afloat climbs it and the sea
+ * shades it. Its crest line passes through (x, z); it comes FROM the direction (s, c); h is the crest's height, 0 none.
+ */
+export const rogue = { x: 0, z: 0, s: 0, c: 1, h: 0 };
+/** its shape, metres: how far the steep face and the long back run, and how far along the crest it stands at full height */
+const ROGUE = { face: 11, back: 26, reach: 70 };
+
+/** The rogue wave's height over the swell, for this depth of water (it never climbs a beach). */
+export function rogueHeight(x: number, z: number, depth: number) {
+  if (rogue.h <= 0) return 0;
+  const dx = x - rogue.x, dz = z - rogue.z;
+  const q = dx * rogue.s + dz * rogue.c, along = Math.abs(dx * rogue.c - dz * rogue.s);
+  const e = q / (q < 0 ? ROGUE.face : ROGUE.back), d = (q + ROGUE.face * 2.4) / ROGUE.face;
+  // the sea draws down in front of the face
+  return rogue.h * (Math.exp(-e * e) - 0.14 * Math.exp(-d * d)) * (1 - smoothstep(ROGUE.reach, ROGUE.reach * 2, along)) * smoothstep(0.5, 6, depth);
+}
+
 /** The highest a crest can stand at this point of the sea: every wave of the swell peaking together. */
 const CREST = WAVES.reduce((a, w) => a + w[3], 0);
 export function crestHeight(x: number, z: number) {
-  return CREST * waveAmp(Math.max(0, -heightAt(x, z)), swellFactor(x, z));
+  const depth = Math.max(0, -heightAt(x, z));
+  return CREST * waveAmp(depth, swellFactor(x, z)) + Math.max(0, rogueHeight(x, z, depth));
 }
 
 export function waveHeight(x: number, z: number, t: number, amp: number) {
@@ -172,6 +193,20 @@ const waveGLSL = /* glsl */ `
 const vec4 WD[4] = vec4[4](
   vec4(${WAVES.map((w, i) => `${w[0].toFixed(3)}, ${w[1].toFixed(3)}, ${K[i].toFixed(5)}, ${W[i].toFixed(5)}`).join('), vec4(')}));
 const vec2 WA[4] = vec2[4](vec2(${WAVES.map((w) => `${w[3].toFixed(3)}, ${w[4].toFixed(3)}`).join('), vec2(')}));
+uniform vec4 uRogue;   // rogueHeight() on the GPU: x, z, and the way it comes from (sin, cos)
+uniform float uRogueH;
+// returns its height; ridge is 0..1 up the crest, slope the surface's gradient
+float rogueWave(vec2 p, float depth, out float ridge, out vec2 slope) {
+  vec2 d = p - uRogue.xy;
+  float q = dot(d, uRogue.zw), along = abs(d.x * uRogue.w - d.y * uRogue.z);
+  float w = q < 0.0 ? ${ROGUE.face.toFixed(1)} : ${ROGUE.back.toFixed(1)};
+  float e = q / w, f = (q + ${(ROGUE.face * 2.4).toFixed(3)}) / ${ROGUE.face.toFixed(1)};
+  float k = (1.0 - smoothstep(${ROGUE.reach.toFixed(1)}, ${(ROGUE.reach * 2).toFixed(1)}, along)) * smoothstep(0.5, 6.0, depth);
+  float up = exp(-e * e), down = 0.14 * exp(-f * f);
+  ridge = up * k * smoothstep(0.0, 3.0, uRogueH);
+  slope = uRogue.zw * (uRogueH * k * (-2.0 * e / w * up + 2.0 * f / ${ROGUE.face.toFixed(1)} * down));
+  return uRogueH * k * (up - down);
+}
 `;
 
 const vert = /* glsl */ `
@@ -214,9 +249,15 @@ void main() {
     disp += d * (WA[i].y * a * c * 0.8);
     n.xz -= d * (k * a * c);
   }
+  vWave = h / max(amp, 0.001);
+  if (uRogueH > 0.0) {
+    float ridge; vec2 sl;
+    h += rogueWave(p, depth, ridge, sl);
+    n.xz -= sl;
+    vWave += ridge * 1.7; // past anything the swell reaches (1.13): the light through it, and its breaking lip
+  }
   wp.xz += disp;
   wp.y += h;
-  vWave = h / max(amp, 0.001);
   vN = normalize(n);
   vWorld = wp.xyz;
   vDUv = duv;
@@ -410,10 +451,12 @@ void main() {
   foam = max(foam, reef * smoothstep(0.35, 0.75, fn + 0.25 * sin(t*3.0 + p.x*0.4)));
   // whitecaps: crests break into torn lace, never solid blobs of paint
   float crest = smoothstep(0.62 - uStorm * 0.42, 1.12, vWave + fn * 0.30) * (0.34 + swell * 0.34 + uStorm * 0.52);
+  crest = max(crest, smoothstep(1.15, 1.5, vWave) * 1.5); // a rogue wave's lip: white water from end to end
   // it breaks along the web: whole at the very top, cells opening as it slides down the back
   foam = max(foam, crest * smoothstep(0.42, 0.74, max(webA, webB * 0.9) * 0.46 + noise(p * 6.1 - t * 0.5) * 0.30 + crest * 0.36));
-  // the wake: one continuous ribbon along the boat's track (uWake runs from the stern, newest first), a churned
-  // centre just behind the stern and two foam edges that spread and fray as they age, never a string of discs
+  // the wake: one continuous trail along the boat's track (uWake runs from the stern, newest first). White water
+  // boils off the transom and breaks up into marbled lace; two thin bow-wave crests peel away from it in a V. Every
+  // part thins as it ages by losing cover (see softFoam), never as a painted stripe with a hard edge
   float aer = 0.0; // water the hull has churned: pale, full of air, wider than the foam and longer lived
   float wk = 0.0;
   // as wide as the hull that made it (a twin hull spreads a broad wake; 0.55 m when the hull isn't known)
@@ -432,12 +475,16 @@ void main() {
     float d = length(p - a.xy - ab * h);
     float age = mix(a.z, b.z, h);
     float a01 = clamp(age / uWakeShape.y, 0.0, 1.0);
-    float w = (wakeBase + age * 0.55) * uWakeShape.x;
-    if (d > w * 1.3) continue;
-    float core = (1.0 - smoothstep(0.0, w * 0.7, d)) * (1.0 - smoothstep(0.0, 0.38, a01));
-    float arms = smoothstep(w * 0.5, w * 0.8, d) * (1.0 - smoothstep(w * 0.85, w * 1.2, d)) * (1.0 - smoothstep(0.45, 1.0, a01)) * side;
-    aer = max(aer, (1.0 - smoothstep(w * 0.2, w * 1.25, d)) * (1.0 - a01) * mix(a.w, b.w, h));
-    wk = max(wk, max(core * 0.95, arms * 0.9) * mix(a.w, b.w, h));
+    float w = (wakeBase + age * ${WAKE_SPREAD.toFixed(2)}) * uWakeShape.x;
+    float aw = (0.24 + age * 0.3) * uWakeShape.x; // half the width of a crest of the V, below
+    if (d > min(w * 1.3, max(w * 1.05, w * 0.94 + aw))) continue; // past the churned water and the V: nothing to draw
+    // the wash: as wide as the stern left it (it does not open with the V), boiling at first, then rags
+    float ww = (wakeBase * 0.72 + age * 0.35) * uWakeShape.x;
+    float core = (1.0 - smoothstep(ww * 0.35, ww * 1.15, d)) * mix(0.98, 0.2, smoothstep(0.0, 0.7, a01)) * (1.0 - smoothstep(0.55, 1.0, a01));
+    // the V: a crest that starts at the hull's quarter and runs outward, narrow, widening and tearing as it goes
+    float arms = (1.0 - smoothstep(aw * 0.2, aw, abs(d - w * 0.94))) * (0.74 - 0.5 * a01) * (1.0 - smoothstep(0.6, 1.0, a01)) * side;
+    aer = max(aer, (1.0 - smoothstep(w * 0.1, w * 1.05, d)) * (1.0 - a01) * mix(a.w, b.w, h));
+    wk = max(wk, max(core, arms) * mix(a.w, b.w, h));
   }
   // torn lace: dense where the wake is strong, only the lace's peaks survive as it fades
   float softFoam = smoothstep(0.50, 0.68, webA * 0.24 + noise(p * 4.6 + vec2(t * 0.5, -t * 0.35)) * 0.26 + noise(p * 12.5 - vec2(t * 0.9, t * 0.2)) * 0.24 + wk * 0.52) * min(1.0, wk * 1.8);
@@ -463,7 +510,7 @@ void main() {
   float streaks = smoothstep(0.78, 0.96, noise(vec2(along * 0.025 - t * 0.12, across * 0.55)) * 0.8 + noise(p * 0.4) * 0.2);
   foam = max(foam, streaks * (0.35 + uStorm * 0.6) * smoothstep(2.0, 6.0, depth));
   foam *= 1.0 - oil * 0.7;
-  col = mix(col, vec3(0.10, 0.36, 0.37) * uAmbient, aer * 0.44 * (1.0 - uNight * 0.5));
+  if (aer > 0.0) col = mix(col, vec3(0.10, 0.36, 0.37) * uAmbient, aer * (0.2 + 0.26 * noise(p * 0.55 + t * 0.05)) * (1.0 - uNight * 0.5));
   // surf and scum tear along the same web, so a broad patch is lace and never a flat white shape
   // (0.29: below it even the densest web leaves nothing, and most of the sea has no foam to tear)
   if (foam <= 0.29) foam = 0.0;
@@ -556,7 +603,7 @@ export function wakeBox(points: readonly THREE.Vector4[], hullSize: THREE.Vector
       z0 = Math.min(z0, a.y);
       x1 = Math.max(x1, a.x);
       z1 = Math.max(z1, a.y);
-      reach = Math.max(reach, (base + a.z * 0.55) * wakeShape.x * 1.3);
+      reach = Math.max(reach, (base + a.z * WAKE_SPREAD) * wakeShape.x * 1.3);
     }
   if (x0 > x1) return out.set(1e9, 1e9, -1e9, -1e9);
   const m = reach + 0.01;
@@ -590,6 +637,10 @@ void main() {
     float ph = k * dot(d, p) - w * uTime;
     h += a * sin(ph);
     disp += d * (WA[i].y * a * cos(ph) * 0.8);
+  }
+  if (uRogueH > 0.0) {
+    float ridge; vec2 sl;
+    h += rogueWave(p, depth, ridge, sl);
   }
   wp.xz += disp;
   wp.y += h + 0.05;
@@ -653,6 +704,8 @@ export class Ocean {
       uStorm: { value: 0 },
       uNight: { value: 0 },
       uDepth: { value: tex },
+      uRogue: { value: new THREE.Vector4(0, 0, 0, 1) },
+      uRogueH: { value: 0 },
       uWorld: { value: new THREE.Vector3(-half, -half, WORLD.size) },
       uSunDir: { value: new THREE.Vector3(0.5, 0.6, -0.4).normalize() },
       uSunColor: { value: new THREE.Color('#fff4dc') },
@@ -747,7 +800,7 @@ export class Ocean {
     geo.setIndex(idx);
     const u = this.uniforms;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: u.uTime, uStorm: u.uStorm, uDepth: u.uDepth, uWorld: u.uWorld, uSkyColor: u.uSkyColor, uAmbient: u.uAmbient, uHull: u.uHull, uFogColor: u.uFogColor, uFogNear: u.uFogNear, uFogFar: u.uFogFar },
+      uniforms: { uTime: u.uTime, uStorm: u.uStorm, uDepth: u.uDepth, uWorld: u.uWorld, uRogue: u.uRogue, uRogueH: u.uRogueH, uSkyColor: u.uSkyColor, uAmbient: u.uAmbient, uHull: u.uHull, uFogColor: u.uFogColor, uFogNear: u.uFogNear, uFogFar: u.uFogFar },
       vertexShader: lineVert,
       fragmentShader: lineFrag,
       transparent: true,
@@ -824,6 +877,8 @@ export class Ocean {
 
   update(t: number, dt: number, focus: THREE.Vector3) {
     this.uniforms.uTime.value = t;
+    this.uniforms.uRogue.value.set(rogue.x, rogue.z, rogue.s, rogue.c);
+    this.uniforms.uRogueH.value = rogue.h;
     const map = this.sun?.shadow.map?.texture ?? null; // null until the first frame has drawn it
     this.uniforms.uShadow.value = map;
     this.uniforms.uShadowOn.value = map ? 1 : 0;
@@ -848,9 +903,9 @@ export class Ocean {
     const h = heightAt(x, z);
     const depth = Math.max(0, -h);
     const amp = waveAmp(depth, swellFactor(x, z));
-    const y = waveHeight(x, z, t, amp);
-    const yx = waveHeight(x + 1, z, t, amp);
-    const yz = waveHeight(x, z + 1, t, amp);
+    const y = waveHeight(x, z, t, amp) + rogueHeight(x, z, depth);
+    const yx = waveHeight(x + 1, z, t, amp) + rogueHeight(x + 1, z, depth);
+    const yz = waveHeight(x, z + 1, t, amp) + rogueHeight(x, z + 1, depth);
     return { y, dx: yx - y, dz: yz - y, depth };
   }
 }

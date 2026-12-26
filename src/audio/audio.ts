@@ -299,12 +299,14 @@ export class Audio {
       this.winchOsc = null;
     }
   }
-  reel(ok: boolean) {
+  /** A pull on the winch. `k` is how far up the catch now is (0..1): each good pull lands a little higher than the last. */
+  reel(ok: boolean, k = 0) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (ok) {
-      this.tone(220, t, 0.15, 'square', 0.08);
-      this.tone(330, t + 0.08, 0.2, 'square', 0.08);
+      const up = Math.pow(2, (k * 7) / 12); // a fifth from the first pull to the last
+      this.tone(196 * up, t, 0.15, 'square', 0.08);
+      this.tone(294 * up, t + 0.08, 0.2, 'square', 0.08);
       this.noiseBurst(t, 0.3, 900, 0.3, 'lowpass');
     } else {
       this.tone(140, t, 0.3, 'sawtooth', 0.1);

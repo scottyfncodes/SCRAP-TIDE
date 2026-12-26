@@ -25,6 +25,7 @@ import { heightAt, swellFactor } from '../world/terrain';
 import { WORLD, SALVAGE_SITES } from '../data/world';
 import { TIER_COLOR, tierRank, tierOf } from '../data/loot';
 import { angleDiff, clamp } from '../core/noise';
+import { rogue } from '../world/ocean';
 import { audio } from '../audio/audio';
 import { pack } from '../audio/pack';
 
@@ -649,7 +650,7 @@ export class Vehicles {
       add({ kind: wreckMarkKind(w.tier, radar), x: w.site.x, z: w.site.z, id: w.site.id });
     }
     for (const a of g.events.active) {
-      if (a.kind === 'rogue_wave' && a.data.wall) add({ kind: 'wave', x: a.data.wall.position.x, z: a.data.wall.position.z, id: 'wave' });
+      if (a.kind === 'rogue_wave') add({ kind: 'wave', x: rogue.x, z: rogue.z, id: 'wave' });
       if (a.kind === 'rival' && a.data.boat) add({ kind: 'rival', x: a.data.x, z: a.data.z, id: 'rival' });
       if (a.kind === 'raiders') for (const [i, r] of (a.data.riders ?? []).entries()) add({ kind: 'rival', x: r.x, z: r.z, id: `raider${i}` });
     }

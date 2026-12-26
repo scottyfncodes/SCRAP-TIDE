@@ -40,8 +40,9 @@ a playthrough is the first check of the fix.
 
 ## On foot, the walking control is the vessel's steering wheel
 
-**Status: open, scheduled in B4.** The HUD stick is one control (`src/ui/ui.ts`, the `.stick` built from `wheelSVG`),
-so ashore the captain walks with the vessel's wheel; on the skiff that is an eight-spoke ship's wheel.
+**Status: fixed in the finishing pass.** Ashore the wheel gives way to a walking pad (`walkPadSVG` in
+`src/ui/helmWheel.ts`, `setAfoot` in `src/ui/ui.ts`) in the same place under the thumb. What was seen: the HUD stick was
+one control built from `wheelSVG`, so the captain walked with the vessel's wheel; on the skiff an eight-spoke ship's wheel.
 
 ## World chart: a pinch can zoom less than the fingers moved
 

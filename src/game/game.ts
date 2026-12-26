@@ -12,7 +12,7 @@ import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
 import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, captainFile } from '../world/assets';
-import { oceanState, crestHeight } from '../world/ocean';
+import { oceanState, crestHeight, rogue, rogueHeight } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
 import { Environment } from '../world/environment';
@@ -27,7 +27,8 @@ import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
 import { pack, VOICE_LINES, type VoiceId } from '../audio/pack';
 import { FlipFX } from './flipfx';
-import { goalTarget } from './goalHelp';
+import { goalTarget, spares } from './goalHelp';
+import { clearLanding, pitchOver } from './followCam';
 import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, crabMesh, plantFindMesh } from './fx';
 import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
 import { item, RARITY_ORDER, LIVING_GREEN, isLiving, CATALOG_ITEMS } from '../data/items';
@@ -45,7 +46,7 @@ import { sideLead, type Lead } from './leads';
 import { GOALS } from '../data/progress';
 import { windEff, offWind, luffAmount, pointOfSail, bearAwaySide, luffLine, drawingLine, LUFF_WARN_AFTER, LUFF_WARN_COOLDOWN, NO_GO } from './pointOfSail';
 import { WindStreaks } from '../world/windStreaks';
-import { angleDiff, clamp, lerp, RNG } from '../core/noise';
+import { angleDiff, clamp, lerp, RNG, smoothstep } from '../core/noise';
 import { Wrecks, type Wreck } from './wrecks';
 import { SeaEvents } from './seaEvents';
 import { Vehicles } from './vehicles';
@@ -87,6 +88,12 @@ function weighted<T extends { w: number }>(rng: () => number, list: T[]): T {
   return list[list.length - 1];
 }
 
+/** The most way she can carry and still drop a hook, a line or the anchor (m/s): over it, the tap heaves her to first. */
+const HEAVE_SPEED = 3;
+/** Seconds a swamped boat takes to go under before the tow (game time). */
+const FOUNDER_S = 1.6;
+/** Degrees the lens opens at full speed. */
+const RUSH_FOV = 7;
 /** World size of a wake puff on a wide screen (it was 0.7, shared with every other splash). */
 const WAKE_PUFF = 0.55;
 /** spray is salt-scum bone like the shader's foam, never paper white */
@@ -511,10 +518,11 @@ export class Game implements GameAPI {
     const { w, h } = this.viewSize();
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = w < h ? 68 : 55;
+    this.baseFov = w < h ? 68 : 55;
+    this.camera.fov = this.baseFov + this.rush * RUSH_FOV;
     this.camera.updateProjectionMatrix();
     // world ink: ~1.1 CSS px wide at any distance (metres of ink per metre of distance, for this screen)
-    inkScale.value = (1.1 * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) / Math.max(320, h);
+    inkScale.value = (1.1 * 2 * Math.tan(THREE.MathUtils.degToRad(this.baseFov) / 2)) / Math.max(320, h);
     // points are sized against screen height, so on a tall, narrow phone the same puff covers far more of the
     // width; shrink wake puffs with the aspect ratio (desktop keeps close to the old size)
     this.ocean?.setWakeAspect(w / h);
@@ -662,26 +670,42 @@ export class Game implements GameAPI {
     if (this.store.advanceQuest(e)) this.store.commit();
   }
 
-  sell(id: string, n: number) {
+  /** The whole catch in one go: everything the trader would take that nothing aboard needs (goalHelp.spares). */
+  sellSpares() {
+    let gold = 0, n = 0;
+    for (const l of spares(this.store)) {
+      gold += this.sell(l.id, l.n, true);
+      n += l.n;
+    }
+    if (!n) return;
+    audio.coins(14);
+    this.ui.toast(`Sold ${n} finds for ${gold}g`, { icon: 'silver_piece', color: '#f4c542' });
+  }
+
+  /** Sell from the vault first, then the hold. Returns the gold; `quiet` leaves the sound and the toast to the caller. */
+  sell(id: string, n: number, quiet = false) {
     const s = this.store;
     let left = n;
     left -= s.removeFrom(s.data.vault, id, left);
     if (left > 0) left -= s.removeFrom(s.data.cargo, id, left);
     const sold = n - left;
-    if (!sold) return;
+    if (!sold) return 0;
     // if we sold the last displayed trophy, take it down
     if (s.countOwned(id) === 0) s.data.trophies = s.data.trophies.map((t) => (t === id ? null : t));
     const gold = Math.round(item(id).value * sold * s.stats.sellMul); // Salvage Log sets add to every sale
     s.data.gold += gold;
     s.data.stats.goldEarned += gold;
     if (!s.data.flags.includes('sold')) s.data.flags.push('sold');
-    audio.coins(Math.min(14, 3 + sold));
-    this.ui.toast(`Sold ${item(id).name}${sold > 1 ? ` ×${sold}` : ''} for ${gold}g`, { icon: id, color: '#f4c542' });
+    if (!quiet) {
+      audio.coins(Math.min(14, 3 + sold));
+      this.ui.toast(`Sold ${item(id).name}${sold > 1 ? ` ×${sold}` : ''} for ${gold}g`, { icon: id, color: '#f4c542' });
+    }
     this.haptic(15);
     s.advanceQuest('sell');
     s.commit();
     if (s.countOwned(id) === 0 && s.data.trophies.includes(id)) this.rebuildShip();
     this.checkMilestones();
+    return gold;
   }
 
   buyUpgrade(id: string) {
@@ -1476,6 +1500,13 @@ export class Game implements GameAPI {
 
   // ───────── actions ─────────
   private action(id: string) {
+    // tapped with way on: she heaves to by herself and then does it (updateHeave), rather than telling the player off
+    if (this.mode === 'sail' && this.boat.speed > HEAVE_SPEED && !this.boat.docked && /^(salvage$|anchor$|rescue:|mark:)/.test(id)) {
+      if (this.heaveFor !== id) audio.sailFlap(0.9);
+      this.heaveFor = id;
+      this.haptic(15);
+      return;
+    }
     switch (id) {
       case 'harbor':
         this.ui.openPanel('harbor');
@@ -1871,7 +1902,7 @@ export class Game implements GameAPI {
   }
 
   damage(n: number, msg: string | null) {
-    if (this.cine) return; // nothing hurts her while an ending plays
+    if (this.cine || this.swamping) return; // nothing hurts her while an ending plays, or once she is already lost
     const s = this.store.data, st = this.store.stats;
     // armour plating shrugs off the first big hit of a trip (a ram, a rock, a rogue wave)
     if (st.shield && !this.shieldUsed && n >= 8 && this.mode === 'sail') {
@@ -1908,15 +1939,18 @@ export class Game implements GameAPI {
     if (s.hull <= 0) this.swamped();
   }
 
-  /** A swamping is under way (its fade has not landed yet): more damage must not start a second tow home. */
+  /** A swamping is under way (its tow has not landed yet): more damage must not start a second tow home. */
   private swamping = false;
   private swamped() {
     if (this.swamping) return;
     this.swamping = true;
     const s = this.store;
     this.engineOn = false;
-    this.ui.fade(() => {
+    this.founders(() => this.ui.fade(() => {
       this.swamping = false;
+      this.foundering = 0;
+      this.engineOn = false; // the winch, cut short, hands the engine back
+      this.shipRoot.rotation.set(0, this.boat.heading, 0); // level again behind the dark, not righting herself at the pier
       this.summit.reset();
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
@@ -1940,8 +1974,40 @@ export class Game implements GameAPI {
       this.clearPickups();
       this.persistShip();
       s.commit();
-      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `The sea came over the rails. A Driftholm tug found you and towed you home${lost ? `. The hold went over the side: <b>${lost} items, ${lostValue}g</b>` : ''}. Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again');
-    });
+      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `The sea came over the rails. A Driftholm tug found you and towed you home${lost ? `. The hold went over the side: <b>${lost} items, ${lostValue}g</b>` : ''}. Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again', true);
+    }));
+  }
+  /** 0 afloat .. 1 gone under: how far the sea has her (updateBoat settles, tips and heels her by it). */
+  private foundering = 0;
+  private foundered: (() => void) | null = null;
+  /** The sea takes her while you watch: stern down, water over the rails, the hold washing out; then `after`. */
+  private founders(after: () => void) {
+    if (this.mode !== 'sail' || this.vehicles.active) return after(); // lost while you were ashore, aloft or on the runner: nothing to see
+    this.foundered = after;
+    this.ui.cutLine();
+    this.narr.cutShort();
+    this.ui.stamp('SWAMPED', this.store.data.cargo.length ? 'The sea takes the hold' : '', '#ff6b4a');
+    audio.groan();
+    audio.splash(true);
+    this.kick(0.5);
+    this.haptic([120, 60, 200]);
+  }
+  private updateFounder(dt: number) {
+    if (!this.foundered) return;
+    this.foundering = Math.min(1, this.foundering + dt / FOUNDER_S);
+    const wl = this.ship.waterline, b = this.boat, s = Math.sin(b.heading), c = Math.cos(b.heading);
+    if (dt > 0) {
+      const al = (Math.random() * 2 - 1) * wl.halfLen, ac = (Math.random() < 0.5 ? -1 : 1) * (wl.halfBeam + wl.twin);
+      const p = new THREE.Vector3(b.x + s * al + c * ac, 0, b.z + c * al - s * ac);
+      p.y = this.ocean.sample(p.x, p.z, this.t).y + 0.2;
+      this.foam.emit(p, 4, '#ffffff', 1.6, 2.4, 1, 6, 1.4);
+      if (this.store.data.cargo.length) this.dirt.emit(p, 1, '#6b4a33', 2, 2.6, 1.1, 7, 0.5);
+    }
+    if (this.foundering < 1 && this.mode === 'sail') return;
+    const after = this.foundered;
+    this.foundered = null;
+    audio.splash(true);
+    after();
   }
 
   /** The sea marks of the north-west (data/world.ts SEA_MARKS), built from the GITCRAFT kits. */
@@ -2288,12 +2354,12 @@ export class Game implements GameAPI {
     const v = this.vehicles;
     const acts: Action[] = [];
     if (v.active === 'runner') {
-      if (v.thrown > 0) return [{ id: 'respawn', label: '↩ RESPAWN AT BOAT', glow: true }];
+      if (v.thrown > 0) return [{ id: 'respawn', icon: 'back', label: 'RESPAWN AT BOAT', glow: true }];
       // the column grows upward from the thumb: RETURN at the bottom, then BOOST, then GRAB
-      acts.push({ id: 'return_runner', label: `↩ RETURN${v.carried.length ? ` · ${v.carried.length}/${v.runner.cargo}` : ''}`, glow: v.carried.length >= v.runner.cargo });
+      acts.push({ id: 'return_runner', icon: 'back', label: `RETURN${v.carried.length ? ` · ${v.carried.length}/${v.runner.cargo}` : ''}`, glow: v.carried.length >= v.runner.cargo });
       if (v.runner.boost) acts.push({ id: 'boost', icon: 'bolt', label: v.boostCool > 0 ? 'BOOST…' : 'BOOST', disabled: v.boostCool > 0 });
       const near = this.salvage.runnerSite();
-      if (near) acts.push({ id: 'runner_haul', label: `\u{1FA9D} GRAB ${near.name.replace(/^(Rare|Legendary) Wreck: /, '').toUpperCase()}`, glow: v.room() > 0, disabled: v.room() <= 0 || v.rSpeed > 6 });
+      if (near) acts.push({ id: 'runner_haul', icon: 'hook', label: `GRAB ${near.name.replace(/^(Rare|Legendary) Wreck: /, '').toUpperCase()}`, glow: v.room() > 0, disabled: v.room() <= 0 || v.rSpeed > 6 });
       // the boat's turret still harpoons raiders closing on her
       if (this.store.stats.harpoon && !this.harpoonBusy && this.raiderRun.nearest(this.store.stats.harpoon * 1.4)) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON RAIDER' });
     } else if (v.active === 'balloon') {
@@ -2590,13 +2656,14 @@ export class Game implements GameAPI {
     for (const cw of CASTAWAYS) if (!s.castaways.includes(cw.id) && Math.hypot(cw.x - px, cw.z - pz) < range * 1.4) blips.push({ x: cw.x - px, z: cw.z - pz, kind: 'castaway' });
     this.ui.setRadar(blips, range, this.mode === 'sail' ? this.boat.heading : this.foot.heading, this.camYaw, !!st.radar);
     this.ui.setCritical(this.mode === 'sail' && s.hull < st.hullMax * 0.25);
+    this.ui.setAfoot(this.mode === 'foot', s.quest !== 'free');
     const atSea = this.mode === 'sail' && !this.boat.docked;
     if (atSea) {
       const dock = this.nearestDock();
       const clock = this.tripClock() && s.trip.on;
       const L = this.tripLen;
       this.ui.setTrip({ show: true, hold: holdValue(s.cargo), dock: dock.d, dockAngle: dock.angle, left: clock ? tripLeft(s.trip.t, L) : null, frac: s.trip.t / L, phase: clock ? tripPhase(s.trip.t, L) : 'calm' });
-    } else this.ui.setTrip({ show: this.mode === 'foot', hold: holdValue(s.cargo), dock: 0, dockAngle: 0, left: null, frac: 0, phase: 'calm' });
+    } else this.ui.setTrip({ show: this.mode === 'foot', hold: holdValue(s.cargo), dock: null, dockAngle: 0, left: null, frac: 0, phase: 'calm' });
   }
 
   /** a dock is under way: DOCK stays on screen through the fade, and a second tap must not dock (and bank) twice */
@@ -2625,8 +2692,8 @@ export class Game implements GameAPI {
   }
 
   private goAshore() {
-    const shore = findShore(this.boat.x, this.boat.z, SHORE_REACH);
-    if (!shore) return this.say('noshore', 'No beach close enough. Sail nearer the shore.');
+    const beach = findShore(this.boat.x, this.boat.z, SHORE_REACH);
+    if (!beach) return this.say('noshore', 'No beach close enough. Sail nearer the shore.');
     // one tap: she drops her own anchor where she lies (no need to creep in, find the depth and anchor first)
     if (!this.boat.anchored) {
       this.boat.anchored = true;
@@ -2637,7 +2704,8 @@ export class Game implements GameAPI {
       this.store.advanceQuest('anchor');
       this.persistShip();
     }
-    const isl = nearestIsland(shore.x, shore.z).isl;
+    const isl = nearestIsland(beach.x, beach.z).isl;
+    const shore = clearLanding(this.env.colliders, beach, Math.atan2(isl.x - beach.x, isl.z - beach.z));
     this.ui.fade(() => {
       this.mode = 'foot';
       this.foot.x = shore.x;
@@ -2904,6 +2972,7 @@ export class Game implements GameAPI {
     // the camera's yaw settles first: steering is camera-relative, so the boat and the camera must agree on this
     // frame's yaw (see followYaw)
     this.followYaw(dt);
+    this.updateFounder(dt);
     if (this.mode === 'sail') this.updateSail(dt);
     else this.updateFoot(dt);
     this.updateCamera(dt);
@@ -2928,7 +2997,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, engine: this.engineOn });
+    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
     for (const c of this.ship.crew) c.mixer.update(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3052,6 +3121,33 @@ export class Game implements GameAPI {
     cap.position.y += clamp(-sw.vy * 0.02, -0.05, 0.05) * calm;
   }
 
+  /** Heaving to for an action tapped at speed: once she is slow enough, do it if it is still in reach. */
+  private updateHeave() {
+    if (this.boat.docked) this.heaveFor = null;
+    if (!this.heaveFor || this.boat.speed > HEAVE_SPEED * 0.95) return;
+    const id = this.heaveFor;
+    this.heaveFor = null;
+    if (!this.offered.has(id)) return this.say('overshot', 'Overshot. Come round for another pass.', 3);
+    // a thumb still on the wheel would weigh the anchor again the moment it bites
+    if (id === 'anchor') this.wheelHeld = true;
+    this.action(id);
+  }
+  /** the action she is heaving to for, and the ones on offer this frame (disabled ones left out) */
+  private heaveFor: string | null = null;
+  private offered = new Set<string>();
+  /** the wheel is still held from before the anchor went down: it means nothing until the thumb lifts */
+  private wheelHeld = false;
+
+  /** A weight on the line, or a knock: she leans to it and rights herself. */
+  heel(rad: number) {
+    this.heelKick = clamp(this.heelKick + rad * (this.store.data.settings.calm ? 0.4 : 1), -0.3, 0.3);
+  }
+  private heelKick = 0;
+  /** A point in the boat's own frame, in the world (it moves with her roll and pitch). */
+  shipPoint(local: THREE.Vector3) {
+    return this.shipRoot.localToWorld(local);
+  }
+
   /** Sail speed for a heading: unchanged, see pointOfSail.windEff. */
   private windEff(heading: number) {
     return windEff(heading, WORLD.wind.dir);
@@ -3099,7 +3195,8 @@ export class Game implements GameAPI {
     let throttle = 0;
     let target = b.heading;
     const canInput = this.started && !this.ui.panelOpen && !this.vehicles?.active; // a vehicle out: the boat holds position
-    if (canInput && mag > 0.18) {
+    if (mag <= 0.18) this.wheelHeld = false;
+    if (canInput && mag > 0.18 && !this.wheelHeld) {
       if (b.docked) {
         b.docked = false;
         this.tripStart();
@@ -3124,7 +3221,7 @@ export class Game implements GameAPI {
       }
     }
     if (b.docked && b.dockedAt === 'driftholm') this.dockPose();
-    if (b.docked || b.busy) throttle = 0;
+    if (b.docked || b.busy || this.heaveFor || this.swamping) throttle = 0;
     const diff = angleDiff(b.heading, target);
     // her turn rate: slower at low speed, as before; the helm then pulls toward the wheel's heading and the turn builds
     // up and eases off with her weight (src/game/steering.ts)
@@ -3155,7 +3252,9 @@ export class Game implements GameAPI {
     if (st.crossStorm && this.atmo.wall > 0) targetSpeed *= 1 - (1 - STORMWALL.speedMul) * this.atmo.wall * (1 - stormwallLee(b.x, b.z));
     const k = targetSpeed > b.speed ? 0.7 : 0.9;
     b.speed += (targetSpeed - b.speed) * (1 - Math.exp(-dt * k));
-    if (b.anchored || b.busy) b.speed *= Math.exp(-dt * 4);
+    if (b.anchored || b.busy || this.swamping) b.speed *= Math.exp(-dt * 4);
+    else if (this.heaveFor) b.speed *= Math.exp(-dt * 1.6);
+    this.updateHeave();
     this.updateHull(dt);
 
     const fx = Math.sin(b.heading), fz = Math.cos(b.heading);
@@ -3256,15 +3355,17 @@ export class Game implements GameAPI {
         this.jumpV = 0;
       }
     }
-    this.shipRoot.position.set(b.x, w.y + 0.05 + this.jumpY, b.z);
+    const sunk = smoothstep(0, 1, this.foundering);
+    this.shipRoot.position.set(b.x, w.y + 0.05 + this.jumpY - sunk * (0.8 + L * 0.16), b.z);
     this.shipRoot.rotation.order = 'YXZ';
     this.shipRoot.rotation.y = b.heading;
     // pitch and roll ease toward the wave slope (and the heel into a turn) at a rate in time, not per frame: the
     // old fixed 10 %/frame stepped unevenly on uneven frames and ran twice as stiff on 120 Hz screens. 6.32/s is
     // exactly the old 10 %/frame at 60 fps.
     const ease = 1 - Math.exp(-dt * 6.32);
-    this.shipRoot.rotation.x = lerp(this.shipRoot.rotation.x, -fwdSlope * (8 / L) * 0.6, ease);
-    this.shipRoot.rotation.z = lerp(this.shipRoot.rotation.z, sideSlope * (8 / L) * 0.6 + clamp(diff, -0.5, 0.5) * 0.12 * Math.min(1, b.speed / 4), ease);
+    this.shipRoot.rotation.x = lerp(this.shipRoot.rotation.x, -fwdSlope * (8 / L) * 0.6 - sunk * 0.34, ease);
+    this.shipRoot.rotation.z = lerp(this.shipRoot.rotation.z, sideSlope * (8 / L) * 0.6 + clamp(diff, -0.5, 0.5) * 0.12 * Math.min(1, b.speed / 4) + this.heelKick + sunk * 0.3, ease);
+    this.heelKick *= Math.exp(-dt * 2.6);
 
     // sails swing with the wind
     const rel = angleDiff(b.heading, WORLD.wind.dir);
@@ -3303,7 +3404,8 @@ export class Game implements GameAPI {
     this.captain.update(dt, 0);
 
     const wl = this.ship.waterline;
-    this.ocean.setHull(b.x, b.z, b.heading, wl.halfLen, wl.halfBeam, wl.twin, clamp(b.speed / 9, 0, 1));
+    const dry = Math.max(0.01, 1 - sunk * 1.3); // the water the hull keeps out closes over her as she goes
+    this.ocean.setHull(b.x, b.z, b.heading, wl.halfLen * dry, wl.halfBeam * dry, wl.twin, clamp(b.speed / 9, 0, 1));
     const rf = MIRROR[this.store.data.vessel] ?? MIRROR.dinghy;
     this.ocean.setReflection(wl.halfLen * rf.len, wl.halfBeam + wl.twin, rf.height, 1 - this.atmo.storm * 0.6, rf.tint);
 
@@ -3369,11 +3471,12 @@ export class Game implements GameAPI {
       heading: -angleDiff(this.camYaw, b.heading),
       point: pointOfSail(offWind(b.heading, WORLD.wind.dir)),
       luff: this.luff,
+      still: b.docked ? 'moored' : b.anchored ? 'at anchor' : b.busy || this.heaveFor ? 'hove to' : throttle < 0.05 && b.speed < 0.35 ? 'adrift' : null,
     });
     this.ui.setDigMeter(null);
 
     // contextual actions
-    if (!this.started) return this.ui.setActions([]);
+    if (!this.started || this.swamping) return this.ui.setActions([]);
     const acts: Action[] = [];
     if (this.vehicles.active) return this.ui.setActions(this.vehicleActions());
     const q = this.store.data.quest;
@@ -3387,9 +3490,6 @@ export class Game implements GameAPI {
         if (st2.id === 'driftholm') continue;
         if (Math.hypot(b.x - st2.x, b.z - st2.z) < st2.dockR + this.ship.beam) acts.push({ id: `dock:${st2.id}`, icon: 'anchor', label: `DOCK AT ${st2.name.toUpperCase()}`, glow: true });
       }
-      // the vehicles (loop pass Phase 4): one button out, one button back
-      if (this.vehicles.canLaunchRunner()) acts.push({ id: 'launch_runner', icon: 'runner', label: 'LAUNCH RUNNER' });
-      if (this.vehicles.canLaunchBalloon()) acts.push({ id: 'go_up', icon: 'balloon', label: 'GO UP' });
       // the harpoon (loop pass Phase 1): a timing ring at a chasing raider, or a drifting cache out of hook reach
       const riderNear = this.raiderRun.nearest(st.harpoon * 1.4);
       if (st.harpoon && !this.harpoonBusy && this.summit.queenInReach()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
@@ -3401,16 +3501,16 @@ export class Game implements GameAPI {
         const note = !ready ? `Empty · back\u00a0in\u00a0${Math.max(1, Math.ceil(this.salvage.cooldown(site) / 60))}m`
           : site.heavy && !st.salvage ? 'Needs a Salvage Crane'
           : heavyBlocked ? 'Can’t get at it yet'
-          : b.speed > 3 ? 'Slow down first' : site.name;
-        acts.push({ id: 'salvage', label: '\u{1FA9D} SALVAGE', note, glow: ready && !heavyBlocked && b.speed < 3, disabled: !ready || heavyBlocked || b.speed > 3 });
+          : this.heaveFor === 'salvage' ? 'Heaving to…' : site.name;
+        acts.push({ id: 'salvage', icon: 'hook', label: 'SALVAGE', note, glow: ready && !heavyBlocked, disabled: !ready || heavyBlocked });
       }
       for (const cw of CASTAWAYS) {
         if (this.store.data.castaways.includes(cw.id)) continue;
-        if (Math.hypot(b.x - cw.x, b.z - cw.z) < 12 + this.ship.beam) acts.push({ id: `rescue:${cw.id}`, label: '\u{1F6DF} RESCUE', glow: true, disabled: b.speed > 3 });
+        if (Math.hypot(b.x - cw.x, b.z - cw.z) < 12 + this.ship.beam) acts.push({ id: `rescue:${cw.id}`, icon: 'ring', label: 'RESCUE', glow: true });
       }
       for (const m of SEA_MARKS) {
         if (this.store.data.flags.includes(`found_${m.id}`)) continue;
-        if (Math.hypot(b.x - m.x, b.z - m.z) < 24 + this.ship.beam) acts.push({ id: `mark:${m.id}`, label: '\u{1F50D} INVESTIGATE', glow: true, disabled: b.speed > 3 });
+        if (Math.hypot(b.x - m.x, b.z - m.z) < 24 + this.ship.beam) acts.push({ id: `mark:${m.id}`, icon: 'lens', label: 'INVESTIGATE', glow: true });
       }
       this.shoreTimer -= dt;
       if (this.shoreTimer <= 0) {
@@ -3419,14 +3519,24 @@ export class Game implements GameAPI {
       }
       const depth = -heightAt(b.x, b.z);
       if (b.anchored) {
-        if (this.shoreCache) acts.push({ id: 'ashore', label: '\u{1F3DD} GO ASHORE', glow: q === 'ashore' && b.anchored });
-        acts.push({ id: 'raise', label: 'RAISE ANCHOR' });
+        if (this.shoreCache) acts.push({ id: 'ashore', icon: 'shore', label: 'GO ASHORE', glow: q === 'ashore' && b.anchored });
+        acts.push({ id: 'raise', icon: 'anchor', label: 'RAISE ANCHOR', quiet: true });
       } else if (pierD >= 18 && (this.shoreCache || depth < 10)) {
         // a beach in reach: one tap lands you (she anchors herself). ANCHOR alone is still there to hold her at sea.
-        if (this.shoreCache) acts.push({ id: 'ashore', label: '\u{1F3DD} GO ASHORE', glow: true });
-        acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore' && b.speed < 3.2, disabled: b.speed > 3.2 || depth > 10 });
+        if (this.shoreCache) acts.push({ id: 'ashore', icon: 'shore', label: 'GO ASHORE', glow: true });
+        if (depth <= 10) acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore', quiet: q !== 'ashore', note: this.heaveFor === 'anchor' ? 'Heaving to…' : undefined });
+      }
+      // what is in reach right now comes first, under the thumb; the vehicles and the anchor wait their turn above it
+      if (!b.anchored) {
+        const idle = acts.findIndex((a) => a.id === 'anchor');
+        const veh: Action[] = [];
+        // the vehicles (loop pass Phase 4): one button out, one button back
+        if (this.vehicles.canLaunchRunner()) veh.push({ id: 'launch_runner', icon: 'runner', label: 'LAUNCH RUNNER', quiet: true });
+        if (this.vehicles.canLaunchBalloon()) veh.push({ id: 'go_up', icon: 'balloon', label: 'GO UP', quiet: true });
+        acts.splice(idle < 0 || acts[idle].glow ? acts.length : idle, 0, ...veh);
       }
     }
+    this.offered = new Set(acts.filter((a) => !a.disabled).map((a) => a.id));
     this.ui.setActions(acts);
   }
 
@@ -3565,8 +3675,8 @@ export class Game implements GameAPI {
     const acts: Action[] = [];
     const find = this.nearestFind();
     const q = this.store.data.quest;
-    if (find) acts.push({ id: 'search', label: find.def.kind === 'plant' ? '\u{1F331} TAKE IT ABOARD' : find.def.requiresUpgrade ? (this.store.has(find.def.requiresUpgrade) ? '\u{1F526} LIGHT IT UP' : '\u{1F526} LOOK INSIDE') : `\u{1F50D} ${find.def.kind === 'bottle' ? 'OPEN BOTTLE' : 'SEARCH'}`, glow: true });
-    acts.push({ id: 'dig', icon: 'shovel', label: 'DIG', glow: q === 'dig_x' && best < 2.6 });
+    if (find) acts.push({ id: 'search', label: find.def.kind === 'plant' ? 'TAKE IT ABOARD' : find.def.requiresUpgrade ? (this.store.has(find.def.requiresUpgrade) ? 'LIGHT IT UP' : 'LOOK INSIDE') : find.def.kind === 'bottle' ? 'OPEN BOTTLE' : 'SEARCH', icon: find.def.kind === 'plant' ? 'sprout' : find.def.requiresUpgrade ? 'torch' : 'lens', glow: true });
+    acts.push({ id: 'dig', icon: 'shovel', label: 'DIG', glow: q === 'dig_x' && best < 2.6, quiet: q === 'find_bottle' });
     // the way back aboard is always one tap, as going ashore is: beside the landing it is BOARD, further off the
     // captain is rowed back to her (the marker shows the landing, where she lies off the beach)
     const boatD = Math.hypot(f.landX - f.x, f.landZ - f.z);
@@ -3602,9 +3712,10 @@ export class Game implements GameAPI {
         this.camYaw = 0.25;
       }
       this.camYaw += dt * 0.05;
-      target.set(this.boat.x, 4, this.boat.z + 6);
-      dist = 30;
-      pitch = 0.26;
+      // low and close, so your own boat rides on the water above the wordmark with the harbour behind her
+      dist = 13 + this.ship.length;
+      target.set(this.boat.x, 3.4, this.boat.z);
+      pitch = this.camera.aspect < 1 ? 0.13 : 0.08;
     } else if (this.cine) {
       // an ending: a slow turn round the place, from well out and up
       this.camYaw += dt * 0.09;
@@ -3632,8 +3743,12 @@ export class Game implements GameAPI {
       // lower half of a portrait screen with bare sand; now the captain sits in the lower third and the look-at point
       // rides ahead of and above them, so the horizon and the next point of interest stay in frame.
       target.set(this.foot.x, groundAt(this.env.decks, this.foot.x, this.foot.z) + 1.4, this.foot.z);
-      dist = 8.6 * this.zoom;
       pitch = clamp(this.camPitch * 0.68, 0.22, 0.8);
+      dist = 8.6 * this.zoom;
+      // a boulder, a hut or a hull behind the captain: look over it rather than film its back
+      const over = pitchOver(this.env.colliders, target, this.camYaw, pitch, dist) - pitch;
+      this.footLift += (over - this.footLift) * (1 - Math.exp(-dt * 4));
+      pitch += this.footLift;
       footLook = true;
     }
     const cx = target.x - Math.sin(this.camYaw) * Math.cos(pitch) * dist;
@@ -3658,6 +3773,7 @@ export class Game implements GameAPI {
     this.seaLift += (lift - this.seaLift) * (1 - Math.exp(-dt * (lift > this.seaLift ? 5 : 0.6)));
     cy += this.seaLift;
     target.y += this.seaLift * 0.5;
+    if (this.mode === 'sail') target.y += Math.max(0, rogueHeight(target.x, target.z, 20)) * 0.75; // look up as a rogue wave lifts her
     cy = Math.max(cy, heightAt(cx, cz) + 1.5, 1.2);
     if (this.started && !this.showcase && this.mode === 'foot') {
       // keep the captain in sight: if a dune or hillside rises into the line from the camera to the captain,
@@ -3680,12 +3796,37 @@ export class Game implements GameAPI {
     if (footLook) {
       // look past the captain: ahead along the camera's heading and up, so they sit low in the frame (steady: the
       // offset follows camYaw, which is already smoothed, not the captain's turning)
-      target.x += Math.sin(this.camYaw) * 3.2;
-      target.z += Math.cos(this.camYaw) * 3.2;
-      target.y += 1.15;
+      // (less so while it stands high to see over something: from up there the same offset would push them under the pad)
+      const ahead = 1 - Math.min(this.footLift * 1.8, 0.85);
+      target.x += Math.sin(this.camYaw) * 3.2 * ahead;
+      target.z += Math.cos(this.camYaw) * 3.2 * ahead;
+      target.y += 1.15 * ahead;
+    }
+    // the winch panel takes the bottom of the screen: look lower, so the boat and the catch coming up beside her ride
+    // above it
+    this.winchCam += ((this.ui.winchOpen ? 1 : 0) - this.winchCam) * (1 - Math.exp(-dt * 4));
+    target.y -= dist * this.winchCam * (this.camera.aspect < 1 ? 0.22 : innerHeight > 500 ? 0.12 : 0);
+    if (!this.started) {
+      // the title's lettering has the lower half; on a phone on its side it has the whole middle, so she stands left of it
+      const side = this.camera.aspect > 1 && innerHeight <= 500 ? dist * 0.62 : 0;
+      target.x -= Math.cos(this.camYaw) * side;
+      target.z += Math.sin(this.camYaw) * side;
+      target.y -= dist * (side ? 0.06 : this.camera.aspect < 1 ? 0.24 : 0.22);
     }
     this.camera.lookAt(target);
+    // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
+    const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smoothstep(5, 18, this.boat.speed) : 0;
+    this.rush += (rush - this.rush) * (1 - Math.exp(-dt * 1.4));
+    const fov = this.baseFov + this.rush * RUSH_FOV;
+    if (Math.abs(fov - this.camera.fov) > 0.02) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
   }
+  private rush = 0;
+  private winchCam = 0;
+  private footLift = 0;
+  private baseFov = 55;
 
   private updateIslands(dt: number) {
     this.islandTimer -= dt;

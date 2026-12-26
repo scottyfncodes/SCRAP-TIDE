@@ -50,14 +50,18 @@ export function stormCell(u: Weather, seed: number): THREE.Mesh {
         // the head: widest at the shelf, piling up toward the middle of the face you see
         float crown = 96.0 + 150.0 * smoothstep(0.05, 0.95, face) * (0.55 + b1 * 0.75) + b2 * 34.0;
         float head = smoothstep(base - 4.0, base + 5.0, y) * (1.0 - smoothstep(crown - 16.0, crown, y + b3 * 12.0));
-        head *= smoothstep(0.02, 0.24, face + (n - 0.5) * 0.42 - 0.10 * smoothstep(90.0, 200.0, y));
+        // in from the drum's own edge as you see it (0 at the edge, 1 at the middle): the noise only ever bites inward, so
+        // the cloud always ends in billows and never in the straight side of the drum
+        float inward = 1.0 - sqrt(max(0.0, 1.0 - face * face));
+        head *= smoothstep(0.0, 0.06, inward - 0.34 * max(0.0, 0.80 - n) - 0.03 * smoothstep(90.0, 200.0, y));
         float above = texture2D(uNoise, uv * vec2(3.0, 2.9) + vec2(-uTime * 0.003, 0.05 + b1 * 0.18)).g;
         float toSun = dot(rn, normalize(uSunDir.xz + 1e-4)) * 0.5 + 0.5;
         float relief = clamp((b2 - above) * 1.7 + 0.45, 0.0, 1.0);
         vec3 c = mix(uDark, uLight, clamp(smoothstep(base - 6.0, base + 120.0, y + n * 40.0) * (0.45 + 0.75 * toSun) * (0.35 + relief), 0.0, 1.0));
         c += uFlash * smoothstep(0.4, 0.8, n) * vec3(0.42, 0.5, 0.6);
         // the rain: slanting shafts, thick under the shelf, torn away near the sea
-        float sh = texture2D(uNoise, vec2(ang * 1.6 + y * 0.0016 + uSeed, y * 0.0012 + uTime * 0.02)).g;
+        // (a whole number of tiles round the drum for each layer, or the rain shows a seam)
+        float sh = texture2D(uNoise, vec2(ang * 5.0 / 3.0 + y * 0.0016 + uSeed, y * 0.0012 + uTime * 0.02)).g;
         float fine = texture2D(uNoise, vec2(ang * 8.0 + y * 0.006, y * 0.0022 + uTime * 0.09)).a;
         float rain = smoothstep(0.26, 0.86, sh * 0.82 + fine * 0.28) * mix(0.22, 0.80, smoothstep(0.0, base, y)) * (1.0 - smoothstep(base - 6.0, base + 4.0, y));
         rain *= smoothstep(0.14, 0.5, face);

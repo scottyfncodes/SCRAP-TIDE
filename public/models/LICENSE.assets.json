@@ -104,6 +104,11 @@
   "attribution": null,
   "source": "Procedural Blender/MeshCraft models made for this project (creative/3d-drowned, creative/3d-characters; docs/drowned-world/PRODUCTION-REPORT.md)"
  },
+ "tb_gear_kit.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-reforged/gear/build_gear.py)"
+ },
  "tb_ironwake.glb": {
   "license": "LicenseRef-Project-Owned",
   "attribution": null,
@@ -168,6 +173,16 @@
   "license": "LicenseRef-Project-Owned",
   "attribution": null,
   "source": "Procedural Blender/MeshCraft models made for this project (creative/3d-drowned, creative/3d-characters; docs/drowned-world/PRODUCTION-REPORT.md)"
+ },
+ "tb_salt_barge.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-reforged/barge/build_barge.py)"
+ },
+ "tb_scrap_trimaran.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-reforged/trimaran/build_trimaran.py)"
  },
  "tb_settlement_kit.glb": {
   "license": "LicenseRef-Project-Owned",

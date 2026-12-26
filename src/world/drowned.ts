@@ -202,8 +202,9 @@ export class DrownedWorld {
     const at = (i: number, dy: number): [number, number, number] => [tops[i][0], tops[i][1] + dy, tops[i][2]];
     line(at(0, -0.6), at(1, -0.5));
     line(at(2, -0.5), at(3, -0.6));
-    line(at(0, -0.8), [-3, 5.5, 186], 1.6);
-    line(at(2, -0.6), [3, 5.5, 190], 1.6);
+    // (they stop at the pier root: any further out and they hang in the lens of a big boat lying at the pier head)
+    line(at(0, -0.8), [-3, 6.2, 204], 1.2);
+    line(at(2, -0.6), [3, 6.2, 204], 1.2);
     for (const [a, b] of [[4, 5], [5, 6], [7, 8], [8, 9]]) line(at(a, -0.7), at(b, -0.7), 1.3);
     // walkways tie the rafts to the pier
     for (const [x, z, r] of [[-14, 196, 0], [16, 197, 0], [-34, 186, 0.6], [36, 187, -0.6]] as const) this.module3('mod_walkway', x, z, r);
