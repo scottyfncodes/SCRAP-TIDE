@@ -623,7 +623,7 @@ export class UI {
     audio.discover(sc.sunk ? 0 : 4);
     this.queueReveal(() => {
       const row = (k: string, v: string) => `<tr><td>${k}</td><td>${v}</td></tr>`;
-      const node = el(`<div class="reveal daily-end"><div class="reveal-card" style="--rc:#f0c445"><div class="rays"></div>
+      const node = el(`<div class="reveal daily-end${sc.sunk ? ' loss' : ''}"><div class="reveal-card" style="--rc:#f0c445"><div class="rays"></div>
         <div class="r-kicker">Daily Tide · ${date}</div>
         <div class="r-name">${sc.sunk ? 'Swamped' : `${sc.total} points`}${best ? ' <span class="best">new best</span>' : ''}</div>
         <table class="d-score">${row('Hold banked', `${sc.banked}g`)}${row('Perfect pulls', `${sc.perfects} × 10`)}${row('Sea events beaten', `${sc.events} × 25`)}${row('Legendary finds', `${sc.legendary} × 50`)}${sc.sunk ? row('Swamped', 'score 0') : ''}<tr class="tot"><td>Total</td><td>${sc.total}</td></tr></table>
@@ -794,6 +794,10 @@ export class UI {
   lastPerfects = 0;
   /** the winch mini-game is up (the narrator explains it the first time) */
   winchOpen = false;
+  /** Let the line go from outside the winch (she is swamped with the hook down). */
+  cutLine() {
+    this.root.querySelector<HTMLElement>('.winch .w-cancel')?.click();
+  }
 
   openWinch(o: { title: string; sub: string; window: number; speed: number; pulls: number; crane?: boolean; perfectShare?: number; /** each pull as it lands: its grade, and how far up the catch now is (0..1) */ onPull?: (grade: 'miss' | 'hit' | 'perfect', k: number) => void }): Promise<number> {
     return new Promise((resolve) => {
@@ -1139,9 +1143,10 @@ export class UI {
     });
   }
 
-  revealInfo(kicker: string, title: string, body: string, btn = 'Aye') {
+  /** `loss`: bad news. The same card without the sunburst behind it, under a rust-red edge. */
+  revealInfo(kicker: string, title: string, body: string, btn = 'Aye', loss = false) {
     this.queueReveal(() =>
-      el(`<div class="reveal"><div class="reveal-card" style="--rc:#4aa3ff"><div class="rays"></div>
+      el(`<div class="reveal${loss ? ' loss' : ''}"><div class="reveal-card" style="--rc:#4aa3ff"><div class="rays"></div>
         <div class="r-kicker">${kicker}</div><div class="r-name">${title}</div><div class="r-desc">${body}</div>
         <button class="btn r-ok" style="min-width:160px">${btn}</button></div></div>`)
     );

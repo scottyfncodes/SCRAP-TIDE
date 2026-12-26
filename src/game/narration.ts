@@ -52,7 +52,7 @@ export interface NarrState {
   storm: number;
   danger: number;
   winch: boolean;
-  /** a rogue wave is standing over her: nobody talks through that */
+  /** a rogue wave is standing over her, or she is going under: nobody talks through that */
   wave: boolean;
   /** the wheel is being pushed: the captain is trying to go somewhere */
   helm: boolean;
@@ -191,8 +191,9 @@ export class Narrator {
     this.telling = id;
     // the caption never waits on the audio: if the voice file is slow to arrive or decode, the words go up anyway
     let shown = false;
+    const cut = this.cuts;
     const show = (secs: number) => {
-      if (shown) return;
+      if (shown || cut !== this.cuts) return;
       shown = true;
       const life = secs > 0 ? secs + 0.7 : readTime(text);
       this.until = performance.now() / 1000 + life + 0.5;
@@ -201,5 +202,18 @@ export class Narrator {
     };
     pack.speak(id).then(show, () => show(0));
     setTimeout(() => show(0), 1800);
+  }
+
+  private cuts = 0;
+  /** Something bigger is happening: whoever is talking stops mid-word, and says it again once it is over. */
+  cutShort() {
+    const cutOff = this.waiting || this.t < this.until - 1.5;
+    if (this.telling && cutOff) this.queue.push({ id: this.telling, at: this.t });
+    this.cuts++;
+    this.waiting = false;
+    this.telling = null;
+    this.until = this.t;
+    pack.hush();
+    this.g.ui.captionOff();
   }
 }

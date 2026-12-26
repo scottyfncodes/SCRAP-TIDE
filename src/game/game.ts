@@ -90,6 +90,8 @@ function weighted<T extends { w: number }>(rng: () => number, list: T[]): T {
 
 /** The most way she can carry and still drop a hook, a line or the anchor (m/s): over it, the tap heaves her to first. */
 const HEAVE_SPEED = 3;
+/** Seconds a swamped boat takes to go under before the tow (game time). */
+const FOUNDER_S = 1.6;
 /** Degrees the lens opens at full speed. */
 const RUSH_FOV = 7;
 /** World size of a wake puff on a wide screen (it was 0.7, shared with every other splash). */
@@ -1900,7 +1902,7 @@ export class Game implements GameAPI {
   }
 
   damage(n: number, msg: string | null) {
-    if (this.cine) return; // nothing hurts her while an ending plays
+    if (this.cine || this.swamping) return; // nothing hurts her while an ending plays, or once she is already lost
     const s = this.store.data, st = this.store.stats;
     // armour plating shrugs off the first big hit of a trip (a ram, a rock, a rogue wave)
     if (st.shield && !this.shieldUsed && n >= 8 && this.mode === 'sail') {
@@ -1937,15 +1939,18 @@ export class Game implements GameAPI {
     if (s.hull <= 0) this.swamped();
   }
 
-  /** A swamping is under way (its fade has not landed yet): more damage must not start a second tow home. */
+  /** A swamping is under way (its tow has not landed yet): more damage must not start a second tow home. */
   private swamping = false;
   private swamped() {
     if (this.swamping) return;
     this.swamping = true;
     const s = this.store;
     this.engineOn = false;
-    this.ui.fade(() => {
+    this.founders(() => this.ui.fade(() => {
       this.swamping = false;
+      this.foundering = 0;
+      this.engineOn = false; // the winch, cut short, hands the engine back
+      this.shipRoot.rotation.set(0, this.boat.heading, 0); // level again behind the dark, not righting herself at the pier
       this.summit.reset();
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
@@ -1969,8 +1974,40 @@ export class Game implements GameAPI {
       this.clearPickups();
       this.persistShip();
       s.commit();
-      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `The sea came over the rails. A Driftholm tug found you and towed you home${lost ? `. The hold went over the side: <b>${lost} items, ${lostValue}g</b>` : ''}. Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again');
-    });
+      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `The sea came over the rails. A Driftholm tug found you and towed you home${lost ? `. The hold went over the side: <b>${lost} items, ${lostValue}g</b>` : ''}. Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again', true);
+    }));
+  }
+  /** 0 afloat .. 1 gone under: how far the sea has her (updateBoat settles, tips and heels her by it). */
+  private foundering = 0;
+  private foundered: (() => void) | null = null;
+  /** The sea takes her while you watch: stern down, water over the rails, the hold washing out; then `after`. */
+  private founders(after: () => void) {
+    if (this.mode !== 'sail' || this.vehicles.active) return after(); // lost while you were ashore, aloft or on the runner: nothing to see
+    this.foundered = after;
+    this.ui.cutLine();
+    this.narr.cutShort();
+    this.ui.stamp('SWAMPED', this.store.data.cargo.length ? 'The sea takes the hold' : '', '#ff6b4a');
+    audio.groan();
+    audio.splash(true);
+    this.kick(0.5);
+    this.haptic([120, 60, 200]);
+  }
+  private updateFounder(dt: number) {
+    if (!this.foundered) return;
+    this.foundering = Math.min(1, this.foundering + dt / FOUNDER_S);
+    const wl = this.ship.waterline, b = this.boat, s = Math.sin(b.heading), c = Math.cos(b.heading);
+    if (dt > 0) {
+      const al = (Math.random() * 2 - 1) * wl.halfLen, ac = (Math.random() < 0.5 ? -1 : 1) * (wl.halfBeam + wl.twin);
+      const p = new THREE.Vector3(b.x + s * al + c * ac, 0, b.z + c * al - s * ac);
+      p.y = this.ocean.sample(p.x, p.z, this.t).y + 0.2;
+      this.foam.emit(p, 4, '#ffffff', 1.6, 2.4, 1, 6, 1.4);
+      if (this.store.data.cargo.length) this.dirt.emit(p, 1, '#6b4a33', 2, 2.6, 1.1, 7, 0.5);
+    }
+    if (this.foundering < 1 && this.mode === 'sail') return;
+    const after = this.foundered;
+    this.foundered = null;
+    audio.splash(true);
+    after();
   }
 
   /** The sea marks of the north-west (data/world.ts SEA_MARKS), built from the GITCRAFT kits. */
@@ -2935,6 +2972,7 @@ export class Game implements GameAPI {
     // the camera's yaw settles first: steering is camera-relative, so the boat and the camera must agree on this
     // frame's yaw (see followYaw)
     this.followYaw(dt);
+    this.updateFounder(dt);
     if (this.mode === 'sail') this.updateSail(dt);
     else this.updateFoot(dt);
     this.updateCamera(dt);
@@ -2959,7 +2997,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
+    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
     for (const c of this.ship.crew) c.mixer.update(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3183,7 +3221,7 @@ export class Game implements GameAPI {
       }
     }
     if (b.docked && b.dockedAt === 'driftholm') this.dockPose();
-    if (b.docked || b.busy || this.heaveFor) throttle = 0;
+    if (b.docked || b.busy || this.heaveFor || this.swamping) throttle = 0;
     const diff = angleDiff(b.heading, target);
     // her turn rate: slower at low speed, as before; the helm then pulls toward the wheel's heading and the turn builds
     // up and eases off with her weight (src/game/steering.ts)
@@ -3214,7 +3252,7 @@ export class Game implements GameAPI {
     if (st.crossStorm && this.atmo.wall > 0) targetSpeed *= 1 - (1 - STORMWALL.speedMul) * this.atmo.wall * (1 - stormwallLee(b.x, b.z));
     const k = targetSpeed > b.speed ? 0.7 : 0.9;
     b.speed += (targetSpeed - b.speed) * (1 - Math.exp(-dt * k));
-    if (b.anchored || b.busy) b.speed *= Math.exp(-dt * 4);
+    if (b.anchored || b.busy || this.swamping) b.speed *= Math.exp(-dt * 4);
     else if (this.heaveFor) b.speed *= Math.exp(-dt * 1.6);
     this.updateHeave();
     this.updateHull(dt);
@@ -3317,15 +3355,16 @@ export class Game implements GameAPI {
         this.jumpV = 0;
       }
     }
-    this.shipRoot.position.set(b.x, w.y + 0.05 + this.jumpY, b.z);
+    const sunk = smoothstep(0, 1, this.foundering);
+    this.shipRoot.position.set(b.x, w.y + 0.05 + this.jumpY - sunk * (0.8 + L * 0.16), b.z);
     this.shipRoot.rotation.order = 'YXZ';
     this.shipRoot.rotation.y = b.heading;
     // pitch and roll ease toward the wave slope (and the heel into a turn) at a rate in time, not per frame: the
     // old fixed 10 %/frame stepped unevenly on uneven frames and ran twice as stiff on 120 Hz screens. 6.32/s is
     // exactly the old 10 %/frame at 60 fps.
     const ease = 1 - Math.exp(-dt * 6.32);
-    this.shipRoot.rotation.x = lerp(this.shipRoot.rotation.x, -fwdSlope * (8 / L) * 0.6, ease);
-    this.shipRoot.rotation.z = lerp(this.shipRoot.rotation.z, sideSlope * (8 / L) * 0.6 + clamp(diff, -0.5, 0.5) * 0.12 * Math.min(1, b.speed / 4) + this.heelKick, ease);
+    this.shipRoot.rotation.x = lerp(this.shipRoot.rotation.x, -fwdSlope * (8 / L) * 0.6 - sunk * 0.34, ease);
+    this.shipRoot.rotation.z = lerp(this.shipRoot.rotation.z, sideSlope * (8 / L) * 0.6 + clamp(diff, -0.5, 0.5) * 0.12 * Math.min(1, b.speed / 4) + this.heelKick + sunk * 0.3, ease);
     this.heelKick *= Math.exp(-dt * 2.6);
 
     // sails swing with the wind
@@ -3365,7 +3404,8 @@ export class Game implements GameAPI {
     this.captain.update(dt, 0);
 
     const wl = this.ship.waterline;
-    this.ocean.setHull(b.x, b.z, b.heading, wl.halfLen, wl.halfBeam, wl.twin, clamp(b.speed / 9, 0, 1));
+    const dry = Math.max(0.01, 1 - sunk * 1.3); // the water the hull keeps out closes over her as she goes
+    this.ocean.setHull(b.x, b.z, b.heading, wl.halfLen * dry, wl.halfBeam * dry, wl.twin, clamp(b.speed / 9, 0, 1));
     const rf = MIRROR[this.store.data.vessel] ?? MIRROR.dinghy;
     this.ocean.setReflection(wl.halfLen * rf.len, wl.halfBeam + wl.twin, rf.height, 1 - this.atmo.storm * 0.6, rf.tint);
 
@@ -3436,7 +3476,7 @@ export class Game implements GameAPI {
     this.ui.setDigMeter(null);
 
     // contextual actions
-    if (!this.started) return this.ui.setActions([]);
+    if (!this.started || this.swamping) return this.ui.setActions([]);
     const acts: Action[] = [];
     if (this.vehicles.active) return this.ui.setActions(this.vehicleActions());
     const q = this.store.data.quest;
