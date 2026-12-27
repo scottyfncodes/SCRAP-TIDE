@@ -337,7 +337,7 @@ const check = (name, ok, detail = '') => {
     const names = new Set();
     window.__game.scene.traverse((o) => o.name && names.add(o.name));
     const placed = window.__game.drowned.placedNodes;
-    return { wall: placed.has('atoll_wall'), gate: placed.has('atoll_gate'), propeller: placed.has('propeller'), boats: names.has('scrap_boat'),
+    return { wall: placed.has('atoll_wall'), gate: placed.has('atoll_gate'), propeller: placed.has('propeller'), boats: names.has('craft_car') || names.has('craft_barriers') || names.has('craft_swan'),
       algae: window.__game.drowned.flotsam.filter((f) => f.kind === 'algae_mat').length, plants: window.__game.finds.filter((f) => f.def.kind === 'plant').length };
   });
   check('Waterworld settlements, drifting algae and plant finds are in the world', ww.wall && ww.gate && ww.propeller && ww.boats && ww.algae > 10 && ww.plants >= 6, JSON.stringify(ww));

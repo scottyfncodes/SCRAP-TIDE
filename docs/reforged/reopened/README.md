@@ -4,7 +4,8 @@
 
 **Status:** D1–D6 approved as creative direction. **Batch 1 (the Scrap Trimaran) is approved and live**: the art-direction
 and quality benchmark for the remaining batches (`batch1/README.md`). **Batch 2 (the Salt Barge) is built** and awaiting
-visual review (`batch2/README.md`). Batches 3–6 are paused, each pending its own review.
+visual review (`batch2/README.md`). **Batch 3 (the Ironwake) and Batch 5's boats shipped 27 December 2026**
+(`batch3/README.md`): every vessel the player sails, races, meets or salvages is now a found object.
 
 **Salt Barge approved (2 December 2026)** as the vessel quality benchmark: a standard, not a template (style guide §11).
 **B6 closeout backlog:** (1) mute two or three upgrade colours on her fully fitted deck toward her black and red;
@@ -303,7 +304,8 @@ before it ships (§5).
   - a chest freezer punt;
   - a raft of water-filled plastic road barriers (red and white).
 - **The rival scavenger.** A delivery van, roof cut away, on two rows of drums under a shop's roll-up awning for a
-  sail. A rival in the skiff's own language, so the race reads as "someone like you".
+  sail. A rival in the skiff's own language, so the race reads as "someone like you". **Built:** the Butcher
+  (`docs/reforged/scavenger/`), who also takes one pier berth. The other pier hulls are still to do.
 
 ### 4.6 The creature: "Still On Patrol"
 

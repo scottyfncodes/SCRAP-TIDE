@@ -5,7 +5,8 @@
 // Phase 3 reuses spawnAt() for the surfacing wreck event (a wreck that sinks again after 30 s).
 import * as THREE from 'three';
 import type { Game } from './game';
-import { model } from '../world/assets';
+import { model, SMALL_CRAFT } from '../world/assets';
+import { heroize } from '../world/hero';
 import { heightAt, swellFactor } from '../world/terrain';
 import { WORLD, SETTLEMENTS, RAIDER_ZONES, type SalvageSiteDef, type RegionId } from '../data/world';
 import { rollWreckTier, WRECK_LOOT, WRECK_ROLLS, TIER_COLOR, type WreckTier } from '../data/loot';
@@ -72,9 +73,9 @@ export class Wrecks {
       rolls: WRECK_ROLLS[tier],
       respawn: 0,
       loot: WRECK_LOOT[tier].map((l) => ({ id: l.id, w: l.w, n: l.n })),
-      blurb: tier === 'legendary' ? 'Gold paint under the barnacles. Somebody important went down with her.' : tier === 'rare' ? 'Not picked over yet. Her lockers are still shut.' : 'A rolled hull, drifting. Worth a pull or two.',
+      blurb: tier === 'legendary' ? 'Gold paint under the barnacles. Somebody important went down with her.' : tier === 'rare' ? 'Not picked over yet. Her lockers are still shut.' : 'Going down by the stern, and in no hurry. Worth a pull or two.',
     };
-    const obj = this.buildObj(tier);
+    const obj = this.buildObj(tier, Math.floor(Math.abs(x + z)) % 2 ? 'craft_barriers' : 'craft_car');
     obj.position.set(x, 0, z);
     obj.rotation.y = (x * 0.37 + z * 0.11) % 6.28;
     this.g.scene.add(obj);
@@ -84,15 +85,17 @@ export class Wrecks {
     return w;
   }
 
-  /** The GITCRAFT outpost kit's scrap boat, rolled over, with a tier-coloured beacon shaft; a code-built hull if the
-   * kit is missing. */
-  private buildObj(tier: WreckTier): THREE.Object3D {
+  /** One of the small craft going down by the stern (the hatchback on drums or the roadworks raft), with a tier-coloured
+   * beacon shaft; a code-built hull if the file is missing. */
+  private buildObj(tier: WreckTier, craft: 'craft_car' | 'craft_barriers'): THREE.Object3D {
     const g = new THREE.Group();
-    const hull = model('tb_outpost_kit', 'scrap_boat', { shadows: true });
+    const hull = model(SMALL_CRAFT, craft, { shadows: true });
     if (hull) {
-      hull.rotation.z = Math.PI * 0.82;
-      hull.position.y = 0.5;
-      hull.scale.setScalar(1.35);
+      heroize(hull);
+      // stern under, bow in the air, listing
+      hull.rotation.set(-0.5, 0, 0.3);
+      hull.position.y = -0.05;
+      hull.scale.setScalar(1.2);
       g.add(hull);
     } else {
       const m = new THREE.Mesh(new THREE.CapsuleGeometry(1.4, 5, 4, 8), new THREE.MeshToonMaterial({ color: tier === 'common' ? 0x5c4a3a : 0x46525a }));

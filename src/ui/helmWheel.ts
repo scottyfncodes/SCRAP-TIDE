@@ -8,7 +8,8 @@
 //             a big thin black rim, two flat spokes dropped below the hub, a spinner knob, a tape repair
 //   brig      Salt Barge (reforged): the tug's own wheel from its aft control station: a thick black rubber rim, six
 //             safety-yellow spokes, a yellow hub, a red spinner knob, and the fleet's amidships strip
-//   ironwake  Ironwake Expedition Cat: a riveted steel rim with a painted band, six spokes, sea-glass grip caps
+//   ironwake  Ironwake Expedition Cat (reforged): the lorry's own, off the dash she is steered from: a fat black rim, four
+//             broad cast spokes, a deep horn boss, two wraps of tape
 //
 // The top spoke's grip is bleached bone with a Sea Glass band on every wheel, the way a real helm marks "rudder amidships", so you can
 // see the wheel turn under your thumb.
@@ -93,13 +94,19 @@ ${spokes(28, (_i, a) => { const [x0, y0] = at(a, 55), [x1, y1] = at(a, 65); retu
 <circle cx="75" cy="75" r="17" fill="#e5b23a" stroke="#0d1214" stroke-width="2.4"/>
 ${hub('#22272b')}</svg>`;
 
-const IRONWAKE = () => `<svg class="wheel" data-wheel="ironwake" viewBox="0 0 150 150"><circle cx="75" cy="75" r="58" fill="rgba(8,18,22,.34)"/>
-${spokes(6, (i, a) => grip(a, 56, 72, '#55646b', i === 0 ? '#ece0c2' : '#2a3236', i === 0 ? '#168d9c' : '#168d9c'))}
-<g fill="none">${spokes(6, (_i, a) => spoke(a, 15, 56, '#6b787e', 6.5))}
-${rim(53, 11, '#55646b', '#b9c3c7')}
-<circle cx="75" cy="75" r="53" stroke="#168d9c" stroke-width="5" stroke-dasharray="5 5" opacity=".6" transform="rotate(30 75 75)" pathLength="200" style="stroke-dasharray:0 100 4 3 4 3 4 3 4 3 4 3 4 3 4 3 4 3 4 60"/>
-${spokes(24, (_i, a) => `<circle cx="${f(at(a, 53)[0])}" cy="${f(at(a, 53)[1])}" r="1.3" fill="#c9d2d6"/>`)}</g>
-${hub('#2a3a42')}</svg>`;
+// The lorry's wheel, on the dash she is steered from: a fat black rim, four broad cast spokes set wide (two up, two
+// down), a deep horn boss with a ring of red-lead, and wraps of cloth tape where hands have been. The strip at twelve
+// o'clock is the fleet's "straight ahead" mark, in Sea Glass on bone.
+const IRONWAKE = () => `<svg class="wheel" data-wheel="ironwake" viewBox="0 0 150 150"><circle cx="75" cy="75" r="60" fill="rgba(8,18,22,.34)"/>
+<g fill="none">${[0.42, Math.PI - 0.42, -0.42, Math.PI + 0.42].map((a) => spoke(a, 16, 58, '#8d9391', 11) + spoke(a, 24, 52, '#4a4f57', 3, 'none')).join('')}
+${rim(61, 11, '#2b2e31', '#6a7076')}
+<circle cx="75" cy="75" r="61" stroke="#b9ad90" stroke-width="12.5" pathLength="360" stroke-dasharray="0 34 22 116 26 162"/>
+<circle cx="75" cy="75" r="61" stroke="#0d1214" stroke-width="13" pathLength="360" stroke-dasharray="0 38 1 5 1 5 1 5 1 119 1 5 1 5 1 5 1 166" opacity=".4"/>
+<circle cx="75" cy="75" r="61" stroke="#ece0c2" stroke-width="12.5" pathLength="360" stroke-dasharray="0 263 14 83"/>
+<circle cx="75" cy="75" r="61" stroke="#168d9c" stroke-width="13" pathLength="360" stroke-dasharray="0 268 4 88"/></g>
+<circle cx="75" cy="75" r="24" fill="#3a3f44" stroke="#0d1214" stroke-width="2.4"/>
+<circle cx="75" cy="75" r="21" fill="none" stroke="#8c4b3b" stroke-width="2.6"/>
+${hub('#22272b')}</svg>`;
 
 const WHEELS: Record<VesselId, () => string> = { dinghy: SKIFF, sloop: TRIMARAN, brig: BRIG, ironwake: IRONWAKE };
 

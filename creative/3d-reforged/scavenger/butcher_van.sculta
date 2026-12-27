@@ -1,0 +1,132 @@
+# The Butcher: a rival scavenger. A butcher's delivery van on two rows of oil drums, under the shop's own awning.
+# Sculta-Pipe (Z up, metres). The bow is -Y here; the GLB comes out Y up with the bow at +Z, the game's frame.
+# z = 0 is the waterline. Colours are linear RGB (glTF); the game's
+# weather shader puts the grime, rust and bleach on them.
+sill = 0.62
+hw = 0.95
+belt = 1.36
+cut_z = 1.74
+roof = 2.56
+drum_z = 0.15
+drum_x = 0.60
+bulk = -0.35
+arch_f = -1.85
+arch_r = 1.62
+deck = 0.69
+
+# ---- flotation: twelve oil drums in two rows, strapped up under warehouse racking
+def drum(x, y) = revolve([(0,-0.43),(0.285,-0.43),(0.285,-0.17),(0.306,-0.14),(0.285,-0.11),(0.285,0.11),(0.306,0.14),(0.285,0.17),(0.285,0.43),(0,0.43)], segs=10) | rot(90,0,0) | move(x, y, drum_z)
+drums_rust = union([drum(drum_x, y) for y in [-2.25, -0.45, 1.35]] + [drum(-drum_x, y) for y in [-1.35, 0.45, 2.25]]) | mat("drum_rust", color=(0.434,0.117,0.042))
+drums_cream = union([drum(drum_x, y) for y in [0.45, 2.25]] + [drum(-drum_x, y) for y in [-2.25, 1.35]]) | mat("drum_cream", color=(0.60,0.50,0.33))
+drums_navy = union([drum(drum_x, -1.35), drum(-drum_x, -0.45)]) | mat("drum_navy", color=(0.062,0.105,0.15))
+rails = box(0.10, 5.5, 0.13, at=[(-drum_x,0,0.515),(drum_x,0,0.515)]) | mat("rack", color=(0.55,0.17,0.045))
+uprights = box(2.20, 0.13, 0.08, at=[(0,-2.5,0.59),(0,-0.9,0.59),(0,0.5,0.59),(0,2.44,0.59)]) | mat("galv", color=(0.33,0.36,0.35))
+straps = box(0.05, 0.07, 0.36, at=[(s*0.93, y, 0.40) for s in [-1,1] for y in [-2.25,-0.45,0.45,2.25]]) | mat("strap", color=(0.10,0.10,0.10))
+
+# ---- the van: lower body, cream upper body cut down aft of the cab, belt moulding, pressed ribs
+_low2 = rect2d(5.12, belt - sill, at=(0.06, (belt + sill)/2)) | cut2d(circle2d(0.41, at=(arch_f, sill - 0.02), segs=14)) | cut2d(circle2d(0.41, at=(arch_r, sill - 0.02), segs=14))
+_low = extrude2d(_low2, hw - 0.05, hw, plane="yz")
+_tail = box(1.82, 0.05, 0.56, at=(0, 2.595, sill + 0.28))
+body = union([_low, _low | mirror(x), _tail]) | mat("paint_teal", color=(0.115,0.265,0.255))
+_up2 = [(-2.33,belt),(-2.09,2.38),(-1.99,2.50),(bulk,2.50),(bulk,cut_z+0.05),(0.35,cut_z+0.02),(0.42,cut_z-0.04),(1.3,cut_z),(1.36,cut_z+0.05),(2.62,cut_z),(2.62,belt)]
+_win = [(-1.98,1.52),(-1.82,2.28),(-0.52,2.28),(-0.52,1.52)]
+_upP = extrude2d(_up2, hw - 0.05, hw, holes=[_win], plane="yz")
+_upS = extrude2d(_up2, hw - 0.05, hw, holes=[_win], plane="yz") | mirror(x)
+upper = union([_upP, _upS]) | mat("paint_cream", color=(0.60,0.51,0.36))
+belts = box(0.03, 4.94, 0.06, at=[(s*(hw+0.012), 0.14, belt) for s in [-1,1]]) | mat("oxblood", color=(0.23,0.042,0.036))
+ribs = box(0.025, 2.42, 0.045, at=[(s*(hw+0.01), -0.14, z) for s in [-1,1] for z in [0.86, 1.02, 1.18]]) | mat("paint_teal", color=(0.115,0.265,0.255))
+# the salt has had the sills: rot climbing from the bottom edge, and one oxide plate welded over the worst of it
+_rot2 = [(-1.42,sill-0.01),(-1.42,0.86),(-1.30,0.95),(-1.20,0.78),(-0.98,0.81),(-0.80,0.71),(-0.45,0.75),(-0.20,0.69),(0.10,0.73),(0.42,0.70),(0.70,0.80),(0.88,0.76),(1.02,0.90),(1.12,1.02),(1.19,0.84),(1.19,sill-0.01)]
+_rot3 = [(2.05,sill-0.01),(2.05,0.90),(2.14,1.04),(2.24,0.84),(2.42,0.88),(2.52,1.12),(2.625,1.24),(2.625,sill-0.01)]
+_rot = union([extrude2d(_rot2, hw-0.02, hw+0.006, plane="yz"), extrude2d(_rot3, hw-0.02, hw+0.006, plane="yz")])
+rot_ = union([_rot, _rot | mirror(x)]) | mat("oxide", color=(0.155,0.062,0.034))
+plate = box(0.03, 0.62, 0.50, at=(hw+0.018, 0.62, 1.03)) | mat("plate", color=(0.23,0.115,0.075))
+rivets = box(0.03, 0.045, 0.045, at=[(hw+0.035, y, z) for y in [0.36,0.62,0.88] for z in [0.83,1.23]]) | mat("galv", color=(0.33,0.36,0.35))
+floor_ = box(1.82, 4.6, 0.05, at=(0, 0.26, deck - 0.025)) | mat("floor", color=(0.25,0.17,0.105))
+_np = extrude2d([(-2.55,sill),(-2.64,0.92),(-2.60,1.20),(-2.36,belt+0.05),(-2.16,belt+0.05),(-2.16,sill)], -hw, hw, plane="yz")
+nose = _np | intersect(rect2d(1.92, 0.9, at=(0,-2.2), r=0.16, segs=2) | extrude2d(0, 2)) | mat("paint_teal", color=(0.115,0.265,0.255))
+grille = box(1.0, 0.05, 0.34, at=(0,-2.625,1.03)) | mat("shadow", color=(0.032,0.05,0.066))
+bars = box(1.06, 0.05, 0.035, at=[(0,-2.655,0.90),(0,-2.665,0.99),(0,-2.665,1.08),(0,-2.655,1.17)]) | mat("galv", color=(0.33,0.36,0.35))
+bumper = box(2.02, 0.12, 0.17, at=(0,-2.74,0.74)) | bevel(vertical, 0.05) | mat("galv", color=(0.33,0.36,0.35))
+lamp_rims = cyl(0.165, 0.10, segs=10, axis=y, at=[(-0.71,-2.61,1.04),(0.71,-2.61,1.04)]) | mat("galv", color=(0.33,0.36,0.35))
+lamp_lit = cyl(0.125, 0.04, segs=10, axis=y, at=(0.71,-2.665,1.04)) | mat("lamp", color=(1.0,0.78,0.42), emissive=(1.0,0.72,0.34))
+lamp_dead = cyl(0.125, 0.04, segs=10, axis=y, at=(-0.71,-2.665,1.04)) | mat("shadow", color=(0.032,0.05,0.066))
+
+# the cab: raked screen, one pane left and one barred; the roof; the bulkhead with its doorway
+_scr = rect2d(1.84, 1.06) | cut2d(rect2d(0.80, 0.76, at=(-0.45,0.02))) | cut2d(rect2d(0.80, 0.76, at=(0.45,0.02)))
+screen = extrude2d(_scr, -0.03, 0.03, plane="xz") | rot(-13.2,0,0) | move(0,-2.205,1.89) | mat("paint_cream", color=(0.60,0.51,0.36))
+pane = box(0.80, 0.02, 0.76) | rot(-13.2,0,0) | move(-0.45,-2.20,1.91) | mat("glass", color=(0.055,0.085,0.11))
+grid = box(0.82, 0.04, 0.05, at=[(0,0,-0.2),(0,0,0.02),(0,0,0.24)]) | rot(-13.2,0,0) | move(0.45,-2.215,1.90) | mat("rack", color=(0.55,0.17,0.045))
+cab_roof = extrude2d([(-2.20,2.44),(-2.10,2.55),(-1.75,2.63),(-0.75,2.63),(bulk+0.05,2.58),(bulk+0.05,2.47),(-2.16,2.40)], -0.99, 0.99, plane="yz") | mat("roof_white", color=(0.60,0.55,0.44))
+_bk = rect2d(1.82, 1.80, at=(0,1.58)) | cut2d(rect2d(0.72, 1.62, at=(-0.1,1.50)))
+bulkhead = extrude2d(_bk, bulk-0.03, bulk+0.03, plane="xz") | mat("primer", color=(0.20,0.21,0.20))
+dash = box(1.7, 0.35, 0.3, at=(0,-2.0,1.27)) | mat("shadow", color=(0.032,0.05,0.066))
+seat = union([box(0.55,0.5,0.14,at=(0.42,-1.05,1.08)), box(0.55,0.12,0.62,at=(0.42,-0.80,1.42))]) | mat("oxblood", color=(0.23,0.042,0.036))
+
+# the cold-room door, bolted on where the van's own door was: the one mismatch
+cold_door = box(0.09, 1.04, 1.62, at=(-(hw+0.05), -0.90, 1.62)) | bevel(all, 0.025) | mat("enamel", color=(0.66,0.64,0.56))
+cold_trim = box(0.05, 0.30, 0.09, at=[(-(hw+0.11), -0.54, 1.12),(-(hw+0.11), -0.54, 2.12)]) | add(box(0.07, 0.07, 0.34, at=(-(hw+0.13), -1.28, 1.60))) | mat("galv", color=(0.33,0.36,0.35))
+
+# wheels left on their hubs, for fenders
+wheels = cyl(0.36, 0.22, segs=12, axis=x, at=[(s*0.93, y, 0.60) for s in [-1,1] for y in [arch_f, arch_r]]) | mat("rubber", color=(0.022,0.023,0.026))
+hub_bare = cyl(0.17, 0.05, segs=8, axis=x, at=[(1.045, arch_f, 0.60),(-1.045, arch_r, 0.60)]) | mat("oxide", color=(0.155,0.062,0.034))
+hubs = cyl(0.19, 0.05, segs=8, axis=x, at=[(1.05, arch_r, 0.60),(-1.05, arch_f, 0.60)]) | mat("paint_cream", color=(0.60,0.51,0.36))
+bow_tyre = torus(0.23, 0.085, segs=12, rings=5) | rot(90,0,0) | move(0,-2.86,0.70) | mat("rubber", color=(0.022,0.023,0.026))
+
+# ---- the hold: bare body hoops where the roof was, the shop's meat rail slung between them
+def hoop(y, w) = sweep(rect2d(w, w), [(-hw+0.03,y,cut_z-0.15),(-hw+0.03,y,roof-0.26),(-hw+0.24,y,roof),(hw-0.24,y,roof),(hw-0.03,y,roof-0.26),(hw-0.03,y,cut_z-0.15)])
+hoops = union([hoop(0.80, 0.07), hoop(2.56, 0.10)]) | mat("paint_cream", color=(0.60,0.51,0.36))
+meat_rail = box(0.045, 1.62, 0.10, at=(-0.45, 0.45, roof-0.14)) | add(box(0.03,0.05,0.12, at=(-0.45,0.80,roof-0.06))) | mat("galv", color=(0.33,0.36,0.35))
+hooks = sweep(regpoly2d(4,0.02), [(-0.45,0.02,roof-0.1),(-0.45,0.02,roof-0.42)]) | add(sweep(regpoly2d(4,0.02), [(-0.45,0.50,roof-0.1),(-0.45,0.50,roof-0.40)])) | add(sweep(regpoly2d(4,0.02), [(-0.45,1.05,roof-0.1),(-0.45,1.05,roof-0.36)])) | mat("galv", color=(0.33,0.36,0.35))
+tuna = revolve([(0,-0.52),(0.035,-0.44),(0.13,-0.16),(0.155,0.06),(0.10,0.30),(0,0.42)], segs=7) | scale(0.72,1,1) | add(extrude2d([(-0.17,-0.66),(0,-0.46),(0.17,-0.66),(0,-0.57)], -0.02, 0.02, plane="yz")) | rot(180,0,0) | move(-0.45,0.02,roof-0.98) | mat("tuna", color=(0.16,0.22,0.27))
+copper = torus(0.21, 0.05, segs=12, rings=5) | rot(0,90,0) | move(-0.45,0.50,roof-0.62) | mat("copper", color=(0.42,0.155,0.07))
+prop = union([cyl(0.06,0.14,segs=6,axis=y)] + [box(0.13,0.03,0.24) | rot(0,0,24) | move(0,0,0.16) | rot(0,120*i,0) for i in range(3)]) | move(-0.45,1.05,roof-0.62) | mat("brass", color=(0.39,0.25,0.08))
+# the shop's chest freezer is the hold, and stays dry
+freezer = box(0.66, 1.30, 0.66, at=(0.53, 0.42, deck+0.33)) | mat("enamel", color=(0.66,0.64,0.56))
+freezer_lid = box(0.70, 1.34, 0.09, at=(0.53, 0.42, deck+0.73)) | bevel(top_rim, 0.03) | mat("enamel_lid", color=(0.62,0.62,0.56))
+freezer_gap = box(0.62, 1.26, 0.05, at=(0.53, 0.42, deck+0.67)) | mat("shadow", color=(0.032,0.05,0.066))
+crates = box(0.52, 0.72, 0.24, at=(-0.52,0.40,deck+0.12)) | cut(box(0.44,0.64,0.24, at=(-0.52,0.40,deck+0.18))) | add(box(0.50, 0.70, 0.22, at=(-0.50,0.44,deck+0.11))) | mat("crate", color=(0.53,0.19,0.12))
+
+# ---- the engine hoist: post, boom and ram, over the stern
+hoist = union([box(0.13,0.13,1.70,at=(-0.42,1.36,deck+0.85)), box(0.55,0.12,0.10,at=(-0.42,1.36,deck+0.05)), box(0.09,1.05,0.09,at=[(-0.66,1.86,deck+0.045),(-0.18,1.86,deck+0.045)]), sweep(rect2d(0.12,0.12), [(-0.42,1.22,2.33),(-0.42,2.72,2.80)])]) | mat("hoist", color=(0.36,0.062,0.038))
+hoist_ext = sweep(rect2d(0.085,0.085), [(-0.42,2.60,2.763),(-0.42,3.48,3.04)]) | mat("galv", color=(0.33,0.36,0.35))
+ram = sweep(regpoly2d(6,0.055), [(-0.42,1.44,1.35),(-0.42,1.83,1.98)]) | add(sweep(regpoly2d(6,0.03), [(-0.42,1.80,1.93),(-0.42,2.14,2.58)])) | mat("shadow", color=(0.032,0.05,0.066))
+chain = box(0.035,0.035,0.95,at=(-0.42,3.42,2.54)) | add(box(0.12,0.09,0.16,at=(-0.42,3.42,2.10))) | add(sweep(regpoly2d(5,0.03), [(-0.42,3.42,2.05),(-0.42,3.42,1.92),(-0.42,3.50,1.83),(-0.42,3.59,1.88),(-0.42,3.60,1.97)])) | mat("galv", color=(0.33,0.36,0.35))
+
+# ---- outboard on the tail, tiller inboard
+engine = box(0.32,0.46,0.42,at=(0.46,2.86,1.38)) | bevel(top_rim, 0.09) | mat("engine", color=(0.05,0.085,0.12))
+engine_band = box(0.335,0.475,0.07,at=(0.46,2.86,1.24)) | mat("paint_cream", color=(0.60,0.51,0.36))
+leg = box(0.13,0.24,1.5,at=(0.46,2.88,0.44)) | add(box(0.26,0.16,0.20,at=(0.46,2.70,1.05))) | mat("primer", color=(0.20,0.21,0.20))
+tiller = sweep(regpoly2d(6,0.028), [(0.46,2.68,1.42),(0.46,2.12,1.56)]) | mat("shadow", color=(0.032,0.05,0.066))
+
+# ---- the rig: the shop front. Two scaffold poles clamped to the bulkhead, the fascia, the awning let down off it
+mast_y = bulk - 0.09
+poles = sweep(regpoly2d(7,0.05), [(-0.80,mast_y,deck),(-0.80,mast_y,4.92)]) | add(sweep(regpoly2d(7,0.05), [(0.80,mast_y,deck),(0.80,mast_y,4.92)])) | mat("galv", color=(0.33,0.36,0.35))
+clamps = box(0.18,0.18,0.09,at=[(s*0.80,mast_y,z) for s in [-1,1] for z in [2.68,4.30,4.72]]) | mat("rack", color=(0.55,0.17,0.045))
+stays = union([sweep(regpoly2d(4,0.02), [(s*0.80,mast_y,4.25),(s*(hw-0.18),2.56,roof+0.02)]) for s in [-1,1]]) | mat("strap", color=(0.10,0.10,0.10))
+fy = mast_y - 0.13
+fascia = box(2.92,0.08,0.62,at=(0,fy,4.55)) | mat("oxblood", color=(0.23,0.042,0.036))
+fascia_trim = box(3.00,0.12,0.06,at=[(0,fy,4.88),(0,fy,4.22)]) | mat("paint_cream", color=(0.60,0.51,0.36))
+fascia_back = box(0.09,0.05,0.60,at=[(-1.15,fy+0.06,4.55),(0,fy+0.06,4.55),(1.15,fy+0.06,4.55)]) | mat("timber", color=(0.30,0.20,0.115))
+# the letters are cut from plank, a hand's width across the stroke, so the word still reads at phone size
+def bar(x, z, w, h) = box(w, 0.035, h, at=(x, fy-0.055, 4.55+z))
+def lb(x) = [bar(x-0.105,0,0.09,0.42), bar(x+0.015,0.168,0.15,0.084), bar(x+0.015,0,0.15,0.08), bar(x+0.015,-0.168,0.15,0.084), bar(x+0.125,0.095,0.07,0.13), bar(x+0.125,-0.095,0.07,0.13)]
+def lu(x) = [bar(x-0.105,0.03,0.09,0.36), bar(x+0.105,0.03,0.09,0.36), bar(x,-0.168,0.21,0.084)]
+def lt(x) = [bar(x,0.168,0.31,0.084), bar(x,-0.042,0.09,0.336)]
+def lc(x) = [bar(x-0.10,0,0.09,0.33), bar(x+0.03,0.168,0.21,0.084), bar(x+0.03,-0.168,0.21,0.084)]
+def lh(x) = [bar(x-0.105,0,0.09,0.42), bar(x+0.105,0,0.09,0.42), bar(x,0,0.12,0.084)]
+def le(x) = [bar(x-0.095,0,0.09,0.42), bar(x+0.045,0.168,0.19,0.084), bar(x+0.03,0,0.16,0.08), bar(x+0.045,-0.168,0.19,0.084)]
+letters = union(lb(-1.17) + lu(-0.79) + lt(-0.41) + lc(-0.03) + lh(0.35) + le(0.73)) | mat("letter", color=(0.74,0.65,0.46))
+# the R hangs by one screw
+letter_r = union([bar(-0.105,0,0.09,0.42), bar(0.015,0.168,0.15,0.084), bar(0.015,0,0.15,0.08), bar(0.115,0.095,0.09,0.13), bar(0.105,-0.115,0.09,0.19)]) | move(0,0,-4.55) | rot(0,17,0) | move(1.12, 0, 4.49) | mat("letter", color=(0.74,0.65,0.46))
+
+sw = 0.31
+def ay(t) = fy - 0.02 - 1.86*t
+def az(t) = 4.20 - 1.16*t + 0.17*sin(pi*t)
+def stripe(i) = sheet([[(-1.395 + sw*(i+a), ay(t), az(t)) for a in [0,1]] for t in [0,0.25,0.5,0.75,1]], t=0.03)
+def flap(i) = extrude2d([(0,0),(0,-0.17),(0.03,-0.24),(0.09,-0.29),(sw/2,-0.305),(sw-0.09,-0.29),(sw-0.03,-0.24),(sw,-0.17),(sw,0)], -0.013, 0.013, plane="xz") | move(-1.395 + sw*i, ay(1)-0.03, az(1)+0.01)
+awn_red = union([stripe(i) for i in [0,2,4,8]] + [flap(i) for i in [0,2,4,6,8]]) | mat("awning_red", color=(0.335,0.062,0.042))
+awn_cream = union([stripe(i) for i in [1,3,5,7]] + [flap(i) for i in [1,3,5,7]]) | mat("awning_cream", color=(0.62,0.54,0.39))
+awn_patch = stripe(6) | mat("awning_patch", color=(0.40,0.27,0.13))
+awn_bar = box(2.86,0.06,0.06,at=(0,ay(1),az(1)-0.02)) | mat("galv", color=(0.33,0.36,0.35))
+arms = union([sweep(regpoly2d(5,0.034), [(s*1.12,fy-0.05,4.12),(s*0.42,-1.55,3.48),(s*1.12,ay(1)+0.03,az(1)-0.03)]) for s in [-1,1]]) | mat("galv", color=(0.33,0.36,0.35))

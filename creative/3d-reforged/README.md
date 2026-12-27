@@ -20,6 +20,9 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `waverunner/`, `balloon/` | Phase 2, Batch 2: the Wave Runner and the Hot Air Balloon (live scenes: `SCENE=1`) |
 | `landmarks/` | Phase 2, Batch 3: the six landmarks, patched into `tb_landmark_kit` (`JOIN=1`: one primitive per landmark) |
 | `gear/` (Batch 4 additions) | Phase 2, Batch 4: the three tiers of machine seats, the fleet fittings and the davits, in the same kit |
+| `ironwake/` | the Ironwake, reforged (Reforged, reopened: Batch 3): a wind farm's service catamaran sailing on one of its turbine's blades. `ironwake.sculta`, no Blender |
+| `scavenger/` | everybody else's boats, also in Sculta: the Butcher (`butcher_van.sculta`, the rival scavenger's van) and the three moored about the world (`small_craft.sculta`). Why Sculta, and what else was tried: `docs/reforged/scavenger/README.md` |
+| `sculta_build.mjs` | builds a `.sculta` source into a game file: a node per `group()`, vertex colours, joined meshes, then `deliver.mjs`. `SCULTA=<binary> node creative/3d-reforged/sculta_build.mjs <source> public/models/<id>.glb` |
 | `sextant/` | Phase 3, Batch 5: the Navigator's Sextant trophy, a node `tb_fittings_kit` never had (`NEW=trophy_sextant@trophy_spyglass`: `patch_kit.mjs --new`), added without rebuilding the shipped trophies |
 
 **Source integrity.** Every shipped source (each git-tracked `.blend` under `creative/`, each model in

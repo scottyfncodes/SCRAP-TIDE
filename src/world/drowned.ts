@@ -3,16 +3,19 @@
 // if its model failed to load, so the game always runs.
 import * as THREE from 'three';
 import { STRUCTURES, SALVAGE_SITES, OUTPOSTS, type StructureDef, type OutpostDef } from '../data/world';
-import { model, kitGeo, glowMat } from './assets';
+import { model, kitGeo, glowMat, SMALL_CRAFT } from './assets';
 import { vcMat, paint, xf, merge } from './materials';
 import { RNG } from '../core/noise';
 import { Shanty } from './shanty';
-import { inkWorld } from './hero';
+import { heroize, inkWorld } from './hero';
 import { heightAt } from './terrain';
 import { HazardField, footprints, circleHazard } from './hazards';
 import { Kit } from './jury';
 import { dishFarm, flareMarket } from './settlements';
 import { measuring } from '../state/dev';
+
+/** The boats moored about the place (creative/3d-reforged/scavenger/small_craft.sculta), dealt out to the outposts in turn. */
+const CRAFT = ['craft_car', 'craft_barriers', 'craft_swan'] as const;
 
 export interface Circle { x: number; z: number; r: number }
 
@@ -62,6 +65,8 @@ export class DrownedWorld {
   /** procedural salvage architecture (src/world/shanty.ts), merged into the same settlement batches */
   private shanty = new Shanty(new RNG(6161));
 
+  /** the sea's surface and slope at a point (game.ts: Ocean.sample), for the boats moored about the place */
+  sea: ((x: number, z: number) => { y: number; dx: number; dz: number }) | null = null;
   constructor(private scene: THREE.Scene) {
     for (const s of STRUCTURES) this.place(s);
     this.batch = 'driftholm';
@@ -229,11 +234,12 @@ export class DrownedWorld {
    * (walls, towers, tanks, stalls: heavy, moored, effectively still) is merged into its settlement's static batch.
    */
   private kitPiece(file: string, node: string, x: number, z: number, rot = 0, scale = 1, _bob = true, y = 0, solid = false) {
-    const bob = node === 'scrap_boat';
+    const bob = file === SMALL_CRAFT;
     let obj: THREE.Object3D | null = null;
     if (bob) {
       obj = model(file, node);
       if (!obj) return null;
+      heroize(obj); // she bobs: her wear rides with her instead of crawling over her paint
       this.add(obj, x, y, z, rot, scale);
       obj.traverse((m) => (m.castShadow = false)); // small and at the waterline: not worth a shadow pass
     } else {
@@ -254,7 +260,7 @@ export class DrownedWorld {
       for (let t = -L / 2 + 2; t <= L / 2 - 2; t += 4) this.colliders.push({ x: x + Math.cos(rot) * t, z: z - Math.sin(rot) * t, r: 2.6 * scale });
     } else if (node === 'atoll_gate') {
       for (const t of [-7, -3.5, 0, 3.5, 7]) this.colliders.push({ x: x + Math.cos(rot) * t * scale, z: z - Math.sin(rot) * t * scale, r: 3 * scale });
-    } else if (node !== 'propeller' && node !== 'scrap_boat') {
+    } else if (node !== 'propeller' && !bob) {
       const r = { water_tank: 4.8, container_home: 6, watchtower: 2.8, salvage_barge: 6, pontoon: 5.5, sinking_platform: 5, market_stall: 4, rain_catcher: 3.2, net_tower: 2.6 }[node] ?? 3;
       this.colliders.push({ x, z, r: r * scale });
     }
@@ -264,8 +270,10 @@ export class DrownedWorld {
       this.animators.push((t) => {
         o.visible = Math.abs(o.position.x - this.focus.x) < 420 && Math.abs(o.position.z - this.focus.z) < 420;
         if (!o.visible) return;
-        o.position.y = y + Math.sin(t * 0.9 + ph) * 0.14;
-        o.rotation.z = Math.sin(t * 0.7 + ph) * 0.04;
+        // on the sea that is drawn, a little late on the small stuff; without one (tests) a gentle bob
+        const s = this.sea?.(x, z);
+        o.position.y = y + (s ? s.y : Math.sin(t * 0.9 + ph) * 0.14);
+        o.rotation.set(-(s?.dz ?? 0) * 0.45, rot, (s?.dx ?? 0) * 0.45 + Math.sin(t * 0.7 + ph) * 0.03);
       });
     }
     return obj;
@@ -359,7 +367,7 @@ export class DrownedWorld {
       this.takeShanty(hx, 0.85, hz, o.rot + 0.1 + Math.PI, 0.9);
       put('tb_atoll_kit', 'watchtower', 3.2, 2.5, 0.3, 0.6);
       put('tb_outpost_kit', 'rain_catcher', 8.5, -3, 0, 0.75);
-      put('tb_outpost_kit', 'scrap_boat', -7.5, -4, 1.4, 1);
+      put(SMALL_CRAFT, CRAFT[OUTPOSTS.indexOf(o) % CRAFT.length], -7.5, -4, 1.4, 1);
       if (o.id !== 'op_gullstep') put('tb_outpost_kit', 'net_tower', -2, 8.5, 0, 0.8);
     } else if (o.kind === 'raider_fort') {
       put('tb_atoll_kit', 'atoll_gate', 0, -20, 0, 1, false);
@@ -371,8 +379,8 @@ export class DrownedWorld {
       put('tb_atoll_kit', 'container_home', 6, 9, -0.4, 0.85, false);
       put('tb_atoll_kit', 'water_tank', 8, -6, 0, 0.8, false);
       put('tb_outpost_kit', 'scrap_heap', -9, -8, 0, 1.6, false);
-      put('tb_outpost_kit', 'scrap_boat', -26, -26, 0.8, 1.15);
-      put('tb_outpost_kit', 'scrap_boat', 24, -27, -0.6, 1.1);
+      put(SMALL_CRAFT, 'craft_barriers', -26, -26, 0.8, 1.15);
+      put(SMALL_CRAFT, 'craft_car', 24, -27, -0.6, 1.1);
     } else if (o.kind === 'strip_wreck') {
       put('tb_outpost_kit', 'salvage_barge', 0, 0, 0, 1.1);
     } else {
@@ -391,9 +399,9 @@ export class DrownedWorld {
     this.kitPiece('tb_outpost_kit', 'net_tower', -206, -62, 1.2);
     this.kitPiece('tb_outpost_kit', 'rain_catcher', -216, -40, 0.3);
     this.kitPiece('tb_outpost_kit', 'market_stall', -238, -34, 0.5 + Math.PI);
-    this.kitPiece('tb_outpost_kit', 'scrap_boat', -222, -30, 2.2);
-    this.kitPiece('tb_outpost_kit', 'scrap_boat', -250, -50, 1.0);
-    this.kitPiece('tb_outpost_kit', 'scrap_boat', -204, -45, -0.4);
+    this.kitPiece(SMALL_CRAFT, 'craft_car', -222, -30, 2.2);
+    this.kitPiece(SMALL_CRAFT, 'craft_barriers', -250, -50, 1.0);
+    this.kitPiece(SMALL_CRAFT, 'craft_swan', -204, -45, -0.4);
     const bx = -235, bz = -70, rot = 0.5;
     const top = this.hollowTop;
     const local = (lx: number, lz: number) => {
@@ -444,7 +452,7 @@ export class DrownedWorld {
     this.kitPiece('tb_outpost_kit', 'rain_catcher', -568, 146, 0.4);
     this.kitPiece('tb_atoll_kit', 'watchtower', -500, 168, 0.6);
     this.kitPiece('tb_outpost_kit', 'salvage_barge', -585, 190, 2.0);
-    for (const [x, z, r] of [[-520, 122, 0.8], [-538, 118, 1.9], [-498, 150, 2.6], [-572, 160, -0.3]] as const) this.kitPiece('tb_outpost_kit', 'scrap_boat', x, z, r);
+    for (const [node, x, z, r] of [['craft_car', -520, 122, 0.8], ['craft_barriers', -538, 118, 1.9], ['craft_swan', -498, 150, 2.6], ['craft_car', -572, 160, -0.3]] as const) this.kitPiece(SMALL_CRAFT, node, x, z, r);
     // the signature (Phase 3, Batch 4): the market street up the rig's flare boom (src/world/settlements.ts), in the
     // rig's own frame (STRUCTURES: the oil rig at (-540, 170), turned 0.6)
     const k = new Kit();

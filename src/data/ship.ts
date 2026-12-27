@@ -105,7 +105,7 @@ export const VESSELS: Record<VesselId, VesselDef> = {
   ironwake: {
     id: 'ironwake', name: 'Ironwake Expedition Cat', speed: 12.5, turn: 0.85, cargo: 22, trophySlots: 4, berths: 4, hull: 160, crossSwell: true, crossStorm: true,
     cost: { gold: 1400, mats: [{ id: 'alloy_plate', n: 8 }, { id: 'engine_parts', n: 4 }, { id: 'electronics', n: 6 }, { id: 'canvas', n: 6 }] },
-    desc: 'Twin armoured hulls under a working deck the size of a house. The only boat in the Drift built to go through the Stormwall.',
+    desc: 'She ran crews out to the wind farm. Now she sails on one of its turbine blades, and she’s the only boat in the Drift built to go through the Stormwall.',
   },
 };
 

@@ -315,10 +315,11 @@ void main() {
   float t = uTime;
   // inside the player's hull there is no sea: the hull floor sits below the waterline, and the see-through surface
   // (sky reflection, glitter, foam) was drawn as a sheet across the deck and around the crew's feet. Cut a hull-shaped
-  // hole a little inside the waterline footprint: full-width amidships and at the transom, pointed at the bow.
+  // hole a little inside the waterline footprint: full-width amidships and at the transom, pointed at the bow; one for
+  // each float of a twin hull, with the sea running between them.
   if (uHullSize.x > 0.0) {
     vec2 hq = p - uHull.xy;
-    float ax = abs(dot(hq, vec2(uHull.w, -uHull.z))) - uHullSize.z;
+    float ax = abs(abs(dot(hq, vec2(uHull.w, -uHull.z))) - uHullSize.z); // from the nearer hull's own centreline
     float al = dot(hq, uHull.zw) / uHullSize.x;
     float hw = uHullSize.y * (al > 0.0 ? 1.0 - al * al : sqrt(max(0.0, 1.0 - al * al)));
     if (abs(al) < 0.96 && ax < hw - 0.06) discard;
@@ -492,7 +493,7 @@ void main() {
   // wave builds with speed
   if (uHullSize.x > 0.0) {
     vec2 hd = p - uHull.xy;
-    vec2 lp = vec2(abs(dot(hd, vec2(uHull.w, -uHull.z))) - uHullSize.z, dot(hd, uHull.zw));
+    vec2 lp = vec2(abs(abs(dot(hd, vec2(uHull.w, -uHull.z))) - uHullSize.z), dot(hd, uHull.zw));
     float al = lp.y / uHullSize.x;
     float e = length(vec2(lp.x / uHullSize.y, al));
     float dm = (e - 1.0) * uHullSize.y;

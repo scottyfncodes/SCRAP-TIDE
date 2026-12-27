@@ -22,7 +22,7 @@ import { swayUniforms } from '../world/materials';
 import { Company, type DeckState } from './company';
 import { pagePreviewShip, pagePreviewUpgrades, pagePreviewCast } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
-import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE } from '../ship/shipModel';
+import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE, IRONWAKE_FILE } from '../ship/shipModel';
 import { Captain } from '../player/captain';
 import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
@@ -123,7 +123,7 @@ const MIRROR: Record<string, { len: number; height: number; tint: string }> = {
   dinghy: { len: 0.8, height: 1.9, tint: '#4d6a66' },
   sloop: { len: 0.82, height: 3.4, tint: '#c47f12' },
   brig: { len: 0.85, height: 3.2, tint: '#6b5236' },
-  ironwake: { len: 0.85, height: 3.0, tint: '#4c3b30' },
+  ironwake: { len: 0.85, height: 3.0, tint: '#565a55' },
 };
 
 
@@ -299,6 +299,7 @@ export class Game implements GameAPI {
     this.env = new Environment(this.scene);
     await this.progress(0.62, 'Drowning the cities…');
     this.drowned = new DrownedWorld(this.scene);
+    this.drowned.sea = (x, z) => this.ocean.sample(x, z, this.renderT);
     this.ocean.hazardLines(this.drowned.hazards.list, this.scene);
     // measurement hooks (scripts/jury-shots.mjs, jury-measure.mjs, jury-profile.mjs): `?dev=measure` visits only
     if (measuring()) (window as unknown as { __probe: unknown }).__probe = { THREE, assets: { characterModel, model, gltfOf }, grade: gradeUniforms, jury: { jawboat } };
@@ -632,12 +633,12 @@ export class Game implements GameAPI {
 
   /**
    * Lazily loaded model files the current boat shows: the reforged Trimaran's file (her upgrades are nodes of it; the
-   * older sloop's upgrade models only if her file failed and the sloop stands in), the reforged barge's, the Ironwake's
-   * own model, and the gear kit.
+   * older sloop's upgrade models only if her file failed and the sloop stands in), the reforged barge's and
+   * Ironwake's, and the gear kit.
    */
   private upgradeModelsNeeded() {
     const v = this.store.data.vessel, owned = this.store.data.upgrades;
-    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'brig' ? [BARGE_FILE] : v === 'ironwake' ? ['tb_ironwake'] : [];
+    const own = v === 'sloop' ? [TRIMARAN_FILE, ...(modelFailed(TRIMARAN_FILE) ? sloopUpgradeFiles(owned) : [])] : v === 'brig' ? [BARGE_FILE] : v === 'ironwake' ? [IRONWAKE_FILE] : [];
     return [...own, ...gearFiles(v, owned)];
   }
 
