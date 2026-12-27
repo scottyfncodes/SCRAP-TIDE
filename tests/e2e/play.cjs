@@ -574,7 +574,8 @@ const check = (name, ok, detail = '') => {
     // the tow home runs behind a fade on a timer: on CI's slow renderer it can land seconds later, so wait for it
     // (otherwise it re-docks the boat after the next step has already put her back to sea)
     await page.waitForFunction(() => { const G = window.__game; return G.boat.docked && !G.store.data.trip.on; }, null, { timeout: 60000, polling: 100 }).catch(() => {});
-    await page.waitForTimeout(400);
+    // the next frame drawn puts her on the pier's water: wait for frames, not for a time a slow one can outlast
+    await g(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const under = await g(() => { clearInterval(window.__watch); const G = window.__game; return { under: window.__under, afloat: G.shipRoot.position.y - G.ocean.sample(G.boat.x, G.boat.z, G.renderT).y, tilt: Math.abs(G.shipRoot.rotation.x), swamping: G.swamping }; });
     check('swamped: she goes under in plain sight before the tow, and lies level at the pier after it', under.under > 1 && under.afloat > -0.5 && under.tilt < 0.15 && !under.swamping, JSON.stringify(under));
     const sunk = await g(() => { const d = window.__game.store.data; return { cargo: d.cargo.map((c) => c.id), gold: d.gold === window.__keep.gold, vault: JSON.stringify(d.vault) === window.__keep.vault, ups: d.upgrades.join() === window.__keep.ups, lost: d.loop.tripsLost }; });
