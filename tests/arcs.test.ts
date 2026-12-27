@@ -6,7 +6,7 @@ import { COSMETIC_MAP } from '../src/data/ship';
 
 const ctx = (o: Partial<ArcCtx> & { crew?: string[] } = {}): ArcCtx => ({
   aboard: (id) => (o.crew ?? []).includes(id), port: null, flags: [], has: () => false, owns: () => false, regions: ['shallows'],
-  done: [], discoveries: 0, standing: {}, items: () => 0, mapsDone: [], ...o,
+  done: [], discoveries: 0, standing: {}, items: () => 0, mapsDone: [], met: {}, ...o,
 });
 
 describe('character arcs', () => {

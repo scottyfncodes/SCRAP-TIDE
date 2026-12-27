@@ -8,6 +8,7 @@ import { buildRaiderRunner, poseRaider, mountRider, type RaiderRunner } from '..
 import { angleDiff, clamp } from '../core/noise';
 import { item } from '../data/items';
 import { raiderSteal } from './vehicles';
+import { vetchInRaid } from '../data/strangers';
 import { audio } from '../audio/audio';
 
 export interface Rider {
@@ -22,6 +23,8 @@ export interface Rider {
   run: RaiderRunner;
   heading: number;
   turn: number;
+  /** heard Vetch on the radio, and is going home */
+  turned?: boolean;
 }
 
 export class RaiderRun {
@@ -31,6 +34,7 @@ export class RaiderRun {
   private dartTimer = 4;
   active = false;
   t = 0;
+  private vetch: ReturnType<typeof vetchInRaid> = null;
 
   constructor(private g: Game) {}
 
@@ -42,8 +46,11 @@ export class RaiderRun {
     this.stolen = 0;
     this.out = 0;
     this.dartTimer = 4;
-    for (let i = 0; i < 3; i++) {
-      const ang = (i / 3) * Math.PI * 2;
+    const d = g.store.data;
+    this.vetch = vetchInRaid(d.met, d.stats.trips);
+    const n = this.vetch === 'sold' ? 4 : 3;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2;
       const run = buildRaiderRunner(ang);
       const obj = run.obj;
       obj.scale.setScalar(1.2);
@@ -54,7 +61,7 @@ export class RaiderRun {
       this.riders.push(rd);
     }
     audio.raiderHorn();
-    g.ui.stamp('RAIDERS!', 'Wave runners after your hold: ram, harpoon or outrun them', '#ff7a5c');
+    g.ui.stamp('RAIDERS!', this.vetch === 'sold' ? 'Four, this time. You sold them the fourth' : 'Wave runners after your hold: ram, harpoon or outrun them', '#ff7a5c');
     g.haptic([60, 40, 60]);
   }
 
@@ -69,7 +76,7 @@ export class RaiderRun {
     const b = this.g.boat;
     let best: Rider | null = null, bd = maxD;
     for (const r of this.riders) {
-      if (r.state === 'out') continue;
+      if (r.state === 'out' || r.turned) continue;
       const d = Math.hypot(r.x - b.x, r.z - b.z);
       if (d < bd) {
         bd = d;
@@ -100,6 +107,17 @@ export class RaiderRun {
     const v = g.vehicles;
     const fast = b.speed > 8.5;
     this.dartTimer -= dt;
+    // somebody you helped is still on their channel
+    if (this.vetch === 'friend' && this.t > 7) {
+      this.vetch = null;
+      const r = this.riders.find((x) => x.state === 'circle');
+      if (r) {
+        r.turned = true;
+        r.state = 'flee';
+        g.ui.toast('On Rustfang’s own channel: “Harbour guard! Everybody out!” One of them turns for home. You know that voice.', { color: '#f0c445', life: 5 });
+        audio.discover(1);
+      }
+    }
     for (const r of this.riders) {
       r.t += dt;
       if (r.state === 'out') {
@@ -143,7 +161,7 @@ export class RaiderRun {
         tx = r.x + (r.x - b.x);
         tz = r.z + (r.z - b.z);
         sp = 14;
-        if (r.t > 4) {
+        if (r.t > 4 && !r.turned) {
           r.state = 'circle';
           r.r = 45;
           r.ang = Math.atan2(r.z - b.z, r.x - b.x);
@@ -170,7 +188,7 @@ export class RaiderRun {
       if (v.active === 'runner' && v.thrown <= 0 && v.rSpeed > 9 && Math.hypot(v.rx - r.x, v.rz - r.z) < 2.6) this.knockOut(r, 'Rammed');
     }
     // the boat got away: outran them
-    const live = this.riders.filter((r) => r.state !== 'out');
+    const live = this.riders.filter((r) => r.state !== 'out' && !r.turned);
     if (!live.length) return this.finish(true, 'All raiders down!');
     if (fast && live.every((r) => Math.hypot(r.x - b.x, r.z - b.z) > 90)) return this.finish(true, 'Outran them!');
     if (this.t > 50) return this.finish(this.stolen === 0, this.stolen ? `They got away with ${this.stolen} thing${this.stolen > 1 ? 's' : ''}` : 'They gave up. Nothing taken!');

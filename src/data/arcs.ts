@@ -15,6 +15,7 @@ export interface ArcCtx {
   standing: Partial<Record<string, number>>;
   items: (id: string) => number;
   mapsDone: string[];
+  met: Record<string, { c: string }>; // strangers met at sea, and what you chose (data/strangers.ts)
 }
 
 export interface ArcBeat {
@@ -103,6 +104,15 @@ export const ARCS: ArcBeat[] = [
   // Old Sal, Nori, Dace: the ports
   B({ id: 'sal_1', who: 'sal', when: (c) => c.port === 'hollow' && c.done.includes('c_sal_record'), title: '“Louder.”',
     text: 'The record crackles, then a voice sings about dry days. Forty people stop what they’re doing on the roof. Sal closes her eyes. “…Turn it up. No. Louder.”' }),
+  // Bett and Hal, as the Hollow tells it (data/strangers.ts: the swan)
+  B({ id: 'sal_hal', who: 'sal', when: (c) => c.port === 'hollow' && ['strip', 'leave'].includes(c.met.swan_empty?.c) && !c.met.hal, title: 'The man at the end of the dock',
+    text: 'There’s a lamp at the end of the Hollow’s dock, and a man standing under it. “Hal Dunmore,” says Sal. “A girl was coming to ask him something. He asks every boat that ties up if they’ve seen a swan.” She looks at you a little longer than she needs to. “He hasn’t got to you yet.”' }),
+  B({ id: 'sal_nine', who: 'sal', when: (c) => c.port === 'hollow' && c.met.hal?.c === 'tell', title: 'Nine drafts',
+    text: 'Hal found her on the fourth night, on the roof of a petrol station, trying to light a wet blanket and swearing at it. “Nine drafts she wrote,” says Sal, “and when he got there she just said, ‘Well?’” At the end of the dock two people are sharing one lamp. One of them waves at you. The other thinks about it, and then does too.' }),
+  B({ id: 'sal_lamp', who: 'sal', when: (c) => c.port === 'hollow' && c.met.hal?.c === 'nothing', title: 'Still lit',
+    text: 'Hal doesn’t ask the boats any more. Sal fills the lamp herself now, every evening, and trims it, and won’t talk about it. “Somebody might come in late,” she says. She says it to the lamp.' }),
+  B({ id: 'pip_nib', who: 'pip', when: (c) => c.port === 'driftholm' && c.met.nib?.c === 'map', title: 'By gull',
+    text: 'Nib got home on the third day, standing up in a fish crate, steering by a gull. “Somebody bought my map,” they told the whole pier, “so I had to do it properly.” They won’t look at you. Pip has already started charging people to see the crate.' }),
   B({ id: 'nori_1', who: 'nori', when: (c) => c.port === 'hollow' && c.done.includes('c_nori_nails'), title: 'A floor that floats',
     text: 'Nori stamps on the new deck to show it holds. “Three more winters. Maybe four. I’ll take four.”' }),
   B({ id: 'vik_1', who: 'vik', when: (c) => c.port === 'helios' && (c.flags.includes('twin_at_cost') || c.flags.includes('juno_diesel')), title: 'Proper kit',

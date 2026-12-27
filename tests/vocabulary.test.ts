@@ -7,6 +7,7 @@ import { UPGRADES, UPGRADE_MAP, COSMETICS, PLAY_EFFECT } from '../src/data/ship'
 import { MILESTONES, FIRST_VOYAGE, GOALS } from '../src/data/progress';
 import { RENOWN } from '../src/data/renown';
 import { SETS } from '../src/data/loot';
+import { STRANGERS } from '../src/data/strangers';
 import { MAP_FRAGMENTS, TREASURE_MAPS } from '../src/data/world';
 
 // romanticised-piracy vocabulary, and names that no longer match the reforged models. Authentic nautical words
@@ -14,6 +15,7 @@ import { MAP_FRAGMENTS, TREASURE_MAPS } from '../src/data/world';
 const RETIRED = /doubloon|piece-of-eight|pieces of eight|spyglass|brass compass|ash-wood|x marks the spot|treasure chest|treasure map|buried treasure|grand treasure|treasure recovered|parrot|chests opened|hydraulic boom|lattice mast|plank sled/i;
 
 const playerText = (): [string, string][] => [
+  ...STRANGERS.map((s) => [`stranger ${s.id}`, JSON.stringify(s)] as [string, string]),
   ...ITEMS.flatMap((i) => [[`item ${i.id}`, i.name], [`item ${i.id}`, i.desc]] as [string, string][]),
   ...UPGRADES.flatMap((u) => [[`upgrade ${u.id}`, u.name], [`upgrade ${u.id}`, u.desc]] as [string, string][]),
   ...COSMETICS.map((c) => [`cosmetic ${c.id}`, c.name] as [string, string]),

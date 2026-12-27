@@ -50,6 +50,8 @@ import { WindStreaks } from '../world/windStreaks';
 import { angleDiff, clamp, lerp, RNG, smoothstep } from '../core/noise';
 import { Wrecks, type Wreck } from './wrecks';
 import { SeaEvents } from './seaEvents';
+import { Strangers, strangerFor } from './strangers';
+import { osricAtSinking } from '../data/strangers';
 import { Vehicles } from './vehicles';
 import { RaiderRun } from './raiderRun';
 import { Narrator } from './narration';
@@ -68,7 +70,7 @@ export const SEA_PITCH = 0.15;
 /** How far from a beach she can lie and still land a shore party: GO ASHORE is offered inside this (it was 30). */
 export const SHORE_REACH = 60;
 import { DEMO_LOG_DONE, demoLogDone } from '../state/edition';
-import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, SQUALL_WARN, type TripPhase } from './trip';
+import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, bestOfHold, SQUALL_WARN, type TripPhase } from './trip';
 import { DEV, measuring } from '../state/dev';
 import { TOLL, jawboat } from '../world/jury';
 import { guardFrame } from '../core/crashGuard';
@@ -146,6 +148,7 @@ export class Game implements GameAPI {
   raiders!: Raiders;
   wrecks!: Wrecks;
   events!: SeaEvents;
+  strangers!: Strangers;
   vehicles!: Vehicles;
   raiderRun!: RaiderRun;
   /** the Last Summit at sea: the eyewall's lightning and the Iron Queen (the $10 pass, Phase 1) */
@@ -316,6 +319,7 @@ export class Game implements GameAPI {
     this.salvage = new Salvage(this);
     this.wrecks = new Wrecks(this);
     this.events = new SeaEvents(this);
+    this.strangers = new Strangers(this);
     this.vehicles = new Vehicles(this);
     this.raiderRun = new RaiderRun(this);
     this.summit = new Summit(this);
@@ -857,9 +861,13 @@ export class Game implements GameAPI {
     // the Daily Tide: today's fixed wrecks and events; free play: a fresh random set
     const daily = d.daily.active ? dailyPlan(d.daily.active, this.events.pool) : null;
     this.events?.onTripStart(daily?.events);
+    this.strangers?.onTripStart(!!daily);
     // ?event=rogue_wave|surfacing_wreck|rival|creature|raiders (a sandboxed preview): that event, 2 s after casting off
     const ev = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('event') : null;
     if (ev && this.store.sandbox && (this.events.pool as string[]).includes(ev)) setTimeout(() => this.events.trigger(ev as SeaEventKind), 2000);
+    // ?meet=swan (likewise): run into that stranger
+    const meet = typeof location !== 'undefined' ? strangerFor(new URLSearchParams(location.search).get('meet')) : null;
+    if (meet && this.store.sandbox) setTimeout(() => this.strangers.appear(meet), 2000);
     if (daily) {
       d.daily.perfects = 0;
       d.daily.legendary = 0;
@@ -1270,7 +1278,7 @@ export class Game implements GameAPI {
     this.checkMilestones();
   }
 
-  private addStanding(port: PortId, n: number) {
+  addStanding(port: PortId, n: number) {
     const s = this.store.data;
     const before = standingRank(s.standing[port] ?? 0);
     s.standing[port] = (s.standing[port] ?? 0) + n;
@@ -1396,6 +1404,7 @@ export class Game implements GameAPI {
       standing: d.standing,
       items: (id) => st.countOwned(id),
       mapsDone: d.mapsCompleted,
+      met: d.met,
     });
     if (!beat) return;
     d.beats.push(beat.id);
@@ -1505,7 +1514,7 @@ export class Game implements GameAPI {
   // ───────── actions ─────────
   private action(id: string) {
     // tapped with way on: she heaves to by herself and then does it (updateHeave), rather than telling the player off
-    if (this.mode === 'sail' && this.boat.speed > HEAVE_SPEED && !this.boat.docked && /^(salvage$|anchor$|rescue:|mark:)/.test(id)) {
+    if (this.mode === 'sail' && this.boat.speed > HEAVE_SPEED && !this.boat.docked && /^(salvage$|anchor$|rescue:|mark:|hail$)/.test(id)) {
       if (this.heaveFor !== id) audio.sailFlap(0.9);
       this.heaveFor = id;
       this.haptic(15);
@@ -1585,6 +1594,7 @@ export class Game implements GameAPI {
         break;
       default:
         if (id.startsWith('dock:')) this.dockAt(id.slice(5));
+        else if (id === 'hail') this.strangers.hail();
         else if (id.startsWith('rescue:')) this.rescue(id.slice(7));
         else if (id.startsWith('mark:')) this.investigate(id.slice(5));
     }
@@ -1947,11 +1957,16 @@ export class Game implements GameAPI {
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
       const value = holdValue(s.data.cargo);
-      const gone = s.loseHold(keepsOnSink);
+      // Osric, the once: he goes in after the best of it, or he doesn't stop
+      const osric = s.data.daily.active || s.data.flags.includes('osric_sinking') ? null : osricAtSinking(s.data.met);
+      if (osric) s.data.flags.push('osric_sinking');
+      const saved = osric === 'tows' ? bestOfHold(s.data.cargo) : null;
+      const gone = s.loseHold((id) => keepsOnSink(id) || id === saved);
       const lost = gone.reduce((a, b) => a + b.n, 0);
       const lostValue = value - holdValue(s.data.cargo);
       if (s.data.trip.on) s.data.loop.tripsLost++;
       this.events.clear();
+      this.strangers.clear();
       this.vehicles.reset();
       this.raiderRun.clear();
       if (s.data.daily.active) this.endDaily(0, true);
@@ -1966,7 +1981,10 @@ export class Game implements GameAPI {
       this.clearPickups();
       this.persistShip();
       s.commit();
-      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `The sea came over the rails. A Driftholm tug found you and towed you home${lost ? `. The hold went over the side: <b>${lost} items, ${lostValue}g</b>` : ''}. Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again', true);
+      const tow = osric === 'tows'
+        ? `The last thing you hear is a radio, loudly. Osric Pell tows you all the way in behind a hatchback, one arm out of the window${saved ? `. He went in twice after the <b>${item(saved).name}</b>. “You’d have done it for me.”` : '.'}`
+        : `The sea came over the rails. ${osric === 'passes' ? 'A hatchback slowed down beside you, very quiet, had a good look, and drove on. Hours later a' : 'A'} Driftholm tug found you and towed you home.`;
+      this.ui.revealInfo('Swamped', 'Towed home to Driftholm', `${tow}${lost ? ` The hold went over the side: <b>${lost} item${lost > 1 ? 's' : ''}, ${lostValue}g</b>.` : ''} Your gold, your boat and your vault are safe.<br><br>Dock before the squall to bank your hold.`, 'Never again', true);
     }));
   }
   /** 0 afloat .. 1 gone under: how far the sea has her (updateBoat settles, tips and heels her by it). */
@@ -2646,6 +2664,8 @@ export class Game implements GameAPI {
       for (const r of this.raiders.positions()) blips.push({ x: r.x - px, z: r.z - pz, kind: 'raider' });
     }
     for (const cw of CASTAWAYS) if (!s.castaways.includes(cw.id) && Math.hypot(cw.x - px, cw.z - pz) < range * 1.4) blips.push({ x: cw.x - px, z: cw.z - pz, kind: 'castaway' });
+    const stranger = this.strangers.now;
+    if (stranger && !stranger.done) blips.push({ x: stranger.x - px, z: stranger.z - pz, kind: 'stranger' });
     this.ui.setRadar(blips, range, this.mode === 'sail' ? this.boat.heading : this.foot.heading, this.camYaw, !!st.radar);
     this.ui.setCritical(this.mode === 'sail' && s.hull < st.hullMax * 0.25);
     this.ui.setAfoot(this.mode === 'foot', s.quest !== 'free');
@@ -2984,6 +3004,7 @@ export class Game implements GameAPI {
     if (this.started) {
       this.wrecks.update(dt);
       this.events.update(dt);
+      this.strangers.update(dt);
       this.vehicles.update(dt);
       if (!this.cine) this.summit.update(dt); // no lightning or Queen while an ending plays
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
@@ -3523,6 +3544,7 @@ export class Game implements GameAPI {
         if (this.store.data.castaways.includes(cw.id)) continue;
         if (Math.hypot(b.x - cw.x, b.z - cw.z) < 12 + this.ship.beam) acts.push({ id: `rescue:${cw.id}`, icon: 'ring', label: 'RESCUE', glow: true });
       }
+      if (this.strangers.inReach()) acts.push({ id: 'hail', icon: 'crew', label: 'HAIL', glow: true });
       for (const m of SEA_MARKS) {
         if (this.store.data.flags.includes(`found_${m.id}`)) continue;
         if (Math.hypot(b.x - m.x, b.z - m.z) < 24 + this.ship.beam) acts.push({ id: `mark:${m.id}`, icon: 'lens', label: 'INVESTIGATE', glow: true });

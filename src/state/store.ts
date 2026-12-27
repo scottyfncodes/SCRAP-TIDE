@@ -1,4 +1,5 @@
 // Persistent player state. Saved to localStorage with schema versioning + backup slot.
+import { STRANGER_MAP, type Met } from '../data/strangers';
 import type { Edition } from './edition';
 import { earnedHonours } from '../data/achievements';
 import { CATALOG_ITEMS, ITEM_MAP, item, type Category } from '../data/items';
@@ -94,6 +95,7 @@ export interface SaveData {
   standing: Partial<Record<'driftholm' | 'hollow' | 'helios', number>>;
   garden: Partial<Record<'driftholm' | 'hollow' | 'helios', number>>;
   beats: string[]; // character arc beats seen (data/arcs.ts, PR 2.3)
+  met: Record<string, Met>; // strangers met at sea: what you chose, and on which trip (data/strangers.ts)
   // v6: push-your-luck trips (loop pass, game/trip.ts)
   trip: { on: boolean; t: number; hauls: number; startGold: number; marks?: { kind: string; x: number; z: number; id?: string }[] };
   loop: { banked: number; bestHold: number; tripsBanked: number; tripsLost: number; perfects: number };
@@ -163,6 +165,7 @@ export function freshSave(): SaveData {
     standing: {},
     garden: {},
     beats: [],
+    met: {},
     trip: { on: false, t: 0, hauls: 0, startGold: 0, marks: [] },
     loop: { banked: 0, bestHold: 0, tripsBanked: 0, tripsLost: 0, perfects: 0 },
     jobs: freshJobs(now),
@@ -211,6 +214,7 @@ export function migrate(raw: any): SaveData {
   merged.standing = { ...(raw.standing ?? {}) };
   merged.garden = { ...(raw.garden ?? {}) };
   merged.beats = Array.isArray(raw.beats) ? raw.beats.filter((x: unknown) => typeof x === 'string') : [];
+  merged.met = Object.fromEntries(Object.entries(raw.met ?? {}).filter(([id, m]: [string, any]) => STRANGER_MAP[id] && typeof m?.c === 'string' && Number.isFinite(m.t))) as SaveData['met'];
   // v6: trips. An older save is mid-voyage with no trip clock: it starts fresh (on, at zero) if she is at sea.
   const t = raw.trip ?? {};
   merged.trip = {
