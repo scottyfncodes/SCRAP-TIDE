@@ -14,7 +14,7 @@ export const VAN_HELM: HelmStation = {
   stance: 'stand', seat: V(0.14, 0.69, -2.12), hips: V(0.14, 1.58, -2.12), yaw: 0,
   footL: V(0.28, 0.77, -2.02), footR: V(0.0, 0.77, -2.2),
   tiller: { hand: 'L', pivot: V(0.46, 1.42, -2.68), grip: V(0.46, 1.58, -2.12), swing: 0 },
-  restL: V(0.4, 1.55, -2.1), restR: V(-0.14, 1.58, -2.02),
+  restL: V(0.4, 1.55, -2.1), restR: V(-0.44, 2.2, -2.06), // steadying the crate of fish on the shoulder
 };
 
 export interface RivalBoat {
