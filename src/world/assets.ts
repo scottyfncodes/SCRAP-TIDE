@@ -9,8 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // the ship models ship Meshopt-compressed (EXT_meshopt_compression + KHR_mesh_quantization); the decoder comes with three
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { merge, vcMat, toonGradient, weather, paint } from './materials';
-import { CHARACTER_FORM, FORM_SHADE, FORM_SHADED_CHARACTERS, WORLD_PALETTE, PLASTIC_ACCENTS, isFormShaded, type FormShadeParams } from './style';
-import { pagePreviewCast } from '../state/preview';
+import { CHARACTER_FORM, FORM_SHADE, WORLD_PALETTE, PLASTIC_ACCENTS, isFormShaded, type FormShadeParams } from './style';
 import { markShared, markTreeShared } from './lifecycle';
 
 export const MODEL_FILES = [
@@ -100,21 +99,17 @@ export const GEAR_MODEL_FILES: readonly string[] = ['tb_gear_kit'];
 const lazyFile = (f: string) => UPGRADE_MODEL_FILES.includes(f) || VESSEL_MODEL_FILES.includes(f) || VEHICLE_MODEL_FILES.includes(f) || GEAR_MODEL_FILES.includes(f);
 const CORE_MODEL_FILES: readonly string[] = MODEL_FILES.filter((f) => !lazyFile(f));
 
-export const CREW_FILES = ['mechanic', 'navigator', 'salvager', 'fisher', 'lookout', 'defender'] as const;
+/** Who works which berth aboard (data/crew.ts roles). */
+export const CREW_CAST = { mechanic: 'tb_cast_juno', navigator: 'tb_cast_mara', salvager: 'tb_cast_bram', fisher: 'tb_cast_tomas', lookout: 'tb_cast_kai', defender: 'tb_cast_ines' } as const;
+export const CAPTAIN_FILE = 'tb_cast_captain';
+export const RAIDER_FILE = 'tb_cast_rustfang';
+/** Driftholm: the four behind the counters and the four on the pier (world/townsfolk.ts). */
+export const FOLK_FILES = ['tb_cast_marlo', 'tb_cast_pip', 'tb_cast_wren', 'tb_cast_odessa', 'tb_cast_docker', 'tb_cast_mender', 'tb_cast_hawker', 'tb_cast_sprat'] as const;
 /**
- * Scavenger cast (creative/3d-characters): the captain, Driftholm's townsfolk and the Rustfang raiders. The captain and
- * the raiders are the Jury-Rigged cast (docs/jury-rigged), the default since Phase 3, Batch 2
- * (docs/reforged/phase3/); the earlier tb_captain and tb_raider stay on disk as history and are no longer fetched.
+ * The cast (creative/3d-cast, STYLE-GUIDE §14): sixteen people, each their own body, kit and way of moving. The casts they
+ * replaced (tb_captain, tb_jury_*, tb_crew_*, tb_npc_*) stay on disk as history and are no longer fetched.
  */
-export const CHARACTER_FILES = ['tb_jury_captain', 'tb_npc_trader', 'tb_npc_elder', 'tb_npc_dockhand', 'tb_jury_raider'] as const;
-/**
- * C1 (docs/visual-audit/, STYLE-GUIDE §14): the redesigned cast, built in creative/3d-cast. A ?cast=c1 visit swaps them in
- * for the people they replace. They are authored at their true size, so they are drawn at scale 1 (`trueScale`).
- */
-export const C1_FILES = { captain: 'tb_c1_captain', fisher: 'tb_c1_tomas', mechanic: 'tb_c1_juno' } as const;
-const castC1 = () => pagePreviewCast() === 'c1';
-/** The captain's model for this visit. */
-export const captainFile = () => (castC1() ? C1_FILES.captain : 'tb_jury_captain');
+export const CAST_FILES: readonly string[] = [CAPTAIN_FILE, RAIDER_FILE, ...Object.values(CREW_CAST), ...FOLK_FILES];
 
 const gltfs = new Map<string, GLTF>();
 const partCache = new Map<string, { geo: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } | null>();
@@ -184,7 +179,7 @@ export function loadCrew() {
   if (!crewPromise) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // (the Rustfang raiders ride wave runners: their model comes with the cast, whoever owns one)
-    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...[...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES, ...(castC1() ? Object.values(C1_FILES) : [])].map((n) => loadOne(loader, n))]).then(() => undefined);
+    crewPromise = Promise.all([loadModelFiles(['tb_waverunner']), ...CAST_FILES.map((n) => loadOne(loader, n))]).then(() => undefined);
   }
   return crewPromise;
 }
@@ -295,7 +290,8 @@ export function formShade(geo: THREE.BufferGeometry, F: FormShadeParams = FORM_S
       g = open.g + (g - open.g) * w;
       b = open.b + (b - open.b) * w;
     }
-    col.setXYZ(i, r, g, b);
+    // (a quantised colour over 1 wraps round to 0: a lit lamp came out green)
+    col.setXYZ(i, Math.min(1, r), Math.min(1, g), Math.min(1, b));
   }
   col.needsUpdate = true;
   return geo;
@@ -624,16 +620,10 @@ export function tagAccents(geo: THREE.BufferGeometry) {
 }
 /** The raw GLB of a loaded file (measurement scripts only, docs/jury-rigged). */
 export const gltfOf = (file: string) => gltfs.get(file) ?? null;
-/**
- * The scale the 5.5-head cast (Jury-Rigged proportions: the crew and townsfolk since Phase 3, Batch 3) is drawn at. Their
- * models stand about 15 % shorter than the 7.3-head ones they replaced; at 1.08 they keep the height relative to the
- * captain they always had (the captain is drawn at 1.16), so everyone is about 8 % shorter than before, together.
- */
-export const CAST_SCALE = 1.08;
-/** A rigged crew member (MeshCraft survivor, Mixamo-named bones) with its own mixer and actions. */
+/** A rigged crew member (Mixamo-named bones) with its own mixer and actions. */
 export function crewModel(role: string) {
-  const c1 = castC1() ? (C1_FILES as Record<string, string>)[role] : undefined;
-  return characterModel(c1 ?? `tb_crew_${role}`);
+  const f = CREW_CAST[role as keyof typeof CREW_CAST];
+  return f ? characterModel(f) : null;
 }
 
 const formShaded = new WeakSet<THREE.BufferGeometry>();
@@ -644,17 +634,14 @@ export function characterModel(file: string): Character | null {
   if (!g) return null;
   const root = SkeletonUtils.clone(g.scene);
   mergeSkinned(root);
-  const shapeByLight = FORM_SHADED_CHARACTERS.includes(file) || file.startsWith('tb_jury_') || file.startsWith('tb_c1_');
-  // the accent colours on the 5.5-head cast (Jury-Rigged captain and raiders; the crew and townsfolk since Phase 3, Batch 3)
-  // are sun-faded plastic: they fade, never rust
-  const plastic = /^tb_(jury_|crew_|npc_|c1_)/.test(file);
-  root.userData.trueScale = file.startsWith('tb_c1_');
+  // the cast's accent colours are sun-faded plastic: they fade, never rust
+  const cast = file.startsWith('tb_cast_');
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    if (plastic && m.geometry.attributes.color && !m.geometry.attributes.accent) tagAccents(m.geometry);
+    if (cast && m.geometry.attributes.color && !m.geometry.attributes.accent) tagAccents(m.geometry);
     // style.ts CHARACTER_FORM, once per geometry (clones share the GLB's geometry unless mergeSkinned rebuilt it)
-    if (shapeByLight && m.geometry.attributes.color && !formShaded.has(m.geometry)) {
+    if (cast && m.geometry.attributes.color && !formShaded.has(m.geometry)) {
       formShaded.add(m.geometry);
       formShade(m.geometry, CHARACTER_FORM);
     }

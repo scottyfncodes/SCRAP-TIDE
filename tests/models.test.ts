@@ -2,7 +2,7 @@
 // vertex colours (the game's toon pipeline) and contains every node the code asks for by name.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { MODEL_FILES, CREW_FILES, CHARACTER_FILES } from '../src/world/assets';
+import { MODEL_FILES, CAST_FILES, CREW_CAST, CAPTAIN_FILE, RAIDER_FILE, FOLK_FILES } from '../src/world/assets';
 
 function glbJson(path: string) {
   const b = readFileSync(path);
@@ -78,7 +78,7 @@ const NEEDED: Record<string, string[]> = {
 };
 
 describe('GITCRAFT models in public/models', () => {
-  const files = [...MODEL_FILES, ...CREW_FILES.map((r) => `tb_crew_${r}`), ...CHARACTER_FILES];
+  const files = [...MODEL_FILES, ...CAST_FILES];
   it.each(files)('%s is a valid, vertex-coloured glTF with its nodes', (name) => {
     const path = `public/models/${name}.glb`;
     expect(existsSync(path), path).toBe(true);
@@ -113,26 +113,26 @@ describe('GITCRAFT models in public/models', () => {
     }
   });
   it('the cast are people, not block toys: one skinned primitive, 4k+ triangles, a sculpted head, smooth normals', () => {
-    const NEED: Record<string, string[]> = { tb_jury_captain: ['Idle', 'Walk', 'Sit', 'Dig', 'Cheer'], tb_jury_raider: ['Idle', 'Attack'], tb_npc_trader: ['Idle', 'Interact'],
-      tb_npc_elder: ['Idle', 'Interact'], tb_npc_dockhand: ['Idle', 'Interact'] };
-    for (const f of [...CHARACTER_FILES, ...CREW_FILES.map((r) => `tb_crew_${r}`)]) {
+    const NEED: Record<string, string[]> = { [CAPTAIN_FILE]: ['Idle', 'Look', 'Sit', 'Dig', 'Cheer', 'Interact'], [RAIDER_FILE]: ['Idle', 'Attack'] };
+    for (const f of FOLK_FILES) NEED[f] = ['Idle', 'Interact'];
+    for (const f of CAST_FILES) {
       const j = glbJson(`public/models/${f}.glb`);
       const prims = j.meshes.flatMap((m: { primitives: unknown[] }) => m.primitives);
       expect(prims.length, `${f} draws in one call`).toBe(1);
       const p = prims[0] as { attributes: Record<string, number>; indices: number };
       expect(p.attributes.NORMAL, `${f} keeps smooth normals`).toBeDefined();
       expect(p.attributes.JOINTS_0 !== undefined && p.attributes.WEIGHTS_0 !== undefined, f).toBe(true);
-      expect(j.accessors[p.indices].count / 3, `${f} triangles`).toBeGreaterThan(4000);
+      expect(j.accessors[p.indices].count / 3, `${f} triangles`).toBeGreaterThan(f === 'tb_cast_sprat' ? 3000 : 4000); // (Sprat is a child: 1.3 m and half the clothes)
       const clips = (j.animations ?? []).map((a: { name: string }) => a.name);
-      for (const c of NEED[f] ?? ['Idle', 'Walk', 'Interact', 'Attack', 'Cheer']) expect(clips, `${f} clip ${c}`).toContain(c);
+      for (const c of NEED[f] ?? ['Idle', 'Work', 'Brace', 'Cheer', 'Interact']) expect(clips, `${f} clip ${c}`).toContain(c);
       // skinned mesh at the scene root (glTF ignores a skinned mesh's parent transform)
       const meshNode = j.nodes.findIndex((n: { mesh?: number }) => n.mesh !== undefined);
       expect(j.nodes.some((n: { children?: number[] }) => (n.children ?? []).includes(meshNode)), `${f} mesh is a root node`).toBe(false);
     }
   });
   it('crew characters are rigged with Mixamo-named bones and an Idle clip', () => {
-    for (const r of CREW_FILES) {
-      const j = glbJson(`public/models/tb_crew_${r}.glb`);
+    for (const f of Object.values(CREW_CAST)) {
+      const j = glbJson(`public/models/${f}.glb`);
       expect(j.skins?.length).toBeGreaterThan(0);
       expect((j.animations ?? []).map((a: { name: string }) => a.name)).toContain('Idle');
       expect(j.nodes.some((n: { name?: string }) => /mixamorig:Hips|Hips/.test(n.name ?? ''))).toBe(true);

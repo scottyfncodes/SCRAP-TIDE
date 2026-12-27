@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_odessa.blend\"\n{\"who\": \"odessa\", \"tris\": 5629, \"height\": 1.946, \"bones\": 24, \"miss_m\": {\"Idle\": 0.0, \"Interact\": 0.0}}\n", "objects": ["odessa", "odessa_mesh", "odessa_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/odessa"]}}

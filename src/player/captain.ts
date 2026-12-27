@@ -6,6 +6,7 @@ import { paint, xf, merge, vcMat } from '../world/materials';
 import { part, type Character } from '../world/assets';
 import { SeatRider, type SeatMotion } from './ride';
 import { HelmPoser, type HelmTargets } from './helm';
+import { Life } from './life';
 import { WALK, RUN, captureRest, buildGaitClip, strideAt, retune, BASE_LEG, type GaitParams } from './gait';
 
 const CLIP_FOR: Record<string, string> = { idle: 'Idle', sit: 'Sit', dig: 'Dig', cheer: 'Cheer' };
@@ -47,17 +48,24 @@ export class Captain {
   private poser: HelmPoser | null = null;
   private helmW = 0;
   private charY = 0;
+  /** gaze, footing, follow-through and everything that hangs off them (player/life.ts) */
+  private life: Life | null = null;
+  /** a point in the world the captain is looking at (set by the game each frame; null: straight ahead) */
+  look: THREE.Vector3 | null = null;
+  wind: THREE.Vector3 | null = null;
+  /** seconds stood still, and how long the current look-about lasts */
+  private still = 0;
+  private lookFor = 0;
   /** current walk↔run mix (0..1), for footstep weight */
   runMix = 0;
   /** heel strike: side +1 left / -1 right, run mix 0..1 */
   onStep: ((side: 1 | -1, run: number) => void) | null = null;
 
   /** Swap the stand-in for the rigged character. */
-  /** the walk and run this rig plays (retuned for the Jury-Rigged captain's shorter legs) */
+  /** the walk and run this rig plays (retuned to the length of its legs) */
   private gaits: { walk: GaitParams; run: GaitParams } = { walk: WALK, run: RUN };
 
-  /** `stylised`: the Jury-Rigged 5.5-head captain (docs/jury-rigged), a touch larger so the hero keeps presence. */
-  useCharacter(c: Character, stylised = false, scale?: number) {
+  useCharacter(c: Character) {
     this.char = c;
     this.body.visible = false;
     this.charY = c.root.position.y;
@@ -65,7 +73,9 @@ export class Captain {
     this.rider = rider.ok ? rider : null;
     const poser = new HelmPoser(c.root); // read from the bind pose, before any clip plays
     this.poser = poser.ok ? poser : null;
-    c.root.scale.setScalar(scale ?? (stylised ? 1.16 : 1.08));
+    const life = new Life(c.root);
+    this.life = life.ok ? life : null;
+    c.root.scale.setScalar(1 / this.root.scale.x); // the cast is modelled at its true size
     this.root.add(c.root);
     // a salvaged shovel in the right hand, shown while digging
     const hand = c.root.getObjectByName('mixamorigRightHand');
@@ -91,15 +101,13 @@ export class Captain {
     // procedural Walk + Run baked onto this skeleton (captured in its rest pose, before any clip plays)
     const rest = captureRest(c.root);
     if (rest) {
-      if (stylised) {
-        // same gait engine, retuned to this rig: lengths follow the leg, hip height follows the rest pose
-        const k = (rest.thigh + rest.shin) / BASE_LEG;
-        const hip = rest.p.Hips.y; // captureRest measures in the character root's own (unscaled) space
-        this.gaits = {
-          walk: retune(WALK, k, hip * (WALK.hipHeight / 0.95), 1.14, 1.3, Math.sqrt(k)),
-          run: retune(RUN, k, hip * (RUN.hipHeight / 0.95), 1.14, 1.15),
-        };
-      }
+      // same gait engine, retuned to this rig: lengths follow the leg, hip height follows the rest pose
+      const k = (rest.thigh + rest.shin) / BASE_LEG;
+      const hip = rest.p.Hips.y; // captureRest measures in the character root's own (unscaled) space
+      this.gaits = {
+        walk: retune(WALK, k, hip * (WALK.hipHeight / 0.95), 1.14, 1.3, Math.sqrt(k)),
+        run: retune(RUN, k, hip * (RUN.hipHeight / 0.95), 1.14, 1.15),
+      };
       const walk = c.mixer.clipAction(buildGaitClip(rest, this.gaits.walk));
       const run = c.mixer.clipAction(buildGaitClip(rest, this.gaits.run));
       for (const a of [walk, run]) a.timeScale = 0; // time is driven from the ground-speed phase
@@ -133,6 +141,7 @@ export class Captain {
     target.clear();
     let rate = 9;
     if (moving && loco) {
+      this.still = this.lookFor = 0;
       const s = strideAt(this.gaits.walk, this.gaits.run, v);
       this.runMix = s.run;
       target.set(loco.walk, 1 - s.run);
@@ -148,13 +157,22 @@ export class Captain {
     } else {
       // at the helm the body is posed over Idle (player/helm.ts); the stock Sit clip is the fallback
       const helming = this.pose === 'sit' && !!this.helm && !!this.poser;
-      const a = c.actions[CLIP_FOR[this.pose === 'walk' || helming ? 'idle' : this.pose]] ?? c.actions.Idle;
+      // left standing a while, they have a proper look round: the horizon, the boat, back again
+      this.still = this.pose === 'idle' ? this.still + dt : 0;
+      if (this.lookFor > 0) this.lookFor -= dt;
+      const about = c.actions.Look;
+      if (about && this.still > 9) {
+        this.still = -about.getClip().duration - Math.random() * 6;
+        this.lookFor = about.getClip().duration - 0.5;
+      }
+      const looking = this.pose === 'idle' && this.lookFor > 0 && about;
+      const a = looking || (c.actions[CLIP_FOR[this.pose === 'walk' || helming ? 'idle' : this.pose]] ?? c.actions.Idle);
       if (a) {
         // restart one-shot style clips when they come in from nothing
-        if ((this.weights.get(a) ?? 0) < 0.02 && this.pose !== 'idle') a.reset().play();
+        if ((this.weights.get(a) ?? 0) < 0.02 && (this.pose !== 'idle' || looking)) a.reset().play();
         target.set(a, 1);
       }
-      if (this.pose === 'idle' || this.pose === 'walk') rate = 7;
+      if (this.pose === 'idle' || this.pose === 'walk') rate = looking ? 3.5 : 7;
     }
     let sum = 0;
     const k = 1 - Math.exp(-dt * rate);
@@ -184,6 +202,7 @@ export class Captain {
     this.lean.x += (accLean - this.lean.x) * lk;
     this.lean.y += (turnLean - this.lean.y) * lk;
     c.root.rotation.set(this.lean.x, 0, this.lean.y);
+    this.life?.undo();
     this.poser?.undo(); // last frame's helm pose and balance layer come off before the clips write this frame's
     this.rider?.undo();
     c.mixer.update(dt);
@@ -194,6 +213,7 @@ export class Captain {
     const helm = this.pose === 'sit' && this.helm && this.poser ? this.helm : null;
     this.helmW = helm ? Math.min(1, this.helmW + dt * 3) : 0;
     if (helm) this.poser!.apply(this.root, helm, this.helmW * this.helmW * (3 - 2 * this.helmW));
+    this.life?.apply(dt, { look: this.pose === 'idle' && this.lookFor > 0 ? null : this.look, stand: this.pose !== 'sit' && !moving, ground: this.root.parent, wind: this.wind, amount: this.pose === 'sit' ? this.seatAmount : 1 });
   }
 
   constructor() {

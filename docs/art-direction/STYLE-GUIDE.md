@@ -329,8 +329,9 @@ The questions every character must answer (the people's version of §11):
 
 Construction rules:
 
-1. **Designed per person.** Each person has their own build script and proportions. Shared code is limited to the rig
-   (22 Mixamo-named bones), skinning and clip helpers. The old generator (`creative/3d-characters/scripts/survivors.py`)
+1. **Designed per person.** Each person has their own design and proportions (`creative/3d-cast/scripts/`). Shared code is
+   limited to the rig (22 Mixamo-named bones, plus up to three `dangle_*` bones for what hangs off that person), skinning
+   and clip helpers. The old generator (`creative/3d-characters/scripts/survivors.py`)
    is history, not a starting point.
 2. **Detail where it reads.** Spend triangles on the silhouette (headgear, kit, hands, boots), not on anatomy that is
    4–30 px on screen. Props about a quarter thicker than life, as with the gear kit (§11.12).
@@ -339,10 +340,16 @@ Construction rules:
    `weather()` (§4).
 4. **Stylised adults.** About 5 heads, build varying by person: thick working limbs, broad hands, a planted stance.
    Not chibi, not caricature, not realism.
-5. **Movement is characterisation.** Every crew member has their own idle; deck reactions reuse the rig's existing
-   clips. The captain keeps the procedural gait (`gait.ts retune()`) and helm IK, which read their numbers from the new
+5. **Movement is characterisation.** Every person has their own clips, posed for their body and their kit: nobody borrows
+   anybody's. Crew: Idle, Work (their job), Brace, Cheer, Interact. Townsfolk: Idle, Interact. Poses are held, overlapped and
+   arrive a beat apart (hips, chest, head, hands), never a loop that breathes in place.
+6. **They live in the world, not in the clip.** Over the clip, `src/player/life.ts` keeps the feet planted (a foot stays
+   where it was put until the body has moved off it, then steps), the body nearer upright than the deck, the eyes on
+   whoever matters, and coats, scarves, cables and lanterns swinging. It is laid over the pose and taken off again, so it
+   works with any clip. Nobody swivels on the spot, slides to a stop or moves in step with their neighbour. The captain keeps the procedural gait (`gait.ts retune()`) and helm IK, which read their numbers from the new
    rest pose.
-6. **Budgets.** As §2. Measured at matched frames on every vessel, and at Driftholm on foot.
+7. **Budgets.** One skinned draw, at most 7,000 triangles, 400 KB and 25 bones a person. No two front outlines share more
+   than 76 % (`tests/cast.test.ts`; the cast before this averaged 79 %). Otherwise as §2. Measured at matched frames on every vessel, and at Driftholm on foot.
 
 ## 15. Islands: the drowned world tells its story (approved Dec 2026)
 

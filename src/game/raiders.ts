@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import type { Game } from './game';
 import { RAIDER_ZONES, type RaiderZone } from '../data/world';
 import { item } from '../data/items';
-import { characterModel, type Character } from '../world/assets';
+import { characterModel, RAIDER_FILE } from '../world/assets';
+import { Person } from '../player/person';
 import { buildRaiderRunner, mountRider, poseRaider, runnerReady, type RaiderRunner } from '../world/raiderRunner';
 import { batchCrew, releaseBoat } from '../world/crewBatch';
 import { angleDiff, clamp } from '../core/noise';
@@ -32,7 +33,7 @@ interface Raider {
   timer: number;
   zone: RaiderZone;
   ph: number;
-  crew: Character[];
+  crew: Person[];
   attacking: boolean;
   /** the wave runner and its rider (null on a Jawboat, which carries its crew) */
   run: RaiderRunner | null;
@@ -71,6 +72,24 @@ export class Raiders {
     return d;
   }
 
+  /** The nearest boat that is after the captain, if one is within `r` m (what the crew turn to look at). */
+  threat(r: number): { x: number; z: number } | null {
+    const b = this.g.boat;
+    let best: Raider | null = null, d = r;
+    for (const x of this.list) {
+      if (x.state !== 'chase') continue;
+      const k = Math.hypot(x.x - b.x, x.z - b.z);
+      if (k < d) {
+        d = k;
+        best = x;
+      }
+    }
+    return best;
+  }
+
+  /** the captain, for the riders to keep their eyes on */
+  private prey = new THREE.Vector3();
+
   private spawn(z: RaiderZone) {
     for (let i = 0; i < z.count; i++) {
       const a = (i / z.count) * Math.PI * 2;
@@ -103,20 +122,16 @@ export class Raiders {
     }
     if (r.crew.length) return;
     const spots = JAWBOAT_CREW;
-    for (const p of spots) {
-      const c = characterModel('tb_jury_raider');
+    for (const p0 of spots) {
+      const c = characterModel(RAIDER_FILE);
       if (!c) return;
-      c.root.position.set(p.x, p.y, p.z);
-      c.root.rotation.y = p.ry;
+      const p = new Person(c, r.ph + p0.z);
+      c.root.position.set(p0.x, p0.y, p0.z);
+      c.root.rotation.y = p0.ry;
       r.obj.add(c.root);
-      const idle = c.actions.Idle;
-      if (idle) {
-        idle.time = r.ph + p.z;
-        idle.play();
-      }
-      r.crew.push(c);
+      r.crew.push(p);
     }
-    batchCrew(r.obj, r.crew);
+    batchCrew(r.obj, r.crew.map((p) => p.c));
   }
 
   /** Characters stream in after the title: give runners already on the water their riders. */
@@ -162,20 +177,14 @@ export class Raiders {
     for (const r of this.list) {
       r.timer -= dt;
       const dToP = Math.hypot(px - r.x, pz - r.z);
+      this.prey.set(px, 2.2, pz);
       // the bow raider waves the cutlass when they close in
       const attack = r.state === 'chase' && dToP < 40;
       if (attack !== r.attacking && r.crew[0]) {
         r.attacking = attack;
-        const c = r.crew[0];
-        const to = attack ? c.actions.Attack : c.actions.Idle;
-        const from = attack ? c.actions.Idle : c.actions.Attack;
-        if (to && from) {
-          to.reset().play();
-          if (attack) to.setLoop(THREE.LoopRepeat, Infinity);
-          from.crossFadeTo(to, 0.2, false);
-        }
+        r.crew[0].settle(attack ? 'Attack' : 'Idle', attack ? 9 : 5);
       }
-      if (dToP < 260) for (const c of r.crew) c.mixer.update(dt);
+      if (dToP < 260) for (const p of r.crew) p.update(dt, dToP < 120 ? { look: exposed && dToP < 90 ? this.prey : null, stand: true } : null);
       const h0 = r.heading;
       const zoneD = Math.hypot(px - r.zone.x, pz - r.zone.z);
       const chaseR = r.zone.r * (defender ? 0.6 : 1);
@@ -245,7 +254,7 @@ export class Raiders {
         r.hop += (Math.max(0, Math.sin(g.renderT * (2.2 + k * 2.6) + r.ph * 5)) * 0.16 * k - r.hop) * Math.min(1, dt * 10);
         r.obj.position.set(r.x, w.y + 0.02 + r.hop, r.z);
         r.obj.rotation.set(-w.dz * 0.5 - 0.1 * k - r.hop * 0.5, r.heading, w.dx * 0.5 - r.turn * 0.5 * k, 'YXZ');
-        if (dToP < 300) poseRaider(r.run, dt, r.turn, Math.min(1, k), attack);
+        if (dToP < 300) poseRaider(r.run, dt, r.turn, Math.min(1, k), attack, exposed && dToP < 90 ? this.prey : null);
         if (r.speed > 3 && Math.random() < 0.7) g.foam.emit(new THREE.Vector3(r.x - Math.sin(r.heading) * 1.9, w.y + 0.25, r.z - Math.cos(r.heading) * 1.9), 1 + (k > 0.7 ? 1 : 0), '#ffffff', 0.9, 1.4 + k * 2.2, 1.1, 1.5, 0.6);
       } else {
         r.obj.position.set(r.x, w.y + 0.05, r.z);

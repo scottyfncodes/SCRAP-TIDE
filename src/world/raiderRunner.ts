@@ -7,9 +7,10 @@
 // crouched over the bars, posed by the same helm poser that seats the captain (player/helm.ts). Closing for the ram,
 // the rider lets go with one hand and swings the blade.
 import * as THREE from 'three';
-import { sceneModel, tintModel, characterModel, glowMat, type Character } from './assets';
+import { sceneModel, tintModel, characterModel, glowMat, RAIDER_FILE, type Character } from './assets';
 import { paint, xf, merge, vcMat } from './materials';
 import { HelmPoser, newTargets, type HelmTargets } from '../player/helm';
+import { Life } from '../player/life';
 
 const FILE = 'tb_waverunner';
 const RUST = '#8e2f1c', SOOT = '#26211f', STEEL = '#5a5f66', RAG = '#c0392b';
@@ -19,6 +20,7 @@ export interface RaiderRunner {
   /** null until the cast has streamed in */
   rider: Character | null;
   poser: HelmPoser | null;
+  life: Life | null;
   targets: HelmTargets;
   /** 0..1 eased: swinging the blade */
   swing: number;
@@ -76,7 +78,7 @@ export function buildRaiderRunner(phase = 0): RaiderRunner {
   const rag = new THREE.Mesh(d.rag, vcMat({ side: THREE.DoubleSide }));
   rag.position.set(-0.22, 2.55, -1.29);
   obj.add(rag);
-  const r: RaiderRunner = { obj, rider: null, poser: null, targets: newTargets(), swing: 0, t: phase, rag, model: !!m };
+  const r: RaiderRunner = { obj, rider: null, poser: null, life: null, targets: newTargets(), swing: 0, t: phase, rag, model: !!m };
   mountRider(r);
   return r;
 }
@@ -84,9 +86,10 @@ export function buildRaiderRunner(phase = 0): RaiderRunner {
 /** Put the Rustfang rider on (a no-op until the cast has streamed in, or if one is already aboard). */
 export function mountRider(r: RaiderRunner) {
   if (r.rider) return;
-  const c = characterModel('tb_jury_raider');
+  const c = characterModel(RAIDER_FILE);
   if (!c) return;
   const poser = new HelmPoser(c.root); // bind pose, before any clip plays
+  const life = new Life(c.root);
   if (!poser.ok) return;
   r.obj.add(c.root);
   const idle = c.actions.Idle;
@@ -96,6 +99,7 @@ export function mountRider(r: RaiderRunner) {
   }
   r.rider = c;
   r.poser = poser;
+  r.life = life;
   poseRaider(r, 0, 0, 0.5, false); // astride from the first frame, however far off they are
 }
 
@@ -103,7 +107,7 @@ export function mountRider(r: RaiderRunner) {
  * Animate one runner's rider for this frame: crouched over the bars, leaning into the turn (`turn` -1..1, + = to
  * port), flat out with `speed` 0..1, and with `attack` on, one hand off the bars swinging the blade overhead.
  */
-export function poseRaider(r: RaiderRunner, dt: number, turn: number, speed: number, attack: boolean) {
+export function poseRaider(r: RaiderRunner, dt: number, turn: number, speed: number, attack: boolean, prey: THREE.Vector3 | null = null) {
   r.t += dt;
   r.swing += ((attack ? 1 : 0) - r.swing) * (1 - Math.exp(-dt * 6));
   if (r.rag) {
@@ -113,6 +117,7 @@ export function poseRaider(r: RaiderRunner, dt: number, turn: number, speed: num
   }
   const c = r.rider, p = r.poser;
   if (!c || !p) return;
+  r.life?.undo();
   p.undo();
   c.mixer.update(dt);
   const t = r.targets, k = r.swing;
@@ -131,4 +136,5 @@ export function poseRaider(r: RaiderRunner, dt: number, turn: number, speed: num
   t.look = turn * 0.4;
   t.nod = -crouch * 0.9; // chin up: eyes on the prey, not the cowl
   p.apply(r.obj, t, 1);
+  r.life?.apply(dt, { look: prey }); // eyes on you, coat rags in the wind
 }

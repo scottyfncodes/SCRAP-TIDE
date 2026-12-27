@@ -1,27 +1,26 @@
-// Phase 3, Batch 2 (docs/reforged/phase3/): the Jury-Rigged captain and raiders are the default cast, and the Rustfang
-// Toll is in the normal world without touching progression or the economy.
+// Phase 3, Batch 2 (docs/reforged/phase3/): one cast for everybody (creative/3d-cast since the character pass), and the
+// Rustfang Toll is in the normal world without touching progression or the economy.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { CHARACTER_FILES } from '../src/world/assets';
+import { CAST_FILES } from '../src/world/assets';
 import { RAIDER_ZONES, SALVAGE_SITES, SETTLEMENTS } from '../src/data/world';
 import { TOLL, Kit, jawboat, tollGate } from '../src/world/jury';
 
 const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 describe('the default cast', () => {
-  it('fetches the Jury-Rigged captain and raider, and no longer the earlier two', () => {
-    expect(CHARACTER_FILES).toContain('tb_jury_captain');
-    expect(CHARACTER_FILES).toContain('tb_jury_raider');
-    expect(CHARACTER_FILES as readonly string[]).not.toContain('tb_captain');
-    expect(CHARACTER_FILES as readonly string[]).not.toContain('tb_raider');
+  it('fetches the captain and raider of the current cast, and none of the earlier ones', () => {
+    expect(CAST_FILES).toContain('tb_cast_captain');
+    expect(CAST_FILES).toContain('tb_cast_rustfang');
+    for (const f of CAST_FILES) expect(f).toMatch(/^tb_cast_/);
+    expect(new Set(CAST_FILES).size).toBe(16);
   });
   it('the raider is built without spiked bolts, a shoulder saw blade or back exhausts (practical kit only)', () => {
-    const src = readFileSync('creative/3d-characters/scripts/survivors.py', 'utf8');
-    const spec = src.slice(src.lastIndexOf('"jury_raider": dict('), src.lastIndexOf('held="glaive"'));
-    expect(spec).not.toMatch(/spikes\(|sawblade_pauldron\(|exhaust_pack\(/);
-    expect(spec).toMatch(/tyre_pauldron\("Left"\)/);
-    expect(spec).toMatch(/jerrycan_pack\(\)/);
+    const src = readFileSync('creative/3d-cast/scripts/rustfang.py', 'utf8');
+    expect(src).not.toMatch(/spikes\(|sawblade_pauldron|exhaust_pack/);
+    expect(src).toMatch(/tyre/i);
+    expect(src).toMatch(/fuel on the back/);
   });
 });
 

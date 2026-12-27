@@ -19,25 +19,90 @@
   "attribution": null,
   "source": "Parametric model made for this project (creative/3d-reforged/scavenger/butcher_van.sculta), evaluated with the offline tool Sculta"
  },
- "tb_c1_captain.glb": {
-  "license": "LicenseRef-Project-Owned",
-  "attribution": null,
-  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
- },
- "tb_c1_juno.glb": {
-  "license": "LicenseRef-Project-Owned",
-  "attribution": null,
-  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
- },
- "tb_c1_tomas.glb": {
-  "license": "LicenseRef-Project-Owned",
-  "attribution": null,
-  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts/cast.py, C1 blockout; docs/visual-audit)"
- },
  "tb_captain.glb": {
   "license": "LicenseRef-Project-Owned",
   "attribution": null,
   "source": "Procedural Blender/MeshCraft models made for this project (creative/3d-drowned, creative/3d-characters; docs/drowned-world/PRODUCTION-REPORT.md)"
+ },
+ "tb_cast_bram.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_captain.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_docker.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_hawker.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_ines.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_juno.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_kai.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_mara.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_marlo.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_mender.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_odessa.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_pip.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_rustfang.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_sprat.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_tomas.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
+ },
+ "tb_cast_wren.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
  },
  "tb_coast_kit.glb": {
   "license": "LicenseRef-Project-Owned",

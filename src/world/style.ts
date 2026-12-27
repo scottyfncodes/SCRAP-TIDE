@@ -112,23 +112,6 @@ export const CHARACTER_FORM = {
 export type FormShadeParams = { contactHeight: number; contactFloor: number; underside: number; topLift: number; blackLift: number };
 
 /**
- * Characters that get CHARACTER_FORM (GLB file names). The captain is the representative; the crew and Driftholm's
- * shopkeepers (who stand by the form-shaded shacks) share the path. Raiders are the next candidates.
- */
-export const FORM_SHADED_CHARACTERS: readonly string[] = [
-  'tb_captain',
-  'tb_npc_trader',
-  'tb_npc_elder',
-  'tb_npc_dockhand',
-  'tb_crew_mechanic',
-  'tb_crew_navigator',
-  'tb_crew_salvager',
-  'tb_crew_fisher',
-  'tb_crew_lookout',
-  'tb_crew_defender',
-];
-
-/**
  * Where the representative refinement is applied (kit file -> node names). This is the rollout list: adding a node
  * here gives it baked form shading with no other change. Keep the hero/important pieces first (see the detail
  * hierarchy in the style guide); background scenery can stay as it is.

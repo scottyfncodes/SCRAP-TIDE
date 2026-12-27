@@ -2,9 +2,10 @@
 // drums under the shop's own awning, with a Driftholm dockhand at the tiller. Until the model arrives (or if it never
 // does) the outpost kit's scrap boat sails instead, under a red rag.
 import * as THREE from 'three';
-import { model, characterModel, CAST_SCALE, type Character } from './assets';
+import { model, characterModel, type Character } from './assets';
 import { heroize } from './hero';
 import { HelmPoser, helmTargets, newTargets, type HelmStation } from '../player/helm';
+import { Life } from '../player/life';
 
 export const VAN = 'tb_butcher_van';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -21,6 +22,7 @@ export interface RivalBoat {
   /** null until the cast has streamed in, and aboard the stand-in */
   mate: Character | null;
   poser: HelmPoser | null;
+  life: Life | null;
 }
 
 export function buildRival(): RivalBoat {
@@ -28,18 +30,18 @@ export function buildRival(): RivalBoat {
   const van = model(VAN, 'butcher_van', { shadows: true });
   if (!van) {
     obj.add(standIn());
-    return { obj, mate: null, poser: null };
+    return { obj, mate: null, poser: null, life: null };
   }
   obj.add(van);
-  const r: RivalBoat = { obj, mate: null, poser: null };
-  const mate = characterModel('tb_npc_dockhand');
+  const r: RivalBoat = { obj, mate: null, poser: null, life: null };
+  const mate = characterModel('tb_cast_docker');
   const poser = mate && new HelmPoser(mate.root); // bind pose, before any clip plays
+  const life = mate && new Life(mate.root);
   if (mate && poser?.ok) {
     mate.root.position.copy(VAN_HELM.seat);
-    mate.root.scale.setScalar(CAST_SCALE);
     obj.add(mate.root);
     mate.actions.Idle?.play();
-    Object.assign(r, { mate, poser });
+    Object.assign(r, { mate, poser, life });
   }
   // she moves: her wear has to ride along with her, not slide over her (the hero materials pin it to the model)
   heroize(obj);
@@ -50,9 +52,11 @@ const targets = newTargets();
 /** Keep the hand on the tiller for this frame, once the boat has been placed. */
 export function updateRivalMate(r: RivalBoat, dt: number, t: number) {
   if (!r.mate || !r.poser) return;
+  r.life?.undo();
   r.poser.undo();
   r.mate.mixer.update(dt);
-  r.poser.apply(r.mate.root, helmTargets(VAN_HELM, 0, CAST_SCALE, targets, r.obj.rotation.z, 0, t));
+  r.poser.apply(r.mate.root, helmTargets(VAN_HELM, 0, 1, targets, r.obj.rotation.z, 0, t));
+  r.life?.apply(dt, {}); // the coat and whatever hangs off it swing with the boat
 }
 
 function standIn() {
