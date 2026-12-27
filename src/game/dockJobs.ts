@@ -27,11 +27,12 @@ export function jobText(j: Job, itemName: (id: string) => string = (id) => id): 
   }
 }
 
-/** Deal one job. `level` (0..) scales targets and rewards with progress (number of vessels, upgrades). */
-export function dealJob(seed: number, serial: number, level: number, avoid: JobKind[] = []): Job {
+/** Deal one job, never one of `avoid` (kinds of job, or things to deliver, that this boat can't do). `level` (0..) scales targets and rewards with progress (number of vessels, upgrades). */
+export function dealJob(seed: number, serial: number, level: number, avoid: string[] = []): Job {
   const rng = new RNG((seed * 9301 + serial * 49297) % 233280 || 1);
   const kinds: JobKind[] = (['hauls', 'bank', 'perfect', 'rare', 'deliver', 'harpoon'] as JobKind[]).filter((k) => !avoid.includes(k));
   const kind = kinds[Math.floor(rng.next() * kinds.length)] ?? 'hauls';
+  const pick = DELIVER.filter((i) => !avoid.includes(i));
   const L = Math.max(0, level);
   let n = 1, reward = 30, item: string | undefined;
   switch (kind) {
@@ -39,16 +40,16 @@ export function dealJob(seed: number, serial: number, level: number, avoid: JobK
     case 'bank': n = Math.round((60 + 40 * L) / 10) * 10; reward = Math.round(n * 0.35); break;
     case 'perfect': n = 2 + Math.floor(rng.next() * 2); reward = 30 + 15 * n; break;
     case 'rare': n = 1; reward = 70 + 10 * L; break;
-    case 'deliver': item = DELIVER[Math.floor(rng.next() * DELIVER.length)]; n = 4 + Math.floor(rng.next() * 4) + L; reward = 25 + 6 * n; break;
+    case 'deliver': item = pick[Math.floor(rng.next() * pick.length)]; n = 4 + Math.floor(rng.next() * 4) + L; reward = 25 + 6 * n; break;
     case 'harpoon': n = 2; reward = 50 + 5 * L; break;
   }
   return { id: `j${seed}_${serial}`, kind, n, item, progress: 0, reward, done: false };
 }
 
 /** A full board of three different kinds. */
-export function dealBoard(seed: number, startSerial: number, level: number): Job[] {
+export function dealBoard(seed: number, startSerial: number, level: number, avoid: string[] = []): Job[] {
   const out: Job[] = [];
-  for (let i = 0; i < 3; i++) out.push(dealJob(seed, startSerial + i, level, out.map((j) => j.kind)));
+  for (let i = 0; i < 3; i++) out.push(dealJob(seed, startSerial + i, level, [...avoid, ...out.map((j) => j.kind)]));
   return out;
 }
 
@@ -79,13 +80,13 @@ export function progressJobs(jobs: Job[], e: JobEvent): Job[] {
   return fin;
 }
 
-/** Pay out finished jobs and refill their slots. Returns the gold paid and the new board (same length). */
-export function claimJobs(jobs: Job[], seed: number, nextSerial: number, level: number): { paid: number; claimed: Job[]; board: Job[]; serial: number } {
+/** Pay out finished jobs and refill their slots (and any slot asking for something this boat can't do). Returns the gold paid and the new board (same length). */
+export function claimJobs(jobs: Job[], seed: number, nextSerial: number, level: number, avoid: string[] = []): { paid: number; claimed: Job[]; board: Job[]; serial: number } {
   let serial = nextSerial;
   const claimed = jobs.filter((j) => j.done);
   const board = jobs.map((j) => {
-    if (!j.done) return j;
-    return dealJob(seed, serial++, level, jobs.filter((o) => !o.done).map((o) => o.kind));
+    if (!j.done && !avoid.includes(j.kind) && !(j.item && avoid.includes(j.item))) return j;
+    return dealJob(seed, serial++, level, [...avoid, ...jobs.filter((o) => !o.done).map((o) => o.kind)]);
   });
   return { paid: claimed.reduce((a, j) => a + j.reward, 0), claimed, board, serial };
 }

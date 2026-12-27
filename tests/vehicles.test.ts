@@ -120,7 +120,6 @@ describe('save migration v8 → v9', () => {
     mem.set('tidebreakers.save.v1', JSON.stringify({ version: 8, gold: 640, vessel: 'sloop', vesselsOwned: ['dinghy', 'sloop', 'ironwake'], upgrades: ['wr_runner', 'radar_mast'], cosmetics: ['sail_sunset'], equipped: { sail: 'sail_sunset' }, quest: 'free', trip: { on: true, t: 12, hauls: 0, startGold: 600 }, daily: { last: '2026-11-08', streak: 3, best: { '2026-11-08': 210 }, runs: 5, active: null } }));
     const d = new Store().data;
     expect(d.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(9);
     expect(d.vesselsOwned).toEqual(['dinghy', 'sloop', 'ironwake']);
     expect(d.upgrades).toEqual(['wr_runner', 'radar_mast']);
     expect(d.equipped.sail).toBe('sail_sunset');

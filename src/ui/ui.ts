@@ -26,9 +26,11 @@ import { pack, TAPES } from '../audio/pack';
 import { wordmarkSVG } from './brand';
 import { glyph, type Glyph } from './glyphs';
 import { portraitSVG, type PortraitId } from './portraits';
+import type { CrewId } from '../data/strangers';
 import { walkPadSVG, wheelSVG } from './helmWheel';
 import { PERFECT_SHARE, pullGrade } from '../game/haul';
 import { clockText } from '../game/trip';
+import { MARKETS, TASTE_BONUS, shelfAt, shelfPrice, tasteAt } from '../data/market';
 import { tierOf, tierRank, TIER_COLOR, TIER_LABEL, SETS, SET_MAP, bonusText, type Tier } from '../data/loot';
 import { PLAY_EFFECT } from '../data/ship';
 import { jobText } from '../game/dockJobs';
@@ -43,6 +45,8 @@ import { migrate } from '../state/store';
 export interface GameAPI {
   store: Store;
   sell(id: string, n: number): void;
+  salePrice(id: string, n?: number): number;
+  buyMaterial(id: string): void;
   sellSpares(): void;
   buyUpgrade(id: string): void;
   buyVessel(id: string): void;
@@ -977,6 +981,14 @@ export class UI {
     setTimeout(() => t.remove(), (opts.life ?? 2.6) * 1000 + 500);
   }
 
+  /** One of the crew says something: their face, their name and the line (the radio, `caption`, is Wren's). */
+  crewSays(id: CrewId, name: string, text: string, color: string) {
+    const t = el(`<div class="toast crew-toast" style="--c:${color};--life:4.4s"><div class="crew-face">${portraitSVG(id)}</div><span><b>${name}</b>${text}</span></div>`);
+    this.toastsEl.append(t);
+    while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
+    setTimeout(() => t.remove(), 4900);
+  }
+
   /** An honour from the Salvage Log: a gold toast with a medal (the $10 pass, Phase 3). */
   honour(name: string) {
     audio.discover(2);
@@ -1108,12 +1120,12 @@ export class UI {
    * A choice card: one button per option, each closes the card and runs its pick. (The first option comes first in
    * the DOM, so scripted players that tap "the reveal button" make a choice instead of stalling.)
    */
-  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; disabled?: boolean; pick: () => void }[]) {
+  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; face?: CrewId; disabled?: boolean; pick: () => void }[]) {
     options = [...options].sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled)); // what you can't pay for goes last
     this.queueReveal(() => {
       const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:#d6a62a"><div class="rays"></div>
         <div class="r-kicker">${kicker}</div><div class="r-name">${title}</div><div class="r-desc">${body}</div>
-        <div class="choices">${options.map((o, i) => `<button class="btn ${i ? 'ghost' : ''} choice" data-i="${i}"${o.disabled ? ' disabled' : ''}>${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
+        <div class="choices">${options.map((o, i) => `<button class="btn ${i ? 'ghost' : ''} choice${o.face ? ' by-crew' : ''}" data-i="${i}"${o.disabled ? ' disabled' : ''}>${o.face ? `<span class="crew-face">${portraitSVG(o.face)}</span>` : ''}${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
         <button class="r-ok" hidden></button></div></div>`);
       node.querySelectorAll<HTMLElement>('.choice').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1145,10 +1157,10 @@ export class UI {
   }
 
   /** `loss`: bad news. The same card without the sunburst behind it, under a rust-red edge. */
-  revealInfo(kicker: string, title: string, body: string, btn = 'Aye', loss = false) {
+  revealInfo(kicker: string, title: string, body: string, btn = 'Aye', loss = false, face?: PortraitId) {
     this.queueReveal(() =>
       el(`<div class="reveal${loss ? ' loss' : ''}"><div class="reveal-card" style="--rc:#4aa3ff"><div class="rays"></div>
-        <div class="r-kicker">${kicker}</div><div class="r-name">${title}</div><div class="r-desc">${body}</div>
+        <div class="r-kicker">${kicker}</div>${face ? `<div class="r-face">${portraitSVG(face)}</div>` : ''}<div class="r-name">${title}</div><div class="r-desc">${body}</div>
         <button class="btn r-ok" style="min-width:160px">${btn}</button></div></div>`)
     );
   }
@@ -1652,7 +1664,7 @@ export class UI {
     const best = s.data.daily.best[today];
     // not on the First Voyage: one thing at a time, and it needs a boat that can win it
     const streak = liveStreak(s.data.daily.last, s.data.daily.streak, today);
-    if (s.data.quest === 'free') html += `<button class="act daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${streak ? `${streak}-day streak · ` : ''}same sea for everyone</small></button>`;
+    if (s.data.quest === 'free') html += `<button class="act secondary daily-btn"><span>${glyph('wave')}DAILY TIDE · ${today}</span><small>${best !== undefined ? `today's best ${best} · ` : ''}${streak ? `${streak}-day streak · ` : ''}same sea for everyone</small></button>`;
     html += `<div class="section-title">Dock board <small>${s.data.jobs.done} done · paid on docking</small></div>`;
     for (const j of s.data.jobs.board) {
       const prog = j.kind === 'bank' ? `${Math.min(j.progress, j.n)}/${j.n}g` : `${Math.min(j.progress, j.n)}/${j.n}`;
@@ -1758,7 +1770,7 @@ export class UI {
         const info = ROLE_INFO[c.role];
         const needUp = c.requires?.upgrade && !s.has(c.requires.upgrade);
         const full = s.data.crew.length >= s.stats.berths;
-        const row = el(`<div class="row"><div class="crew-face" style="background:${info.color}">${info.icon}</div><div class="r-main"><div class="r-title">${c.name} · ${info.label}</div><div class="r-sub">${c.pitch}</div>${CHARACTER_MAP[c.id] ? `<div class="r-sub"><i>${CHARACTER_MAP[c.id].pronouns} · ${CHARACTER_MAP[c.id].voice} Wants ${CHARACTER_MAP[c.id].want.charAt(0).toLowerCase()}${CHARACTER_MAP[c.id].want.slice(1)}</i></div>` : ''}<div class="r-sub"><b>${info.perk}</b></div>${needUp ? `<div class="r-sub"><b>Needs: ${UPGRADE_MAP[c.requires!.upgrade!].name}</b></div>` : ''}</div>
+        const row = el(`<div class="row"><div class="crew-face" style="--c:${info.color}">${portraitSVG(c.id as CrewId)}</div><div class="r-main"><div class="r-title">${c.name} · ${info.label}</div><div class="r-sub">${c.pitch}</div>${CHARACTER_MAP[c.id] ? `<div class="r-sub"><i>${CHARACTER_MAP[c.id].pronouns} · ${CHARACTER_MAP[c.id].voice} Wants ${CHARACTER_MAP[c.id].want.charAt(0).toLowerCase()}${CHARACTER_MAP[c.id].want.slice(1)}</i></div>` : ''}<div class="r-sub"><b>${info.perk}</b></div>${needUp ? `<div class="r-sub"><b>Needs: ${UPGRADE_MAP[c.requires!.upgrade!].name}</b></div>` : ''}</div>
           <button class="btn" ${needUp || full || (c.cost ?? 0) > s.data.gold ? 'disabled' : ''}>${c.cost ? `Hire ${c.cost}g` : 'Sign on'}</button></div>`);
         row.querySelector('button')!.addEventListener('click', () => {
           this.game.recruit(c.id);
@@ -1787,7 +1799,7 @@ export class UI {
   appraiserPanel() {
     const sett = this.game.dockedSettlement();
     const trader = NPCS[SETTLEMENT_NPCS[sett?.id ?? 'driftholm']?.trader ?? 'pip'];
-    const { body } = this.openSheet(`${trader.name.split(' ').slice(-1)[0]}’s Trading Post`, 'Sell old-world finds, salvage and fish for gold');
+    const { body } = this.openSheet(`${trader.name.split(' ').slice(-1)[0]}’s Trading Post`, 'Sell your finds, buy what you’re short of');
     const s = this.store;
     const render = () => {
       const stacks = [...s.data.vault, ...s.data.cargo].reduce((acc, st) => {
@@ -1795,11 +1807,12 @@ export class UI {
         return acc;
       }, {} as Record<string, number>);
       const ids = Object.keys(stacks).sort((a, b) => item(b).value - item(a).value);
-      const total = ids.reduce((sum, id) => sum + item(id).value * stacks[id], 0);
-      body.innerHTML = `<div class="speech"><b>${trader.name.split(' ')[0]}:</b> ${ids.length ? `“A fair price for any of it. Your Catalog keeps the record forever, even if you sell. Total worth: <b>${total}g</b>.”` : '“Nothing to trade! Go pull something out of the sea.”'}</div>`;
+      const total = ids.reduce((sum, id) => sum + this.game.salePrice(id, stacks[id]), 0);
+      const port = (sett?.id ?? 'driftholm') as PortId;
+      body.innerHTML = `<div class="speech"><b>${trader.name.replace(/^(Old|Foreman) /, '').split(' ')[0]}:</b> “${MARKETS[port].says}”</div>`;
       const lot = spares(s);
       if (lot.length > 1) {
-        const worth = lot.reduce((sum, l) => sum + Math.round(item(l.id).value * l.n * s.stats.sellMul), 0);
+        const worth = lot.reduce((sum, l) => sum + this.game.salePrice(l.id, l.n), 0);
         const b = el(`<button class="act sell-lot"><span>${glyph('coin')}Sell the finds · ${worth}g</span><small>${lot.reduce((a, l) => a + l.n, 0)} items · keeps materials, plants and what your jobs need</small></button>`);
         b.addEventListener('click', () => {
           this.game.sellSpares();
@@ -1807,12 +1820,23 @@ export class UI {
         });
         body.append(b);
       }
+      body.append(el(`<div class="section-title">On the shelf <small>restocked every trip</small></div>`));
+      for (const { id, left } of shelfAt(port, s.data.stats.trips, s.data.bought)) {
+        const price = shelfPrice(id, s.portDiscount(port));
+        const row = el(`<div class="row shelf${left ? '' : ' locked'}">${iconSVG(id)}<div class="r-main"><div class="r-title">${item(id).name}</div><div class="r-sub">${left ? `${left} left` : 'Sold out'} · you have ${stacks[id] ?? 0}</div></div><button class="btn ghost" aria-label="Buy one ${item(id).name} for ${price} gold" ${left && s.data.gold >= price ? '' : 'disabled'}>Buy · ${price}g</button></div>`);
+        row.querySelector('button')!.addEventListener('click', () => {
+          this.game.buyMaterial(id);
+          render();
+        });
+        body.append(row);
+      }
+      body.append(el(`<div class="section-title">Your finds <small>${ids.length ? `worth ${total}g here` : 'none yet'}</small></div><div class="note">${ids.length ? 'Sell anything you like: your Catalog keeps the record forever.' : 'Nothing to trade. Go pull something out of the sea.'}</div>`));
       for (const id of ids) {
         const d = item(id);
         const n = stacks[id];
         const isTrophy = s.data.trophies.includes(id);
-        const row = el(`<div class="row" style="border-color:${RARITY_COLOR[d.rarity]}">${iconSVG(id)}<div class="r-main"><div class="r-title">${d.name} ×${n}</div><div class="r-sub">${d.value}g each · ${RARITY_LABEL[d.rarity]}${d.displayable ? ' · can be displayed on your ship' : ''}${d.category === 'resource' ? ' · used for upgrades & crafting' : ''}</div></div>
-          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn ghost s1">Sell 1</button>${n > 1 ? `<button class="btn ghost sa">All ${d.value * n}g</button>` : ''}</div></div>`);
+        const row = el(`<div class="row" style="border-color:${RARITY_COLOR[d.rarity]}">${iconSVG(id)}<div class="r-main"><div class="r-title">${d.name} ×${n}</div><div class="r-sub">${this.game.salePrice(id)}g each${tasteAt(port, id) > 1 ? ` <b class="taste">▲ ${Math.round((TASTE_BONUS - 1) * 100)}% extra here</b>` : ''} · ${RARITY_LABEL[d.rarity]}${d.displayable ? ' · can be displayed on your ship' : ''}${d.category === 'resource' ? ' · used for upgrades & crafting' : ''}</div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><button class="btn ghost s1">Sell 1</button>${n > 1 ? `<button class="btn ghost sa">All ${this.game.salePrice(id, n)}g</button>` : ''}</div></div>`);
         if (isTrophy) row.querySelector('.r-sub')!.innerHTML += ' · <b>on display</b>';
         row.querySelector('.s1')!.addEventListener('click', () => {
           this.game.sell(id, 1);
@@ -1835,9 +1859,11 @@ export class UI {
     const { body } = this.openSheet(`${wright.name}`, `${wright.role} · ${sett.name}`, { short: true });
     this.game.setShowcase(true);
     const s = this.store;
+    const shelf = MARKETS[sett.id as PortId]?.stock.map((x) => item(x.id).name.toLowerCase()).slice(0, 2).join(' or ');
+    const trader = NPCS[SETTLEMENT_NPCS[sett.id]?.trader ?? 'pip'].name.replace(/^(Old|Foreman) /, '').split(' ')[0];
     const render = () => {
       const st = s.stats;
-      body.innerHTML = `<div class="speech"><b>${wright.name.split(' ')[0]}:</b> “Every part I fit, you’ll see on her. Bring scrap, wire and electronics: the sea’s full of them.”</div>
+      body.innerHTML = `<div class="speech"><b>${wright.name.split(' ')[0]}:</b> “Every part I fit, you’ll see on her. Bring scrap, wire and electronics: the sea’s full of them.${shelf ? ` Short of ${shelf}? ${trader} keeps a few on the shelf.` : ''}”</div>
         <div class="statgrid"><div class="stat"><b>${st.speed.toFixed(1)}</b><span>sail speed</span></div><div class="stat"><b>${st.engine || '—'}</b><span>engine speed</span></div><div class="stat"><b>${st.cargo}</b><span>cargo slots</span></div>
         <div class="stat"><b>${Math.round(st.hullMax)}</b><span>hull</span></div><div class="stat"><b>${st.fuelCap}</b><span>fuel tank</span></div><div class="stat"><b>${st.berths}</b><span>crew berths</span></div></div>`;
       for (const slot of SLOT_ORDER) {
@@ -2037,7 +2063,7 @@ export class UI {
           const info = ROLE_INFO[c.role];
           const story = ARCS.filter((b) => b.who === id);
           const seen = story.filter((b) => s.data.beats.includes(b.id));
-          const row = el(`<div class="row"><div class="crew-face" style="background:${info.color}">${info.icon}</div><div class="r-main"><div class="r-title">${c.name} · ${info.label}</div><div class="r-sub"><b>${info.perk}</b></div><div class="r-sub">Story ${seen.length}/${story.length}${seen.length ? `: ${seen.map((b) => b.title.replace(/[“”]/g, '')).join(' · ')}` : ''}</div></div><button class="btn ghost">Ashore</button></div>`);
+          const row = el(`<div class="row"><div class="crew-face" style="--c:${info.color}">${portraitSVG(c.id as CrewId)}</div><div class="r-main"><div class="r-title">${c.name} · ${info.label}</div><div class="r-sub"><b>${info.perk}</b></div><div class="r-sub">Story ${seen.length}/${story.length}${seen.length ? `: ${seen.map((b) => b.title.replace(/[“”]/g, '')).join(' · ')}` : ''}</div></div><button class="btn ghost">Ashore</button></div>`);
           row.querySelector('button')!.addEventListener('click', () => {
             this.game.dismiss(id);
             this.toast(`${c.name} will wait for you on the crew board at ${SETTLEMENT_MAP[c.home]?.name ?? 'Driftholm'}.`);

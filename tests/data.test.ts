@@ -1,12 +1,13 @@
 // Data integrity for the Drowned World: every reference between data files resolves, the world is
 // navigable where it needs to be, and every item has an icon.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ITEMS, ITEM_MAP } from '../src/data/items';
 import { UPGRADES, UPGRADE_MAP, VESSELS, COSMETICS, SLOT_ORDER } from '../src/data/ship';
 import { RECIPES } from '../src/data/crafting';
 import { CREW, ROLE_INFO } from '../src/data/crew';
 import { GOALS, MILESTONES, FIRST_VOYAGE, RETIRED_STEPS, liveStep } from '../src/data/progress';
-import { SALVAGE_SITES, CACHE_POOL, STRUCTURES, SETTLEMENTS, CASTAWAYS, RAIDER_ZONES, ISLANDS, BEACH_POOL, DIG_POOL, WORLD } from '../src/data/world';
+import { SALVAGE_SITES, CACHE_POOL, STRUCTURES, SETTLEMENTS, dockReach, CASTAWAYS, RAIDER_ZONES, ISLANDS, BEACH_POOL, DIG_POOL, WORLD } from '../src/data/world';
 import { DROWNED_ICONS } from '../src/ui/iconsDrowned';
 import { LIVING_ICONS } from '../src/ui/iconsLiving';
 import { heightAt } from '../src/world/terrain';
@@ -115,6 +116,24 @@ describe('world layout', () => {
       const blocking = STRUCTURES.filter((s) => Math.hypot(s.x - st.x, s.z - st.z) < s.r - 1);
       // Rig Helios docks against its own platform: the dock radius must reach past the legs
       for (const b of blocking) expect(st.dockR, st.id).toBeGreaterThan(b.r);
+    }
+  });
+  it('a boat sailing straight at a port can dock before she hits its outworks', () => {
+    const src = readFileSync('src/world/drowned.ts', 'utf8');
+    const from = [...SETTLEMENTS, { id: 'meridian', x: 500, z: -440 }, { id: 'graveyard', x: 270, z: 650 }];
+    for (const [id, fn] of [['hollow', 'buildRooftopHollow'], ['helios', 'buildHeliosDock']] as const) {
+      const st = SETTLEMENTS.find((q) => q.id === id)!;
+      const body = src.slice(src.indexOf(`private ${fn}`)).split('\n  }\n')[0];
+      const pieces = [...body.matchAll(/kitPiece\([^,]+, '(\w+)', (-?\d+), (-?\d+)/g)].map((m) => ({ kind: m[1], x: +m[2], z: +m[3] }));
+      expect(pieces.length, id).toBeGreaterThan(4);
+      for (const f of from) {
+        if (f.id === id) continue;
+        const L = Math.hypot(f.x - st.x, f.z - st.z), ux = (f.x - st.x) / L, uz = (f.z - st.z) / L;
+        for (const p of pieces) {
+          const along = (p.x - st.x) * ux + (p.z - st.z) * uz, off = Math.abs((p.x - st.x) * uz - (p.z - st.z) * ux);
+          if (along > 0 && off < 7) expect(dockReach(st), `${p.kind} at ${p.x},${p.z} on the way in from ${f.id}`).toBeGreaterThan(along + 4);
+        }
+      }
     }
   });
   it('sites in the Reach are beyond the open swell, the Spire is inside the Stormwall', () => {

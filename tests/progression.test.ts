@@ -142,6 +142,20 @@ describe('dock contracts', () => {
     expect(r.board[0].done || r.board[1].done).toBe(false);
     expect(r.serial).toBe(12);
   });
+
+  it('never asks for what the boat can’t do, and swaps out a job that already does', () => {
+    for (let seed = 1; seed < 400; seed++) {
+      for (const j of dealBoard(seed, 0, 2, ['harpoon', 'fish'])) {
+        expect(j.kind).not.toBe('harpoon');
+        expect(j.item).not.toBe('fish');
+      }
+    }
+    const stuck = [{ id: 'x', kind: 'harpoon' as const, n: 2, progress: 0, reward: 50, done: false }, ...dealBoard(3, 0, 0, ['harpoon', 'fish']).slice(0, 2)];
+    const r = claimJobs(stuck, 3, 5, 0, ['harpoon', 'fish']);
+    expect(r.paid).toBe(0);
+    expect(r.board[0].kind).not.toBe('harpoon');
+    expect(r.board.slice(1)).toEqual(stuck.slice(1)); // the others keep their progress
+  });
 });
 
 describe('save migration v6 → v7', () => {

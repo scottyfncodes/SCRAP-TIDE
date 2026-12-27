@@ -22,7 +22,7 @@ export const DEMO = {
 /** What the full game adds, for the unlock screen. Every line is in the game. */
 export const FULL_GAME = [
   'The Sunken Reach, Rig Helios and the raider Graveyard',
-  'Three more boats: the Scrap Trimaran, the Salt Brig, the Ironwake',
+  'Three more boats: the Scrap Trimaran, the Salt Barge, the Ironwake',
   'The Stormwall, the Meridian Spire and its ending',
   'The Last Summit: the eyewall, the Iron Queen and the true ending',
   'The whole Captain’s Log and the whole Discovery Catalog',
@@ -36,7 +36,7 @@ export const DEMO_LOG_END = 'g_trimaran';
 export const DEMO_LOG_DONE = {
   text: `${DEMO.zone} is yours to sail`,
   hint: 'The Captain’s Log goes on past the swell in the full game. Salvage, trade and the Daily Tide go on here.',
-  chip: 'Full game ›',
+  chip: 'More ›',
 };
 /** True when a demo voyage's Log has reached its end (the goal it can't build). */
 export function demoLogDone(full: boolean, quest: string, goalId: string | undefined): boolean {

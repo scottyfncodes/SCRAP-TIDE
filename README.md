@@ -29,6 +29,10 @@ crates. You choose, usually with the squall clock as the price, and it comes bac
 who tows you in when you sink, who is on Rustfang’s radio, and who is standing at the end of the Hollow’s dock
 (`src/data/strangers.ts`; try one with `/?ship=trimaran&meet=swan`).
 
+**Ports differ, crew speak up.** Each port sells its own few materials and pays a quarter more for the finds it likes
+(`src/data/market.ts`), so what a build is short of decides where you sail next. Crew change what you can do when somebody
+hails you (Juno mends, Mara reads the water, Ines stares people down), and a lookout or a defender changes how a raid goes.
+
 **The boat is the game.** 4 vessels (Patchwork Skiff → Scrap Trimaran → Salt Barge → Ironwake Expedition Cat) and 13 upgrade slots: sails,
 engine, hull/armour, storage, fuel tank, steering, navigation/radar, salvage crane, harpoon, power (solar, turbine),
 container-cabin quarters, lighting, fishing. **Every upgrade is a model you can see on the boat.** Paint, sails, flags and
@@ -54,7 +58,8 @@ salvage helmets and welding goggles, road-sign armour, salvaged blades), with id
 (`creative/3d-characters`, `docs/characters-pass/`); the crew on deck cheer after a good haul, an upgrade or a new hand (`docs/gitcraft-pass/`).
 
 **Crew:** six survivors, six roles with real perks: Mechanic, Navigator, Salvager, Fisher, Lookout, Defender.
-**Captain's Log:** a 10-step goal chain after the first voyage that always points at the next big unlock.
+**Captain's Log:** a chain of goals after the first voyage that always points at the next big unlock: the wreck that has the
+missing part, or the port that sells it.
 
 Everything from the first release still works: the guided first voyage, anchoring and going ashore, digging, treasure maps,
 the Discovery Catalog (now 36 entries), milestones and cosmetics. Saves from v1 migrate automatically.

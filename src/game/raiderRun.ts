@@ -19,7 +19,8 @@ export interface Rider {
   state: 'circle' | 'dart' | 'flee' | 'out';
   t: number;
   obj: THREE.Object3D;
-  stole: boolean;
+  /** what they got: a rider with something runs for home, and drops it if you stop them */
+  loot: { id: string; n: number } | null;
   run: RaiderRunner;
   heading: number;
   turn: number;
@@ -34,6 +35,9 @@ export class RaiderRun {
   private dartTimer = 4;
   active = false;
   t = 0;
+  /** Kai saw them coming; Ines is on the rail */
+  private eyes = false;
+  private guard = false;
   private vetch: ReturnType<typeof vetchInRaid> = null;
 
   constructor(private g: Game) {}
@@ -45,7 +49,9 @@ export class RaiderRun {
     this.t = 0;
     this.stolen = 0;
     this.out = 0;
-    this.dartTimer = 4;
+    this.eyes = g.store.hasRole('lookout');
+    this.guard = g.store.hasRole('defender');
+    this.dartTimer = this.eyes ? 10 : 4;
     const d = g.store.data;
     this.vetch = vetchInRaid(d.met, d.stats.trips);
     const n = this.vetch === 'sold' ? 4 : 3;
@@ -54,8 +60,8 @@ export class RaiderRun {
       const run = buildRaiderRunner(ang);
       const obj = run.obj;
       obj.scale.setScalar(1.2);
-      const r = 70;
-      const rd: Rider = { x: b.x + Math.cos(ang) * r, z: b.z + Math.sin(ang) * r, ang, r, state: 'circle', t: 0, obj, stole: false, run, heading: ang, turn: 0 };
+      const r = this.eyes ? 110 : 70;
+      const rd: Rider = { x: b.x + Math.cos(ang) * r, z: b.z + Math.sin(ang) * r, ang, r, state: 'circle', t: 0, obj, loot: null, run, heading: ang, turn: 0 };
       obj.position.set(rd.x, 0, rd.z);
       g.scene.add(obj);
       this.riders.push(rd);
@@ -63,6 +69,7 @@ export class RaiderRun {
     audio.raiderHorn();
     g.ui.stamp('RAIDERS!', this.vetch === 'sold' ? 'Four, this time. You sold them the fourth' : 'Wave runners after your hold: ram, harpoon or outrun them', '#ff7a5c');
     g.haptic([60, 40, 60]);
+    if (this.eyes || this.guard) setTimeout(() => this.active && g.crewBark('raiders', {}, { prefer: this.guard ? 'defender' : 'lookout', force: true }), 1800);
   }
 
   clear() {
@@ -92,11 +99,18 @@ export class RaiderRun {
     r.state = 'out';
     r.t = 0;
     this.out++;
+    this.g.store.data.raidersRepelled++; // counts for the Log and the dock's jobs, like one driven off in their own waters
     this.g.foam.emit(new THREE.Vector3(r.x, 0.4, r.z), 30, '#ffffff', 3, 4, 1.1, 8, 1);
     this.g.kick(0.15);
     this.g.haptic([30, 30, 60]);
     audio.clunk();
-    this.g.ui.toast(`${how}! One raider down.`, { color: '#f0c445', life: 2 });
+    const s = this.g.store, back = r.loot && s.addCargo(r.loot.id, r.loot.n);
+    if (back) {
+      this.stolen--;
+      s.commit();
+    }
+    this.g.ui.toast(back ? `${how}! You got your ${item(r.loot!.id).name} back.` : `${how}! One raider down.`, { icon: back ? r.loot!.id : undefined, color: '#f0c445', life: 2.5 });
+    r.loot = null;
   }
 
   /** Returns 'won' | 'lost' | null (still on). */
@@ -107,6 +121,16 @@ export class RaiderRun {
     const v = g.vehicles;
     const fast = b.speed > 8.5;
     this.dartTimer -= dt;
+    // Ines on the rail, shield up: one of them thinks better of it
+    if (this.guard && this.t > 9) {
+      this.guard = false;
+      const r = this.riders.find((x) => x.state === 'circle');
+      if (r) {
+        r.turned = true;
+        r.state = 'flee';
+        if (!g.crewBark('repelled', {}, { prefer: 'defender', force: true })) g.ui.toast('One of them sees Ines, and turns for home.', { color: '#f0c445', life: 3 });
+      }
+    }
     // somebody you helped is still on their channel
     if (this.vetch === 'friend' && this.t > 7) {
       this.vetch = null;
@@ -133,7 +157,7 @@ export class RaiderRun {
         tz = b.z + Math.sin(r.ang) * r.r;
         sp = 13;
         if (this.dartTimer <= 0 && !fast) {
-          this.dartTimer = 5;
+          this.dartTimer = g.store.hasRole('defender') ? 8 : 5;
           r.state = 'dart';
           r.t = 0;
         }
@@ -142,17 +166,17 @@ export class RaiderRun {
         tz = b.z;
         sp = 12;
         if (Math.hypot(r.x - b.x, r.z - b.z) < g.ship.beam + 2.5) {
-          // the snatch
+          // the snatch: one thing each, and then they are gone with it
           const loot = raiderSteal(g.store.data.cargo, Math.random);
           if (loot) {
             g.store.removeFrom(g.store.data.cargo, loot.id, loot.n);
+            r.loot = loot;
             this.stolen++;
             g.ui.toast(`A raider snatched ${item(loot.id).name}!`, { icon: loot.id, color: '#ff5a2a', life: 2.5 });
             g.haptic([50, 30, 50]);
             audio.deny();
             g.store.commit();
           }
-          r.stole = true;
           r.state = 'flee';
           r.t = 0;
         }
@@ -161,7 +185,7 @@ export class RaiderRun {
         tx = r.x + (r.x - b.x);
         tz = r.z + (r.z - b.z);
         sp = 14;
-        if (r.t > 4 && !r.turned) {
+        if (r.t > 4 && !r.turned && !r.loot) {
           r.state = 'circle';
           r.r = 45;
           r.ang = Math.atan2(r.z - b.z, r.x - b.x);
@@ -188,10 +212,11 @@ export class RaiderRun {
       if (v.active === 'runner' && v.thrown <= 0 && v.rSpeed > 9 && Math.hypot(v.rx - r.x, v.rz - r.z) < 2.6) this.knockOut(r, 'Rammed');
     }
     // the boat got away: outran them
-    const live = this.riders.filter((r) => r.state !== 'out' && !r.turned);
-    if (!live.length) return this.finish(true, 'All raiders down!');
-    if (fast && live.every((r) => Math.hypot(r.x - b.x, r.z - b.z) > 90)) return this.finish(true, 'Outran them!');
-    if (this.t > 50) return this.finish(this.stolen === 0, this.stolen ? `They got away with ${this.stolen} thing${this.stolen > 1 ? 's' : ''}` : 'They gave up. Nothing taken!');
+    const live = this.riders.filter((r) => r.state !== 'out' && !r.turned && !(r.loot && Math.hypot(r.x - b.x, r.z - b.z) > 90));
+    const lost = `They got away with ${this.stolen} thing${this.stolen > 1 ? 's' : ''}`;
+    if (!live.length) return this.finish(!this.stolen, this.stolen ? lost : this.out ? 'All raiders down!' : 'They thought better of it');
+    if (fast && live.every((r) => Math.hypot(r.x - b.x, r.z - b.z) > 90)) return this.finish(!this.stolen, this.stolen ? lost : 'Outran them!');
+    if (this.t > 50) return this.finish(this.stolen === 0, this.stolen ? lost : 'They gave up. Nothing taken!');
     return null;
   }
 

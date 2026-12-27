@@ -395,6 +395,10 @@ export const SETTLEMENTS: SettlementDef[] = [
     services: ['appraiser', 'shipwright', 'fuel', 'repair', 'workbench', 'recruit'], fuelPrice: 2,
     blurb: 'An oil platform turned market. The flare still burns. Engines, radar and hard bargains.' },
 ];
+/** Metres of pontoons, towers and tied-up craft round a port. A straight run in must reach the dock before it hits one of them. */
+const PORT_APRON = 16;
+/** How far from a port's middle a boat can tie up (her own beam on top). */
+export const dockReach = (s: SettlementDef) => s.dockR + PORT_APRON;
 export const SETTLEMENT_MAP: Record<string, SettlementDef> = Object.fromEntries(SETTLEMENTS.map((s) => [s.id, s]));
 
 export interface LootRoll {

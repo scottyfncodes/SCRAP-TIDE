@@ -34,9 +34,9 @@ describe('the Salt Barge', () => {
   });
   it('old saves past that point in the Log move up one, so nobody loses their place', () => {
     const brig = GOALS.findIndex((g) => g.id === 'g_brig');
-    mem.set('tidebreakers.save.v1', JSON.stringify({ version: 4, goal: brig })); // was pointing at g_ironwake
+    mem.set('tidebreakers.save.v1', JSON.stringify({ version: 4, goal: brig - 1 })); // was pointing at g_ironwake (v10's g_hollow moved them all on one)
     expect(GOALS[new Store().data.goal].id).toBe('g_ironwake');
-    mem.set('tidebreakers.save.v1', JSON.stringify({ version: 4, goal: brig - 1 }));
+    mem.set('tidebreakers.save.v1', JSON.stringify({ version: 4, goal: brig - 2 }));
     expect(GOALS[new Store().data.goal].id).toBe(GOALS[brig - 1].id);
   });
   it('her broadside mounts reach 30% further with a harpoon', () => {

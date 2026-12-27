@@ -1,7 +1,8 @@
 // The people you meet at sea (data/strangers.ts): every meeting can be got out of, pays what it says, and leads somewhere.
 import { describe, expect, it } from 'vitest';
-import { BACK_AFTER, STRANGERS, STRANGER_MAP, atTheHollow, canPay, hearts, osricAtSinking, pickStranger, priceText, rollOutcome, vetchInRaid, whoIsOut, type MeetCtx } from '../src/data/strangers';
+import { BACK_AFTER, STRANGERS, STRANGER_MAP, atTheHollow, canPay, hearts, osricAtSinking, pickStranger, priceText, rollOutcome, vetchInRaid, whoIsOut, withCrew, type MeetCtx } from '../src/data/strangers';
 import { ITEM_MAP } from '../src/data/items';
+import { CREW_MAP } from '../src/data/crew';
 import { nextBeat, type ArcCtx } from '../src/data/arcs';
 import { bestOfHold } from '../src/game/trip';
 import { freshSave, migrate } from '../src/state/store';
@@ -36,6 +37,25 @@ describe('strangers: the cards', () => {
   it('roll every outcome by its weight', () => {
     const c = STRANGER_MAP.crates.choices.find((x) => x.id === 'rattle')!;
     expect([0, 0.49, 0.51, 0.83, 0.84, 0.999].map((r) => c.out.indexOf(rollOutcome(c, () => r)))).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+describe('strangers: your crew has something to say', () => {
+  const helped = STRANGERS.flatMap((s) => s.choices.filter((c) => c.crew).map((c) => ({ s, c })));
+
+  it('every one of the six matters to somebody out there, and never costs more than going without', () => {
+    expect(new Set(helped.map((h) => h.c.crew!.id))).toEqual(new Set(Object.keys(CREW_MAP)));
+    for (const { s, c } of helped) {
+      const w = withCrew(c, [c.crew!.id]);
+      for (const k of ['gold', 'fuel', 'time'] as const) expect(w.cost?.[k] ?? 0, `${s.id}.${c.id}`).toBeLessThanOrEqual(c.cost?.[k] ?? 0);
+      for (const o of w.out) for (const i of o.items ?? []) expect(ITEM_MAP[i.id], i.id).toBeTruthy();
+      expect(w.id).toBe(c.id); // the save, and who comes back because of it, are the same either way
+      expect(w.who).toBe(c.crew!.id);
+    }
+  });
+
+  it('changes nothing while they are ashore', () => {
+    for (const { c } of helped) expect(withCrew(c, ['nobody'])).toBe(c);
   });
 });
 

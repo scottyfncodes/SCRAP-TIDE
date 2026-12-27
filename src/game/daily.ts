@@ -59,6 +59,15 @@ export function planEvents(rng: () => number, tripLen: number, pool: SeaEventKin
   return out;
 }
 
+/**
+ * What free play can throw at a boat: no raiders until she can answer them (outrun them under engine, or a harpoon),
+ * or until the captain has been out often enough to have chosen not to. The Daily Tide is the same for everyone.
+ */
+export function eventPool(pool: SeaEventKind[], c: { trips: number; armed: boolean }): SeaEventKind[] {
+  const ready = c.trips >= (c.armed ? 4 : 8);
+  return ready ? pool : pool.filter((k) => k !== 'raiders');
+}
+
 /** The whole Daily Tide plan for a date. Same date, same plan, everywhere. */
 export function dailyPlan(key: string, pool?: SeaEventKind[]): DailyPlan {
   const seed = daySeed(key);
