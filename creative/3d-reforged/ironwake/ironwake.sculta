@@ -1,0 +1,297 @@
+# The Ironwake Expedition Cat, reforged: a wind farm's crew-transfer catamaran, sailing on one of its turbine's blades.
+#
+# WHAT SHE WAS. The two hulls carried technicians out to the towers: rubber rollers on each bow to lean on a tower's
+# ladder, the number of her last turbine still on her sides. Two military Bailey-bridge panels tie the hulls together,
+# olive drab, pinned in yellow. The turbine's cast hub stands on her deck, spinner forward, two sockets empty; the third
+# holds a blade, which turns on its own pitch bearing as it did on the tower. The wheelhouse is a container crane's
+# operator cab (the mismatch). The captain steers from a lorry's dash in the open. Her rudders are two blade tips.
+#
+# The blades themselves are built in code (bladeRig in src/ship/shipModel.ts): they turn with the trim.
+#
+# Frame: the Ironwake's (HULLS.ironwake): metres, y = 0 at the waterline, bow = game +Z, +x = port. Sculta is Z up, so
+# g(x, y, z) turns game coordinates into Sculta's; everything below is written in game coordinates. Her plan is
+# hullGeometry(HULLS.ironwake)'s own (footprint, collisions and wake are unchanged); she only sits deeper, so her bows
+# meet the water instead of hanging over it.
+# Each group() is a node of the game file. GC_* materials keep their names: the paint cosmetic finds its two by name.
+# The layout block is mirrored by REFORGED_IRONWAKE in shipModel.ts (tests/ironwake.test.ts checks that they agree).
+
+# ---- layout (game metres)
+DK = 1.42
+CAT = 2.7
+MAST_Z = 0.8
+FORE_Z = 3.95
+HUB_Y = 2.12
+FOOT_Y = 3.02
+FORE_FOOT_Y = 2.26
+SEAT_X = 1.3
+SEAT_Y = 1.37
+SEAT_Z = -5.76
+WHEEL_Y = 2.82
+WHEEL_Z = -5.32
+WHEEL_R = 0.4
+CAB_TOP = 4.12
+CAB_FRONT = -2.02
+RUDDER_Y = 1.75
+RUDDER_Z = -6.57
+RUNNER_X = -4.773
+BALLOON_X = 4.773
+
+# ---- palette
+def paint(p) = p | mat("GC_Steel_a2a59c_m3", color=(0.635,0.647,0.612))
+def trim(p) = p | mat("GC_Steel_8c4b3b_m3", color=(0.549,0.294,0.231))
+def boot(p) = p | mat("GC_Metal_4a4038_m3", color=(0.29,0.251,0.22))
+def deckc(p) = p | mat("GC_Metal_66746d_m6", color=(0.4,0.455,0.427))
+def deckd(p) = p | mat("GC_Metal_4d5854_m6", color=(0.302,0.345,0.329))
+def olive(p) = p | mat("GC_Steel_59653f_m3", color=(0.349,0.396,0.247))
+def pin(p) = p | mat("GC_Steel_e5b23a_m3", color=(0.898,0.698,0.227))
+def grp(p) = p | mat("GC_Plain_ddd9cd", color=(0.867,0.851,0.804))
+def grpd(p) = p | mat("GC_Plain_b4b3a8", color=(0.706,0.702,0.659))
+def signal(p) = p | mat("GC_Plastic_c2443a", color=(0.761,0.267,0.227))
+def cast(p) = p | mat("GC_Metal_8d9391_m6", color=(0.553,0.576,0.569))
+def iron(p) = p | mat("GC_Metal_4a4f57_m7", color=(0.29,0.31,0.341))
+def galv(p) = p | mat("GC_Metal_a3aaa6_m6", color=(0.639,0.667,0.651))
+def cream(p) = p | mat("GC_Steel_e6dcc2_m3", color=(0.902,0.863,0.761))
+def blue(p) = p | mat("GC_Steel_3e6e8e_m3", color=(0.243,0.431,0.557))
+def glass(p) = p | mat("GC_Plain_34404a", color=(0.204,0.251,0.29))
+def rubber(p) = p | mat("GC_Rubber_2e3033", color=(0.18,0.188,0.2))
+def oxide(p) = p | mat("GC_Metal_8a4526_m2", color=(0.541,0.271,0.149))
+def lead(p) = p | mat("GC_Metal_7a3a2e_m3", color=(0.478,0.227,0.18))
+def alloy(p) = p | mat("GC_Metal_7f909a_m7", color=(0.498,0.565,0.604))
+def redp(p) = p | mat("GC_Steel_b5392e_m3", color=(0.71,0.224,0.18))
+def copper(p) = p | mat("GC_Metal_d08a4a_m8", color=(0.816,0.541,0.29))
+def navy(p) = p | mat("GC_Steel_2e4250_m3", color=(0.18,0.259,0.314))
+def box_(p) = p | mat("GC_Steel_8a4b45_m3", color=(0.541,0.294,0.271))
+def boxd(p) = p | mat("GC_Steel_6f3b37_m3", color=(0.435,0.231,0.216))
+def pool(p) = p | mat("GC_Plastic_5a9fbf", color=(0.353,0.624,0.749))
+def coneo(p) = p | mat("GC_Plastic_d9733a", color=(0.851,0.451,0.227))
+def bleach(p) = p | mat("GC_Plastic_ede6d6", color=(0.929,0.902,0.839))
+def rope(p) = p | mat("GC_Cloth_c9a46b", color=(0.788,0.643,0.42))
+def tarp(p) = p | mat("GC_Cloth_5a7fa0", color=(0.353,0.498,0.627))
+def cells(p) = p | mat("GC_Plain_27425c_m4", color=(0.153,0.259,0.361))
+def leaf(p) = p | mat("GC_Plain_5e7d3a", color=(0.369,0.49,0.227))
+def lamp(p) = p | mat("GC_Plain_ffc46b_e2", color=(1.0,0.769,0.42), emissive=(1.0,0.769,0.42))
+
+# ---- helpers, in game coordinates
+def g(x,y,z) = (x,-z,y)
+def bx(x,y,z,sx,sy,sz) = box(sx,sz,sy,at=g(x,y,z))
+def rod(a,b,r,n=5) = sweep(regpoly2d(n,r),[a,b])
+def cyy(x,y,z,r,l,n=10) = cyl(r,l,segs=n,at=g(x,y,z))
+def cyz(x,y,z,r,l,n=10) = cyl(r,l,segs=n,axis="y",at=g(x,y,z))
+def hw(u) = 1.15*(0.7+0.3*sin(min(u/0.45,1)*pi/2))*pow(max(0.0001,cos(max(u-0.45,0)/0.55*pi/2)),0.85)
+def hs(u) = 1.3+0.6*pow(u,3)+0.08*pow(1-u,2)
+# her section, d = 0 at the keel (0.5 m down) to 1 at the deck edge; `o` metres off the skin
+def sec(c,s,u,d,o=0) = (c+s*(hw(u)*pow(d,0.34)+o), -(u-0.5)*13, hs(u)-(hs(u)+0.5)*(1-d))
+# the same by v, as hullGeometry() counts it: 0.42 is the edge of the paint, just above the water, 1 the deck edge
+def pt(c,s,u,v,o=0) = sec(c,s,u,(0.35+1.5*pow(v,2.2))/1.85,o)
+# a piece of plate lying on a hull's skin, `o` off it
+def patch(c,s,u0,u1,v0,v1,o=0.02,nu=2,nv=1,t=0.03) = sheet([[pt(c,s,u0+(u1-u0)*i/nu,v0+(v1-v0)*k/nv,o) for k in range(nv+1)] for i in range(nu+1)], t=t)
+def zu(z) = z/13+0.5
+
+# =========================================================== the boat as found
+# ---- hulls: bare galvanised steel, a red-lead wale, dark below the water
+hull = union([patch(c,s,0,1,0.42,1,0,20,3) for c in [-CAT,CAT] for s in [-1,1]]) | paint() | group("ironwake_body")
+bottom = union([sheet([[sec(c,s,i/14,0.03+0.29*k/2) for k in range(3)] for i in range(15)], t=0.03) for c in [-CAT,CAT] for s in [-1,1]]) | boot() | group("ironwake_body")
+wale = union([sheet([[(c+s*(hw(i/14)+0.05), -(i/14-0.5)*13, hs(i/14)+k) for k in [-0.17,0.01]] for i in range(15)], t=0.07) for c in [-CAT,CAT] for s in [-1,1]]) | trim() | group("ironwake_body")
+def _ts(c) = extrude2d([(sec(c,s,0,d)[0], sec(c,s,0,d)[2]) for (s,d) in [(-1,1),(-1,0.6),(-1,0.25),(-1,0.03),(1,0.03),(1,0.25),(1,0.6),(1,1)]], 6.46, 6.52, plane="xz")
+transoms = union([_ts(-CAT), _ts(CAT)]) | trim() | group("ironwake_body")
+decks = union([sheet([[(c+k*hw(i/14)*0.97, -(i/14-0.5)*13, hs(i/14)+0.015) for k in [-1,1]] for i in range(15)], t=0.03) for c in [-CAT,CAT]]) | deckc() | group("ironwake_body")
+# the number of her last turbine, down both sides
+def _dig4(s,u,d) = [patch(s*CAT,s,u,u+d*0.014,0.70,0.94,0.02,1,2), patch(s*CAT,s,u,u+d*0.058,0.62,0.70), patch(s*CAT,s,u+d*0.030,u+d*0.044,0.50,0.62,0.02,1,1), patch(s*CAT,s,u+d*0.030,u+d*0.044,0.70,0.94,0.02,1,2)]
+def _dig1(s,u,d) = [patch(s*CAT,s,u,u+d*0.015,0.50,0.94,0.02,1,3), patch(s*CAT,s,u-d*0.012,u,0.84,0.92,0.02,1,1)]
+number = union(_dig4(-1,0.375,1) + _dig1(-1,0.458,1) + _dig4(1,0.473,-1) + _dig1(1,0.390,-1)) | bleach() | group("ironwake_body")
+# one flank plate replaced and still in red lead, stitched on; rust where water runs
+repair = patch(-CAT,-1,0.555,0.655,0.60,0.93,0.02,3,1) | lead() | group("ironwake_body")
+repair_p = patch(CAT,1,0.20,0.275,0.58,0.90,0.02,2,1) | lead() | group("ironwake_body")
+def _run(s,u,v) = sheet([[pt(s*CAT,s,u+0.0045*(1-k/3)*j,v+(0.95-v)*(1-k/3),0.018) for j in [-1,1]] for k in [0,1,2,2.8]], t=0.02)
+streaks = union([_run(s,u,v) for (s,u,v) in [(-1,0.11,0.60),(-1,0.33,0.72),(-1,0.70,0.62),(-1,0.86,0.5),(1,0.14,0.68),(1,0.31,0.58),(1,0.62,0.70),(1,0.84,0.5)]]) | oxide() | group("ironwake_body")
+# ---- the rubber rollers she leaned on the towers with, in their yokes, one to a bow
+rollers = union([cyl(0.25,1.06,segs=10,axis="x",at=g(c,y,6.34)) for c in [-CAT,CAT] for y in [0.86,1.34,1.82]]) | rubber() | group("ironwake_body")
+yokes = union([bx(c+s*0.57,1.34,6.2,0.07,1.42,0.46) for c in [-CAT,CAT] for s in [-1,1]] + [bx(c,1.34,5.98,1.2,1.5,0.1) for c in [-CAT,CAT]]) | trim() | group("ironwake_body")
+axles = cyl(0.09,1.3,segs=6,axis="x",at=[g(c,y,6.34) for c in [-CAT,CAT] for y in [0.86,1.34,1.82]]) | galv() | group("ironwake_body")
+
+# ---- the bridge deck
+bridge = union([bx(0,DK-0.06,-1.5,4.7,0.12,9.0), bx(0,DK-0.05,4.2,1.5,0.1,2.5)]) | deckc() | group("ironwake_body")
+plates = union([bx(x,DK+0.008,z,w,0.02,l) for (x,z,w,l) in [(-1.6,1.9,1.3,1.5),(1.55,-1.0,1.45,1.9),(-0.2,-5.2,1.5,1.1),(1.45,2.0,1.2,1.2)]]) | deckd() | group("ironwake_body")
+seams = box(4.7,0.04,0.012, at=[g(0,DK+0.004,z) for z in [-4.5,-3.0,-1.5,0.0,1.5]]) | iron() | group("ironwake_body")
+hatch = union([bx(3.0,1.42,1.6,0.8,0.1,0.8), bx(-3.0,1.42,-0.9,0.7,0.1,1.0), bx(3.0,1.42,-0.5,0.7,0.1,0.7)]) | cast() | group("ironwake_body")
+beam_f = union([bx(0,1.22,5.42,5.0,0.26,0.24), bx(0,1.2,3.05,5.2,0.22,0.2), bx(0.7,1.24,4.2,0.1,0.22,2.4), bx(-0.7,1.24,4.2,0.1,0.22,2.4)]) | iron() | group("ironwake_body")
+# paint on the deck: keep out of the blade's swing
+_ring = pipe(2.02,1.9,0.03,segs=28)
+swing = (_ring | move(0,-MAST_Z,DK+0.012)) | bleach() | group("ironwake_body")
+
+# yellow walkway lines, as the yard laid them out for the technicians, scuffed through
+walk = union([bx(s*2.02,DK+0.012,z,0.09,0.02,l) for s in [-1,1] for (z,l) in [(-5.1,1.5),(-3.1,1.9),(-0.75,1.6),(1.95,0.9)]] + [bx(x,DK+0.012,-5.82,l,0.02,0.09) for (x,l) in [(-1.45,1.1),(0.35,1.9)]]) | pin() | group("ironwake_body")
+
+# ---- Bailey-bridge panels: her two crossbeams
+def bailey(z,y0,h,x0,x1,n) = union([bx((x0+x1)/2,y0,z,x1-x0,0.12,0.14), bx((x0+x1)/2,y0+h,z,x1-x0,0.12,0.14)] + [bx(x0+(x1-x0)*k/n,y0+h/2,z,0.09,h,0.1) for k in range(n+1)] + [rod(g(x0+(x1-x0)*(k+0.5*j)/n,y0+h*j,z),g(x0+(x1-x0)*(k+0.5+0.5*j)/n,y0+h*(1-j),z),0.042,4) for k in range(n) for j in [0,1]])
+bailey_f = union([bailey(2.98,1.47,1.05,-3.15,-0.02,3), bailey(2.98,1.47,1.05,0.02,3.15,3)]) | olive() | group("ironwake_body")
+bailey_a = union([bailey(-6.02,0.55,0.74,-2.35,-0.02,3), bailey(-6.02,0.55,0.74,0.02,2.35,3)]) | olive() | group("ironwake_body")
+pins = cyl(0.085,0.26,segs=8,axis="y",at=[g(x,y,2.98) for x in [-3.1,0,3.1] for y in [1.47,2.52]]+[g(x,y,-6.02) for x in [-2.3,0,2.3] for y in [0.55,1.29]]) | pin() | group("ironwake_body")
+# a sign off the bridge the panels came from, still wired to the forward one
+load_sign = cyl(0.36,0.04,segs=14,axis="y",at=g(-1.62,2.05,3.09)) | pin() | group("ironwake_body")
+load_txt = union([bx(-1.72,2.05,3.12,0.07,0.34,0.03), bx(-1.55,2.18,3.12,0.17,0.06,0.03), bx(-1.55,2.05,3.12,0.17,0.06,0.03), bx(-1.55,1.91,3.12,0.17,0.06,0.03), bx(-1.61,2.12,3.12,0.06,0.13,0.03), bx(-1.49,1.98,3.12,0.06,0.13,0.03)]) | iron() | group("ironwake_body")
+
+# ---- rails down the outer sides, as the technicians had them
+def _rp(s,z,y) = g(s*(CAT+hw(zu(z))*0.9),y,z)
+rails = union([sweep(regpoly2d(5,0.032),[_rp(s,3.6,hs(0.78)),_rp(s,3.2,y)]+[_rp(s,z,y) for z in [1.4,-1.0,-3.4,-5.6]]+[_rp(s,-6.15,1.38)]) for s in [-1,1] for y in [2.32]] + [sweep(regpoly2d(4,0.022),[_rp(s,z,1.88) for z in [3.35,1.4,-1.0,-3.4,-5.8]]) for s in [-1,1]] + [rod(_rp(s,z,1.36),_rp(s,z,2.32),0.026,4) for s in [-1,1] for z in [2.4,1.2,0.0,-1.2,-2.4,-3.6,-4.8]]) | galv() | group("ironwake_body")
+
+# ---- the turbine's cast hub, on deck: spinner forward, two sockets empty, the third holding the blade
+_core = sphere(0.72,segs=12,rings=7) | move(0,-MAST_Z,HUB_Y)
+def _sock(a,l) = cyl(0.55,l,segs=14) | move(0,0,0.34+l/2) | rot(0,a,0) | move(0,-MAST_Z,HUB_Y)
+hub = union([_core, _sock(0,0.5), _sock(118,0.42), _sock(-118,0.42)]) | cast() | group("ironwake_body")
+def _flg(a) = cyl(0.63,0.09,segs=14) | move(0,0,0.76) | rot(0,a,0) | move(0,-MAST_Z,HUB_Y)
+flanges = union([_flg(118),_flg(-118)]) | iron() | group("ironwake_body")
+def _hole(a) = cyl(0.42,0.04,segs=12) | move(0,0,0.81) | rot(0,a,0) | move(0,-MAST_Z,HUB_Y)
+sockets = union([_hole(118),_hole(-118)]) | glass() | group("ironwake_body")
+bearing = cyy(0,HUB_Y+0.83,MAST_Z,0.69,0.13,18) | pin() | group("ironwake_body")
+bolts = cyl(0.045,0.07,segs=5,at=[g(0.62*sin(k*pi/7),HUB_Y+0.92,MAST_Z+0.62*cos(k*pi/7)) for k in range(14)]) | iron() | group("ironwake_body")
+spinner = revolve([(0.66,0),(0.62,0.22),(0.5,0.46),(0.3,0.66),(0.1,0.75),(0,0.76)],segs=12) | rot(90,0,0) | move(0,-(MAST_Z+0.42),HUB_Y) | grp() | group("ironwake_body")
+spin_band = revolve([(0.0,0.0),(0.655,0.0),(0.64,0.12),(0,0.12)],segs=12) | rot(90,0,0) | move(0,-(MAST_Z+0.52),HUB_Y) | signal() | group("ironwake_body")
+cradle = union([bx(s*0.62,DK+0.1,MAST_Z,0.34,0.2,1.3) for s in [-1,1]] + [bx(0,DK+0.06,MAST_Z+z,1.7,0.12,0.2) for z in [-0.55,0.55]] + [rod(g(s*0.45,HUB_Y+0.62,MAST_Z-0.35),g(s*1.75,DK+0.02,MAST_Z-1.35),0.055,5) for s in [-1,1]]) | iron() | group("ironwake_body")
+# the foremast's step: a smaller pitch bearing on the catwalk
+fore_step = union([cyy(0,DK+0.1,FORE_Z,0.52,0.2,12), cyy(0,DK+0.42,FORE_Z,0.36,0.6,12)]) | cast() | group("ironwake_body")
+fore_ring = cyy(0,DK+0.78,FORE_Z,0.43,0.12,14) | pin() | group("ironwake_body")
+
+# ---- the wheelhouse: a container crane's operator cab on a stub of its trolley
+CX = -0.4
+_prof = [(3.95,2.16),(2.72,2.16),(-CAB_FRONT,2.98),(2.24,CAB_TOP),(3.95,CAB_TOP)]
+_wina = [(3.72,3.0),(2.98,3.0),(2.98,3.86),(3.72,3.86)]
+_winb = [(2.86,3.0),(2.24,3.0),(2.42,3.86),(2.86,3.86)]
+cab_sides = union([extrude2d(_prof,CX+s*0.98-0.03,CX+s*0.98+0.03,holes=[_wina,_winb],plane="yz") for s in [-1,1]] + [bx(CX,3.14,-3.92,1.96,1.96,0.06), bx(CX,2.18,-3.3,1.96,0.06,1.3)]) | cream() | group("ironwake_body")
+cab_glass = union([extrude2d([(3.85,2.95),(2.12,2.95),(2.32,3.92),(3.85,3.92)],CX-0.94,CX+0.94,plane="yz"), sheet([[g(CX+x,2.24,-2.76) for x in [-0.93,0.93]],[g(CX+x,2.96,-2.07) for x in [-0.93,0.93]]],t=0.04)]) | glass() | group("ironwake_body")
+cab_frame = union([sheet([[g(CX+x-0.04,y,z) for (y,z) in [(2.17,-2.71),(2.98,-2.0),(4.1,-2.22)]],[g(CX+x+0.04,y,z) for (y,z) in [(2.17,-2.71),(2.98,-2.0),(4.1,-2.22)]]],t=0.07) for x in [-0.96,-0.32,0.32,0.96]] + [bx(CX,2.98,-2.03,2.0,0.1,0.1)]) | cream() | group("ironwake_body")
+cab_band = union([bx(CX+s*1.02,2.56,-3.3,0.03,0.3,1.24) for s in [-1,1]] + [bx(CX,2.56,-3.965,2.0,0.3,0.03), bx(CX,CAB_TOP+0.05,-3.06,2.2,0.1,1.98)]) | blue() | group("ironwake_body")
+cab_door = union([bx(CX+0.4,3.12,-3.97,0.72,1.7,0.05)]) | grpd() | group("ironwake_body")
+cab_plate = union([bx(CX-1.02,3.43,-3.35,0.05,0.92,0.82)]) | lead() | group("ironwake_body")
+cab_stub = union([bx(CX+x,DK+0.62,-3.1,0.2,0.22,2.1) for x in [-0.72,0.72]] + [bx(CX+x,DK+0.26,z,0.16,0.52,0.16) for x in [-0.72,0.72] for z in [-3.85,-2.4]] + [rod(g(CX-0.72,DK+0.05,z),g(CX+0.72,DK+0.55,z),0.035,4) for z in [-3.85,-2.4]]) | iron() | group("ironwake_body")
+cab_steps = union([bx(CX+0.4,DK+0.12+0.22*k,-4.35+0.1*k,0.62,0.04,0.2) for k in range(4)] + [rod(g(CX+0.4+s*0.32,DK,-4.45),g(CX+0.4+s*0.32,DK+0.85,-4.0),0.025,4) for s in [-1,1]]) | galv() | group("ironwake_body")
+cab_ac = union([bx(CX-0.45,CAB_TOP+0.25,-3.55,0.75,0.3,0.6)]) | grpd() | group("ironwake_body")
+beacon = cyy(CX+0.78,CAB_TOP+0.21,-3.75,0.1,0.2,8) | coneo() | group("ironwake_body")
+wipers = union([rod(g(CX+x,3.03,-1.98),g(CX+x+0.2,3.72,-2.1),0.018,4) for x in [-0.72,0.0]]) | rubber() | group("ironwake_body")
+
+# ---- the helm: a lorry's dash on a pedestal
+dash = union([extrude2d([(4.86,2.42),(5.12,2.42),(5.2,2.6),(5.06,2.76),(4.86,2.72)],SEAT_X-0.62,SEAT_X+0.62,plane="yz")]) | navy() | group("ironwake_body")
+dash_leg = union([bx(SEAT_X,DK+0.5,-4.98,0.34,1.0,0.26), bx(SEAT_X,DK+0.03,-4.98,0.6,0.06,0.5)]) | iron() | group("ironwake_body")
+gauges = cyl(0.085,0.04,segs=8,axis="y",at=[g(SEAT_X+x,2.6,-5.17) for x in [-0.42,-0.2,0.2,0.42]]) | bleach() | group("ironwake_body")
+column = union([cyz(SEAT_X,WHEEL_Y,-5.18,0.05,0.24,8), bx(SEAT_X,2.76,-5.07,0.12,0.16,0.1)]) | iron() | group("ironwake_body")
+handset = union([bx(SEAT_X+0.72,2.62,-5.05,0.09,0.2,0.07), rod(g(SEAT_X+0.72,2.52,-5.05),g(SEAT_X+0.55,2.3,-5.0),0.018,4)]) | rubber() | group("ironwake_body")
+
+# ---- what lies about: a life-raft canister, the tow bitts, a winch on the catwalk, a coil of rope
+raft = cyl(0.27,0.95,segs=10,axis="y",at=g(3.05,1.76,-3.9)) | bleach() | group("ironwake_body")
+raft_strap = union([cyl(0.285,0.05,segs=10,axis="y",at=[g(3.05,1.76,-3.65),g(3.05,1.76,-4.15)]), bx(3.05,1.45,-3.9,0.6,0.08,0.8)]) | iron() | group("ironwake_body")
+bitts = union([cyy(c+s*0.16,hs(0.9)+0.17,5.2,0.07,0.36,6) for c in [-CAT,CAT] for s in [-1,1]] + [bx(c,hs(0.9)+0.24,5.2,0.6,0.07,0.09) for c in [-CAT,CAT]]) | iron() | group("ironwake_body")
+coil = union([torus(0.26,0.06,segs=10,rings=5) | move(-3.0,-2.0,1.5+0.1*k) for k in range(2)]) | rope() | group("ironwake_body")
+
+# =========================================================== the parts the game moves or sizes
+wheel_rim = torus(WHEEL_R,0.036,segs=16,rings=5) | rot(90,0,0) | move(SEAT_X,-WHEEL_Z,WHEEL_Y) | rubber() | group("ironwake_wheel")
+wheel_spokes = union([bx(SEAT_X,WHEEL_Y,WHEEL_Z+0.02,0.72,0.055,0.03) | move(-SEAT_X,WHEEL_Z,-WHEEL_Y) | rot(0,a,0) | move(SEAT_X,-WHEEL_Z,WHEEL_Y) for a in [28,-28]] + [cyz(SEAT_X,WHEEL_Y,WHEEL_Z,0.1,0.08,8)]) | cast() | group("ironwake_wheel")
+wheel_tape = union([torus(WHEEL_R,0.045,segs=16,rings=5) | rot(90,0,0) | intersect(box(0.24,0.3,0.3,at=(0,0,WHEEL_R))) | move(SEAT_X,-WHEEL_Z,WHEEL_Y)]) | bleach() | group("ironwake_wheel")
+# rudders: the last metre and a half of two more blades
+def _rb(c,y0,y1,k=1.0) = loft([(y0,[(c-0.065*k,6.5),(c,6.42),(c+0.065*k,6.5),(c+0.06*k,6.8),(c,7.26),(c-0.06*k,6.8)]),(y1,[(c-0.075*k,6.5),(c,6.42),(c+0.075*k,6.5),(c+0.07*k,6.8),(c,7.36),(c-0.07*k,6.8)])],segs=8)
+rud_s = _rb(-CAT,-0.62,1.0) | grp() | group("ironwake_rudder_starboard")
+rud_sb = _rb(-CAT,0.36,0.66,1.3) | signal() | group("ironwake_rudder_starboard")
+rud_ss = union([cyy(-CAT,1.2,RUDDER_Z,0.055,1.2,6), bx(-CAT,1.45,-6.5,0.3,0.1,0.2)]) | iron() | group("ironwake_rudder_starboard")
+rud_p = _rb(CAT,-0.62,1.0) | grp() | group("ironwake_rudder_port")
+rud_pb = _rb(CAT,0.36,0.66,1.3) | signal() | group("ironwake_rudder_port")
+rud_ps = union([cyy(CAT,1.2,RUDDER_Z,0.055,1.2,6), bx(CAT,1.45,-6.5,0.3,0.1,0.2)]) | iron() | group("ironwake_rudder_port")
+
+# =========================================================== refit stages
+def _tyre(s,z,y=0.72) = torus(0.3,0.115,segs=12,rings=5) | rot(0,90,0) | move(s*(CAT+hw(zu(z))+0.03),-z,y)
+def _chain(s,z) = rod(g(s*(CAT+hw(zu(z))+0.08),1.0,z),g(s*(CAT+hw(zu(z))-0.02),1.42,z),0.022,4)
+tyres = union([_tyre(s,z) for s in [-1,1] for z in [-4.6,-2.6,2.3]]) | rubber() | group("stage_worked")
+chains = union([_chain(s,z) for s in [-1,1] for z in [-4.6,-2.6,2.3]]) | iron() | group("stage_worked")
+tarp_roll = union([cyl(0.17,1.9,segs=8,axis="x",at=g(1.5,1.6,2.72))]) | tarp() | group("stage_worked")
+tarp_ties = union([cyl(0.185,0.05,segs=8,axis="x",at=[g(0.9,1.6,2.72),g(2.1,1.6,2.72)])]) | rope() | group("stage_worked")
+patch_w = union([bx(x,DK+0.02,z,w,0.03,l) for (x,z,w,l) in [(-0.9,-1.2,0.9,0.7),(2.0,-3.2,0.7,1.0)]]) | trim() | group("stage_worked")
+# fitted out: an excavator bucket's teeth welded under each bow's rollers, hubcaps on the cab, a lantern forward
+def _tooth(c,x) = loft([(0,[(-0.1,-0.09),(0.1,-0.09),(0.1,0.09),(-0.1,0.09)]),(0.62,[(-0.05,-0.03),(0.05,-0.03),(0.05,0.03),(-0.05,0.03)])],segs=8) | rot(82,0,0) | move(c+x,-6.5,0.5)
+teeth = union([_tooth(c,x) for c in [-CAT,CAT] for x in [-0.42,-0.14,0.14,0.42]]) | cast() | group("stage_fitted")
+lip = union([bx(c,0.5,6.32,1.2,0.24,0.42) for c in [-CAT,CAT]]) | pin() | group("stage_fitted")
+hubcaps = union([cyl(0.2,0.05,segs=9,axis="x",at=[g(CX+1.03,2.56,z) for z in [-3.65,-3.15]])] + [cyl(0.2,0.05,segs=9,axis="y",at=g(x,2.05,3.08)) for x in [-0.6,0.7,1.7]]) | cast() | group("stage_fitted")
+lantern_p = union([rod(g(0.6,1.4,5.42),g(0.6,2.3,5.42),0.035,5), bx(0.6,2.58,5.42,0.24,0.04,0.24)]) | iron() | group("stage_fitted")
+lantern = bx(0.6,2.43,5.42,0.18,0.24,0.18) | lamp() | group("stage_fitted")
+
+# =========================================================== upgrades, one node each
+# ---- engines
+ob_cowl = union([bx(s*1.3,1.72,-6.42,0.4,0.52,0.6) | bevel(top_rim,0.1) for s in [-1,1]]) | navy() | group("up_engine_outboard")
+ob_band = union([bx(s*1.3,1.55,-6.42,0.42,0.08,0.62) for s in [-1,1]]) | cream() | group("up_engine_outboard")
+ob_leg = union([bx(s*1.3,0.55,-6.5,0.15,1.9,0.28) for s in [-1,1]] + [bx(s*1.3,1.32,-6.2,0.34,0.3,0.24) for s in [-1,1]] + [bx(s*1.3,-0.32,-6.5,0.12,0.2,0.62) for s in [-1,1]]) | iron() | group("up_engine_outboard")
+# twin diesels in the hulls: lorry stacks up through each deck, their intakes, and a drive leg off each stern
+tw_box = union([bx(s*2.95,1.72,-5.0,0.85,0.62,0.95) for s in [-1,1]]) | navy() | group("up_engine_twin")
+tw_louv = union([bx(s*2.95+0.0,1.55+0.13*k,-4.51,0.66,0.05,0.05) for s in [-1,1] for k in range(4)]) | galv() | group("up_engine_twin")
+tw_stack = union([cyy(s*2.95+x,2.95,-5.15,0.1,1.9,8) for s in [-1,1] for x in [-0.2,0.2]] + [rod(g(s*2.95+x,3.85,-5.15),g(s*2.95+x,4.18,-5.42),0.1,8) for s in [-1,1] for x in [-0.2,0.2]]) | galv() | group("up_engine_twin")
+tw_shield = union([cyy(s*2.95+x,2.75,-5.15,0.15,0.95,8) for s in [-1,1] for x in [-0.2,0.2]]) | oxide() | group("up_engine_twin")
+tw_cap = union([cyy(s*2.95+x,2.06,-5.15,0.17,0.12,8) for s in [-1,1] for x in [-0.2,0.2]] + [bx(s*1.55,0.5,-6.5,0.3,1.5,0.4) for s in [-1,1]] + [bx(s*1.55,-0.28,-6.55,0.2,0.3,0.8) for s in [-1,1]]) | iron() | group("up_engine_twin")
+
+# ---- hull: copper along the waterline; alloy plate bolted over the sides, one plate still Rustfang's red
+cu = union([patch(c,s,0.03,0.90,0.40,0.52,0.025,10,1) for c in [-CAT,CAT] for s in [-1,1]]) | copper() | group("up_hull_copper")
+cu_strap = union([patch(c,s,u,u+0.006,0.38,0.62,0.045,1,1) for c in [-CAT,CAT] for s in [-1,1] for u in [0.12,0.28,0.56,0.72]]) | oxide() | group("up_hull_copper")
+ar = union([patch(s*CAT,s,u,u+0.088,0.60+0.02*(k%2),0.985,0.075+0.02*(k%2),2,2,0.05) for s in [-1,1] for (k,u) in [(0,0.03),(1,0.115),(0,0.20),(1,0.285),(0,0.555),(1,0.64),(1,0.81)]]) | alloy() | group("up_hull_armor")
+ar_red = union([patch(s*CAT,s,0.725,0.81,0.58,1.0,0.09,2,2,0.05) for s in [-1,1]]) | redp() | group("up_hull_armor")
+def _bolt(s,u,v) = box(0.07,0.07,0.07) | move(pt(s*CAT,s,u,v,0.13)[0],pt(s*CAT,s,u,v,0.13)[1],pt(s*CAT,s,u,v,0.13)[2])
+ar_bolt = union([_bolt(s,u+d,v) for s in [-1,1] for u in [0.03,0.20,0.555,0.725] for d in [0.012,0.076] for v in [0.68,0.93]]) | iron() | group("up_hull_armor")
+
+# ---- stowage
+crate = bx(-1.75,DK+0.35,-5.3,1.35,0.6,0.68) | navy() | group("up_cargo_crate")
+crate_l = bx(-1.75,DK+0.68,-5.3,1.41,0.08,0.74) | bevel(top_rim,0.03) | alloy() | group("up_cargo_crate")
+crate_h = union([bx(-1.75+x,DK+0.52,-5.66,0.12,0.16,0.05) for x in [-0.4,0.4]] + [bx(-1.75,DK+0.03,-5.3,1.2,0.06,0.5)]) | iron() | group("up_cargo_crate")
+fish = bx(-1.5,DK+0.84,-5.28,0.62,0.24,0.44) | cut(bx(-1.5,DK+0.92,-5.28,0.54,0.24,0.36)) | pool() | group("up_cargo_crate")
+def _sag(t,q) = 1.34-0.26*sin(pi*t)*sin(pi*q)
+net = union([sweep(regpoly2d(3,0.026),[g(s*(0.75+1.35*k/4),_sag(k/4,j/6),3.15+2.2*j/6) for k in range(5)]) for s in [-1,1] for j in range(7)] + [sweep(regpoly2d(3,0.026),[g(s*(0.75+1.35*k/4),_sag(k/4,j/4),3.15+2.2*j/4) for j in range(5)]) for s in [-1,1] for k in range(5)]) | rope() | group("up_cargo_net")
+net_a = union([icosphere(0.2,subdiv=1) | move(x,-z,1.32) for (x,z) in [(1.2,3.75),(-1.55,4.6),(1.5,4.75)]]) | signal() | group("up_cargo_net")
+net_b = union([icosphere(0.24,subdiv=1) | move(x,-z,1.34) for (x,z) in [(-1.2,3.7),(1.15,4.35)]]) | bleach() | group("up_cargo_net")
+net_c = union([bx(-1.5,1.33,4.1,0.5,0.34,0.36) | bevel(all,0.08)]) | tarp() | group("up_cargo_net")
+def _drum(z) = revolve([(0,-0.44),(0.29,-0.44),(0.29,-0.17),(0.312,-0.14),(0.29,-0.11),(0.29,0.11),(0.312,0.14),(0.29,0.17),(0.29,0.44),(0,0.44)],segs=10) | move(2.95,-z,DK+0.5)
+dr_r = _drum(-1.35) | redp() | group("up_tank_drums")
+dr_n = _drum(-1.98) | navy() | group("up_tank_drums")
+dr_c = _drum(-2.61) | cream() | group("up_tank_drums")
+dr_rack = union([bx(2.95+x,DK+0.72,-1.98,0.05,0.06,1.98) for x in [-0.34,0.34]] + [bx(2.95+x,DK+0.4,z,0.06,0.8,0.06) for x in [-0.34,0.34] for z in [-0.98,-2.98]] + [bx(2.95,DK+0.03,-1.98,0.74,0.06,1.98)]) | olive() | group("up_tank_drums")
+jerry = union([bx(2.35,DK+0.24,z,0.18,0.46,0.34) | bevel(vertical,0.04) for z in [-1.5,-1.95]]) | coneo() | group("up_tank_drums")
+cmp_b = union([bx(SEAT_X-0.42,2.77,-4.98,0.24,0.06,0.2), rod(g(SEAT_X-0.42,2.78,-4.98),g(SEAT_X-0.42,2.9,-5.02),0.03,5)]) | iron() | group("up_compass")
+cmp_d = icosphere(0.13,subdiv=1) | move(SEAT_X-0.42,5.03,3.0) | glass() | group("up_compass")
+cmp_c = cyl(0.135,0.05,segs=8,at=g(SEAT_X-0.42,2.99,-5.03)) | lamp() | group("up_compass")
+
+# ---- the container cabin: half a box on the starboard side deck, its cut end boarded over, lived in
+BX0 = -3.42
+BX1 = -1.62
+BZ0 = -4.2
+BZ1 = -1.75
+cb = bx((BX0+BX1)/2,2.52,(BZ0+BZ1)/2,BX1-BX0,2.1,BZ1-BZ0) | box_() | group("up_cabin")
+cb_rib = union([bx(x,2.5,BZ0+0.18+0.26*k,0.08,1.8,0.12) for x in [BX0-0.03,BX1+0.03] for k in range(9) if x < -2 or k < 3 or k > 5] + [bx(BX0+0.16+0.25*k,2.5,BZ0-0.03,0.12,1.8,0.08) for k in range(7)]) | box_() | group("up_cabin")
+cb_post = union([bx(x,2.52,z,0.14,2.2,0.14) for x in [BX0,BX1] for z in [BZ0,BZ1]] + [bx((BX0+BX1)/2,y,z,BX1-BX0,0.13,0.14) for y in [1.47,3.58] for z in [BZ0,BZ1]] + [bx(x,y,(BZ0+BZ1)/2,0.14,0.13,BZ1-BZ0) for x in [BX0,BX1] for y in [1.47,3.58]]) | boxd() | group("up_cabin")
+cb_end = union([bx((BX0+BX1)/2,2.5,BZ1+0.03,BX1-BX0-0.1,2.0,0.05)]) | cream() | group("up_cabin")
+cb_win = union([cyl(0.26,0.06,segs=12,axis="y",at=g(-2.95,2.75,BZ1+0.05)), bx(-2.1,2.4,BZ1+0.06,0.66,1.7,0.03), bx(BX1+0.05,2.75,(BZ0+BZ1)/2,0.05,0.55,0.7)]) | glass() | group("up_cabin")
+cb_glow = bx(BX1+0.075,2.7,(BZ0+BZ1)/2-0.14,0.03,0.42,0.3) | lamp() | group("up_cabin")
+cb_ring = union([torus(0.29,0.045,segs=12,rings=4) | rot(90,0,0) | move(-2.95,-(BZ1+0.07),2.75), cyy(-3.1,3.95,-3.8,0.09,0.75,7), cyy(-3.1,4.36,-3.8,0.16,0.05,7)]) | galv() | group("up_cabin")
+cb_awn = sheet([[g(BX0-0.05+1.9*i/3,3.56+0.06*sin(pi*i/3),BZ1+0.02),g(BX0-0.05+1.9*i/3,3.12+0.09*sin(pi*i/3),BZ1+1.05)] for i in range(4)],t=0.03) | tarp() | group("up_cabin")
+cb_awp = union([rod(g(x,DK,BZ1+1.02),g(x,3.13,BZ1+1.02),0.028,5) for x in [BX0,BX1+0.02]]) | galv() | group("up_cabin")
+cb_tub = union([bx(-2.15,3.76,-2.4,0.9,0.22,0.4)]) | pool() | group("up_cabin")
+cb_leaf = union([icosphere(0.17,subdiv=1) | scale(1,1,1.35) | move(x,2.4,4.02) for x in [-2.42,-2.12,-1.86]]) | leaf() | group("up_cabin")
+
+# ---- power, light, fishing
+so_fr = union([rod(g(CX+x,CAB_TOP+0.08,z),g(CX+x,CAB_TOP+(0.62 if z < -3 else 0.42),z),0.03,4) for x in [-0.95,0.95] for z in [-3.9,-2.3]] + [rod(g(CX+x,CAB_TOP+0.42,-2.2),g(CX+x,CAB_TOP+0.64,-4.0),0.035,4) for x in [-0.95,0.95]]) | galv() | group("up_solar")
+def _pan(x,z) = box(1.0,0.84,0.05) | rot(7,0,0) | move(CX+x,-z,CAB_TOP+0.56+(-3.1-z)*0.122)
+so_p = union([_pan(x,z) for x in [-0.53,0.53] for z in [-3.54,-2.66]]) | cells() | group("up_solar")
+def _pf(x,z) = union([box(1.04,0.05,0.06,at=[(0,-0.43,0),(0,0.43,0)]), box(0.05,0.84,0.06,at=[(-0.51,0,0),(0.51,0,0)]), box(0.02,0.84,0.056,at=[(-0.17,0,0),(0.17,0,0)])]) | rot(7,0,0) | move(CX+x,-z,CAB_TOP+0.56+(-3.1-z)*0.122)
+so_f = union([_pf(x,z) for x in [-0.53,0.53] for z in [-3.54,-2.66]]) | cast() | group("up_solar")
+li_b = union([bx(CX,CAB_TOP+0.17,-2.06,1.9,0.07,0.08)] + [bx(CX+x,CAB_TOP+0.26,-2.04,0.32,0.22,0.14) for x in [-0.72,-0.24,0.24,0.72]] + [bx(s*0.55,2.68,3.06,0.3,0.22,0.16) for s in [-1,1]] + [rod(g(0,DK,5.45),g(0,2.0,5.52),0.045,5), cyz(0,2.12,5.55,0.2,0.24,9)]) | iron() | group("up_lights")
+li_g = union([bx(CX+x,CAB_TOP+0.26,-1.96,0.27,0.17,0.03) for x in [-0.72,-0.24,0.24,0.72]] + [bx(s*0.55,2.68,3.15,0.25,0.17,0.03) for s in [-1,1]] + [cyz(0,2.12,5.68,0.17,0.03,9)] + [icosphere(0.06,subdiv=0) | move(_rp(s,z,2.24)[0],-z,2.23) for s in [-1,1] for z in [2.9,2.1,1.3,0.5,-0.3,-1.1,-1.9,-2.7,-3.5,-4.3,-5.1]]) | lamp() | group("up_lights")
+fi_r = union([rod(g(x,1.5,-5.9),g(x-0.25,3.9,-7.4),0.022,4) for x in [-2.1,-2.75]]) | cream() | group("up_fishing")
+fi_h = union([rod(g(x,1.42,-5.86),g(x-0.05,2.0,-6.2),0.05,6) for x in [-2.1,-2.75]] + [cyl(0.09,0.12,segs=7,axis="x",at=g(x+0.02,2.05,-6.1)) for x in [-2.1,-2.75]]) | iron() | group("up_fishing")
+fi_b = cyy(-2.4,DK+0.18,-5.75,0.17,0.34,9) | coneo() | group("up_fishing")
+
+# =========================================================== seats for the gear kit's machines, and the davits
+m_crane = union([cyy(-2.9,1.72,0.55,0.26,0.62,10), bx(-2.9,1.44,0.55,0.8,0.08,0.8)]) | cast() | group("mount_crane")
+m_crane_r = cyy(-2.9,2.05,0.55,0.32,0.07,10) | pin() | group("mount_crane")
+m_harp = union([cyy(0,1.62,5.0,0.27,0.42,10), bx(0,1.44,5.0,0.8,0.07,0.7)]) | cast() | group("mount_harpoon")
+m_harp_r = cyy(0,1.86,5.0,0.33,0.07,10) | pin() | group("mount_harpoon")
+m_turb = union([cyy(3.2,2.05,-5.95,0.075,1.35,7), bx(3.2,1.42,-5.95,0.4,0.06,0.4), rod(g(3.2,2.3,-5.95),g(2.75,1.42,-5.5),0.03,4)]) | galv() | group("mount_turbine")
+m_turb_r = cyy(3.2,2.73,-5.95,0.13,0.1,8) | iron() | group("mount_turbine")
+m_rad = union([cyy(-3.2,2.05,-5.95,0.075,1.35,7), bx(-3.2,1.42,-5.95,0.4,0.06,0.4), rod(g(-3.2,2.3,-5.95),g(-2.75,1.42,-5.5),0.03,4)]) | galv() | group("mount_radar")
+m_rad_r = cyy(-3.2,2.73,-5.95,0.13,0.1,8) | iron() | group("mount_radar")
+def davit(s,X,z) = [sweep(regpoly2d(6,0.07),[g(s*3.45,1.36,z),g(s*3.5,3.1,z),g(s*3.75,3.65,z),g(s*(abs(X)-0.1),3.8,z),g(X,3.72,z)]), rod(g(s*3.48,2.4,z),g(s*4.1,3.72,z),0.035,4)]
+def falls(X,z) = [rod(g(X,3.72,z),g(X,2.62,z),0.018,4), bx(X,3.62,z,0.12,0.2,0.1)]
+da_r = union(davit(-1,RUNNER_X,-1.25) + davit(-1,RUNNER_X,0.45)) | olive() | group("mount_runner")
+da_rf = union(falls(RUNNER_X,-1.25) + falls(RUNNER_X,0.45)) | iron() | group("mount_runner")
+da_b = union(davit(1,BALLOON_X,-1.25) + davit(1,BALLOON_X,0.05)) | olive() | group("mount_balloon")
+da_bf = union(falls(BALLOON_X,-1.25) + falls(BALLOON_X,0.05)) | iron() | group("mount_balloon")

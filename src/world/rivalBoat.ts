@@ -1,6 +1,6 @@
 // The rival scavenger's boat: the Butcher (creative/3d-reforged/scavenger), a butcher's delivery van on two rows of oil
 // drums under the shop's own awning, with a Driftholm dockhand at the tiller. Until the model arrives (or if it never
-// does) the outpost kit's scrap boat sails instead, under a red rag.
+// does) a plain hull stands in.
 import * as THREE from 'three';
 import { model, characterModel, type Character } from './assets';
 import { heroize } from './hero';
@@ -60,22 +60,7 @@ export function updateRivalMate(r: RivalBoat, dt: number, t: number) {
 }
 
 function standIn() {
-  const g = new THREE.Group();
-  const hull = model('tb_outpost_kit', 'scrap_boat', { shadows: true });
-  if (hull) {
-    hull.scale.setScalar(1.3);
-    g.add(hull);
-  } else {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1, 6), new THREE.MeshToonMaterial({ color: 0x5a4636 }));
-    m.position.y = 0.3;
-    g.add(m);
-  }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), new THREE.MeshToonMaterial({ color: 0x4a3524 }));
-  mast.position.y = 2.8;
-  g.add(mast);
-  const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshToonMaterial({ color: 0xa03a22, side: THREE.DoubleSide }));
-  sail.position.set(0, 3.2, -0.6);
-  sail.rotation.y = Math.PI / 2;
-  g.add(sail);
-  return g;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.6, 6), new THREE.MeshToonMaterial({ color: 0x2f5a4c }));
+  m.position.y = 0.9;
+  return m;
 }

@@ -32,6 +32,8 @@ export const MODEL_FILES = [
   'tb_outpost_kit',
   // the Butcher, the rival scavenger's van on oil drums (creative/3d-reforged/scavenger); one is moored at Driftholm
   'tb_butcher_van',
+  // what everybody else gets about in, moored or going down (creative/3d-reforged/scavenger/small_craft.sculta)
+  'tb_small_craft',
   'tb_flora_kit',
   // island scatter + Driftholm's pier furniture, and the one-off landmarks (MeshCraft, creative/3d-coast)
   'tb_coast_kit',
@@ -560,6 +562,7 @@ export function offsetModel(root: THREE.Object3D, material: string, delta: THREE
   });
 }
 
+export const SMALL_CRAFT = 'tb_small_craft';
 /** A renderable group for a node: toon mesh + unlit glow mesh. Shares geometry between instances. */
 export function model(file: string, name: string, opts: { shadows?: boolean; side?: THREE.Side } = {}): THREE.Group | null {
   const p = part(file, name);

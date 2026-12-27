@@ -113,6 +113,8 @@ interface ReforgedBase {
   /** the rudder node (baked, scaled about `rudderPivot` by the Wide-Blade Rudder) */
   rudder: string;
   rudderPivot: THREE.Vector3;
+  /** a twin hull's second rudder: its node and pivot */
+  rudder2?: { node: string; pivot: THREE.Vector3 };
   rudderGrow: number;
   /** the deck crew stand on, and the rail the bunting is dressed to */
   floor: number;
@@ -206,7 +208,27 @@ interface GantryRig {
   /** the Cutter Rig's jib: from the head of gantry `from` (its column) down to a tack at [z, y] on the stem */
   jib: { from: number; tack: readonly [number, number]; foot: number };
 }
-export type ReforgedSpec = ReforgedBase & (SkinRig | GantryRig);
+/**
+ * A wind-turbine blade stood on its root as a rigid wing sail (the Ironwake's), turning on its own pitch bearing, with a
+ * lorry's curtain side laced along its trailing edge as a flap. Built here, by sail tier: the stock rig is a snapped
+ * blade, the Canvas Mainsail a whole one under a bigger flap, the Cutter Rig adds a shorter blade forward.
+ */
+export interface Blade {
+  /** the bearing's station and the blade's foot; the root's radius (its bolt circle) and the widest chord */
+  z: number;
+  foot: number;
+  root: number;
+  chord: number;
+  /** by sail tier, the length standing, or null (none at that tier); `snap` is the length of the whole blade it broke from */
+  span: readonly (number | null)[];
+  snap?: number;
+  /** by sail tier, the flap: [foot height, height, width past the trailing edge], or null */
+  flap: readonly (readonly [number, number, number] | null)[];
+}
+interface BladeRig {
+  blades: readonly Blade[];
+}
+export type ReforgedSpec = ReforgedBase & (SkinRig | GantryRig | BladeRig);
 
 export const REFORGED_SKIFF = {
   file: 'tb_patchwork_skiff',
@@ -352,21 +374,58 @@ export const REFORGED_BARGE = {
   bowSpray: [1.1, 6.9],
 } as const satisfies ReforgedSpec;
 export const BARGE_FILE = REFORGED_BARGE.file;
-/** The reforged vessels: their spec (the dinghy's, the sloop's and the brig's so far). */
-const REFORGED: Partial<Record<VesselId, ReforgedSpec>> = { dinghy: REFORGED_SKIFF, sloop: REFORGED_TRIMARAN, brig: REFORGED_BARGE };
 
-// The Ironwake Expedition Cat (public/models/tb_ironwake.glb, MeshCraft, creative/3d-ironwake): both hulls lofted from
-// HULLS.ironwake and offset by CAT_OFFSET, so it shares this file's frame at scale 1 and the waterline the buoyancy and
-// wake use is the same surface. It replaces the code-built hulls, bridge deck, cross-beams, wheelhouse, rails, helm,
-// rudder and mast. TBI_Paint / TBI_Trim take the paint cosmetic. The mast is modelled at the tier-0 height and
-// stretched to the sail tier's; the rudders grow for the Ash Rudder upgrade.
-const IRONWAKE_FILE = 'tb_ironwake';
-const IRONWAKE_MAST_H = 10.2;
-const IRONWAKE_MAST_FOOT = new THREE.Vector3(0, HULLS.ironwake.sheer - HULLS.ironwake.D * 0.6, 0.8);
-const IRONWAKE_RUDDERS: [string, THREE.Vector3][] = [
-  ['ironwake_rudder_starboard', new THREE.Vector3(CAT_OFFSET, 1.75, -HULLS.ironwake.L / 2 - 0.07)],
-  ['ironwake_rudder_port', new THREE.Vector3(-CAT_OFFSET, 1.75, -HULLS.ironwake.L / 2 - 0.07)],
-];
+/**
+ * The reforged Ironwake (creative/3d-reforged/ironwake, docs/reforged/reopened): a wind farm's crew-transfer catamaran
+ * sailing on one of its turbine's blades, which stands in the turbine's cast hub on her deck; Bailey-bridge crossbeams, a
+ * container crane's cab for a wheelhouse, a lorry's dash and wheel in the open, two blade tips for rudders. Her hulls
+ * are HULLS.ironwake's own surface at CAT_OFFSET, so buoyancy, collisions and wake are unchanged.
+ */
+const IRON_Z = -HULLS.ironwake.L / 2 - 0.07;
+export const REFORGED_IRONWAKE = {
+  file: 'tb_ironwake',
+  body: 'ironwake_body',
+  rudder: 'ironwake_rudder_starboard',
+  rudderPivot: new THREE.Vector3(-CAT_OFFSET, 1.75, IRON_Z),
+  rudder2: { node: 'ironwake_rudder_port', pivot: new THREE.Vector3(CAT_OFFSET, 1.75, IRON_Z) },
+  rudderGrow: 1.35,
+  floor: 1.42, // the bridge deck
+  rail: 2.32,
+  mastZ: 0.8, // the hub (the old mast's station)
+  mastBase: 1.42,
+  mastH: [9.0, 12.5, 12.5], // to the flag's whip on the blade's tip
+  ownMast: true,
+  blades: [
+    { z: 0.8, foot: 3.02, root: 0.56, chord: 2.0, span: [7.0, 10.6, 10.6], snap: 10.6, flap: [[5.0, 2.7, 1.05], [5.0, 5.4, 1.5], [5.0, 6.4, 1.65]] },
+    { z: 3.95, foot: 2.26, root: 0.36, chord: 1.35, span: [null, null, 7.4], flap: [null, null, null] },
+  ],
+  /** the lorry's wheel, on the dash: the hub, height and reach the Ironwake always had */
+  wheel: { node: 'ironwake_wheel', hub: new THREE.Vector3(1.3, 2.82, -5.32), tilt: 0, radius: 0.4, stand: true },
+  seat: new THREE.Vector3(1.3, 1.37, -5.76),
+  nodes: {
+    engine_outboard: 'up_engine_outboard', engine_twin: 'up_engine_twin', hull_copper: 'up_hull_copper', hull_armor: 'up_hull_armor',
+    cargo_crate: 'up_cargo_crate', cargo_net: 'up_cargo_net', tank_drums: 'up_tank_drums', compass_brass: 'up_compass',
+    cabin_container: 'up_cabin', solar_array: 'up_solar', deck_lights: 'up_lights', fishing_rig: 'up_fishing',
+    radar_mast: 'mount_radar', deck_turbine: 'mount_turbine', salvage_crane: 'mount_crane', harpoon_turret: 'mount_harpoon',
+    // the vehicles hang where they always did (src/game/vehicles.ts), from davits of her own
+    wr_runner: 'mount_runner', bl_balloon: 'mount_balloon',
+  } as Record<string, string>,
+  /** paint cosmetic: colour 1 repaints her steel sides, colour 2 the red-lead wale and roller yokes */
+  paint: ['GC_Steel_a2a59c_m3', 'GC_Steel_8c4b3b_m3'],
+  // four berths, and the cabin refit's two more (at the container's door, and by the hub)
+  crew: [[2.2, -0.6], [-1.9, 1.7], [0.3, -5.5], [1.7, -3.0], [-2.5, -1.1], [1.7, 2.0]],
+  shrouds: [], // a blade stands on its root
+  // the port hull's hatch, both foredecks, the starboard hatch
+  trophies: [[3.0, 1.47, 1.6], [-2.7, 1.67, 4.3], [2.7, 1.67, 4.3], [-3.0, 1.47, -0.9]],
+  anchor: [3.3, 0.95, 4.9], // hung at the port bow
+  nameplate: [0, 0.94, -6.12], // wired to the aft Bailey panel
+  bunting: [3.4, 1.42, -5.7],
+  halfBeam: HULLS.ironwake.W * 0.82, // the footprint she always had, per hull: collisions are unchanged
+} as const satisfies ReforgedSpec;
+export const IRONWAKE_FILE = REFORGED_IRONWAKE.file;
+/** The reforged vessels: every hull in the fleet. */
+const REFORGED: Partial<Record<VesselId, ReforgedSpec>> = { dinghy: REFORGED_SKIFF, sloop: REFORGED_TRIMARAN, brig: REFORGED_BARGE, ironwake: REFORGED_IRONWAKE };
+
 /** Bake `nodes` of a model clone into `solid`/`glow`, scaled about `about` (a mast stretched to its height, a bigger rudder). */
 function bakeScaled(root: THREE.Object3D, nodes: string[], about: THREE.Vector3, scale: THREE.Vector3, solid: THREE.BufferGeometry[], glow: THREE.BufferGeometry[]) {
   const s: THREE.BufferGeometry[] = [];
@@ -414,6 +473,14 @@ const GEAR_SEATS: Partial<Record<VesselId, Record<string, GearSeat>>> = {
     harpoon_turret: { at: [0, 1.92, 5.5], s: 1.4 },
     deck_turbine: { at: [-1.55, 2.75, -4.85], s: 1.5 },
     radar_mast: { at: [0.95, 3.09, -3.65], s: 1.4 },
+  },
+  // the reforged Ironwake: the crane on the starboard deck, jib out over the side; the harpoon on the catwalk's end; the
+  // turbine and the radar on poles at the two quarters
+  ironwake: {
+    salvage_crane: { at: [-2.9, 2.085, 0.55], ry: -Math.PI / 2, s: 1.55 },
+    harpoon_turret: { at: [0, 1.895, 5.0], s: 1.4 },
+    deck_turbine: { at: [3.2, 2.78, -5.95], s: 1.5 },
+    radar_mast: { at: [-3.2, 2.78, -5.95], s: 1.4 },
   },
 };
 /**
@@ -554,7 +621,7 @@ function hullGeometry(h: HullSpec, color: string, trim: string) {
  * eyeleted all round, a ghost of the advert it carried, tarp patches zip-tied over the tears, and from tier 1 the
  * frame's cross-battens showing through. Drawn at 512 px; the cosmetic's own pattern is underneath, unchanged.
  */
-function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin: 'billboard' | 'pylon' = 'billboard') {
+function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin: 'billboard' | 'pylon' | 'curtain' = 'billboard') {
   const cos = COSMETIC_MAP[cosmeticId] ?? COSMETIC_MAP.sail_plain;
   const px = banner === undefined ? 256 : 512;
   return canvasTex(px, px, (ctx) => {
@@ -638,6 +705,22 @@ function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin
         ctx.fillStyle = 'rgba(22,84,96,0.16)';
         ctx.font = '900 54px Impact, "Saira Stencil One", sans-serif';
         ctx.fillText('VACANCY', 20, 430);
+        ctx.restore();
+      } else if ((cos.id === 'sail_plain' || cos.id === 'sail_stripe') && skin === 'curtain') {
+        // a lorry's curtain side, stood on end (the Ironwake's flap): the haulier's name running up it, a swoosh of his
+        // colour. The flap is about 3.5 times as tall as it is wide, so along its length everything is drawn squeezed.
+        ctx.save();
+        ctx.translate(256, 256);
+        ctx.rotate(-Math.PI / 2);
+        ctx.scale(1 / 3.5, 1);
+        ctx.fillStyle = 'rgba(38,84,122,0.5)';
+        ctx.fillRect(0, -84, 900, 30);
+        ctx.fillStyle = 'rgba(194,84,52,0.42)';
+        ctx.fillRect(0, -48, 900, 12);
+        ctx.fillStyle = 'rgba(38,84,122,0.62)';
+        ctx.font = '900 150px Impact, "Saira Stencil One", sans-serif';
+        ctx.fillText('NORTH SEA', 26, -106, 560);
+        ctx.fillText('FRT', 640, -106, 220);
         ctx.restore();
       } else if (cos.id === 'sail_plain' || cos.id === 'sail_stripe') {
         ctx.fillStyle = 'rgba(160,77,48,0.15)';
@@ -879,6 +962,147 @@ function gantryRig(rf: ReforgedBase & GantryRig, sailId: string, sailTier: numbe
   return out;
 }
 
+/** Give a flat skin a back of its own with the print turned round, so its lettering reads from either side. */
+function twoFaced(g: THREE.BufferGeometry) {
+  const flat = g.index ? g.toNonIndexed() : g;
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) {
+    const a = Array.from(flat.getAttribute(name).array), back: number[] = [];
+    for (let t = 0; t < a.length; t += size * 3) for (const v of [0, 2, 1]) for (let k = 0; k < size; k++) {
+      const x = a[t + v * size + k];
+      back.push(name === 'normal' ? -x : name === 'uv' && k === 0 ? 1 - x : x);
+    }
+    g.setAttribute(name, new THREE.Float32BufferAttribute([...a, ...back], size));
+  }
+  g.setIndex(null);
+}
+
+const smooth01 = (t: number) => THREE.MathUtils.smoothstep(t, 0, 1);
+/** A blade's section at `t` (0 the root, 1 the tip): its chord, thickness, and how far it has gone from round to foil. */
+export function bladeSection(b: Blade, t: number) {
+  const foil = smooth01((t - 0.03) / 0.17);
+  const chord = t < 0.2 ? 2 * b.root + (b.chord - 2 * b.root) * foil : b.chord * (1 - 0.7 * ((t - 0.2) / 0.8) ** 0.9);
+  const thick = 2 * b.root * (1 - foil) + chord * (0.27 - 0.12 * t) * foil;
+  // the bearing's axis runs up the middle of the root and a third of the way back along the foil
+  return { foil, chord, thick, lead: -chord * (0.5 - 0.16 * foil), trail: chord * (0.5 + 0.16 * foil) };
+}
+
+/** The Ironwake's rig (see BladeRig): each blade one rigid mesh, its flap a sail of its own turning with it. */
+function bladeRig(rf: ReforgedBase & BladeRig, sailId: string, sailTier: number, lit: boolean): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  const tier = Math.min(2, sailTier);
+  const GRP = '#dedace', WORN = '#a9a596', RED = '#c2443a', TAPE = '#7c8584', GALV = '#a3aaa6', IRON = '#4a4f57', ROPE = '#c9a46b';
+  const N = 12;
+  const pipe = (ax: number, ay: number, bx: number, by: number, r: number, color: string, n = 5) => {
+    const d = new THREE.Vector3(bx - ax, by - ay, 0);
+    const g = new THREE.CylinderGeometry(r, r, d.length(), n);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    return paint(g.translate((ax + bx) / 2, (ay + by) / 2, 0), color);
+  };
+  for (const b of rf.blades) {
+    const span = b.span[tier];
+    if (!span) continue;
+    const whole = b.snap ?? span, cut = span / whole, broken = cut < 0.999;
+    // x runs aft along the chord, y up the blade, z across it: the game turns the mesh about its own y axis
+    const ring = (t: number, grow = 0, jag = 0) => {
+      const s = bladeSection(b, t);
+      return Array.from({ length: N }, (_, i) => {
+        const a = (i / N) * Math.PI * 2, c = -Math.cos(a), k = Math.sin(a);
+        const x = c < 0 ? -c * s.lead : c * s.trail;
+        // the foil thins to its trailing edge
+        const z = (k * s.thick * 0.5) * (1 - 0.72 * s.foil * Math.max(0, c));
+        return new THREE.Vector3(x * (1 + grow), b.foot + t * whole + (jag ? jag * Math.abs(Math.sin(i * 2.3 + 0.7)) : 0), z * (1 + grow) + Math.sign(z) * grow * 0.3);
+      });
+    };
+    const solid: THREE.BufferGeometry[] = [];
+    const loft = (rings: THREE.Vector3[][], color: (band: number, i: number) => string, cap = false) => {
+      for (let r = 0; r < rings.length - 1; r++) {
+        const by = new Map<string, number[]>();
+        for (let i = 0; i < N; i++) {
+          const j = (i + 1) % N, A = rings[r][i], B = rings[r][j], C = rings[r + 1][j], D = rings[r + 1][i];
+          const col = color(r, i);
+          if (!by.has(col)) by.set(col, []);
+          by.get(col)!.push(...[A, B, C, A, C, D].flatMap((v) => [v.x, v.y, v.z]));
+        }
+        for (const [col, p] of by) solid.push(paint(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), col));
+      }
+      if (cap) {
+        const top = rings[rings.length - 1], m = top.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / N);
+        const p = top.flatMap((v, i) => [v, top[(i + 1) % N], m]).flatMap((v) => [v.x, v.y, v.z]);
+        solid.push(paint(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), broken ? '#8f7a55' : RED));
+      }
+    };
+    // the stations: closer where it changes shape; the two red bands near the tip have edges of their own
+    const ts = [0, 0.035, 0.08, 0.13, 0.2, 0.32, 0.45, 0.58, 0.7, 0.79, 0.85, 0.91, 0.965, 1].filter((t) => t < cut - 0.02);
+    ts.push(cut);
+    const red = (t0: number) => t0 === 0.79 || t0 === 0.91;
+    // the leading edge (the first and last faces round the section) is worn grey by years of rain past a third of its length
+    loft(ts.map((t, i) => ring(t, 0, broken && i === ts.length - 1 ? 0.55 : 0)), (r, i) => (red(ts[r]) ? RED : (i === 0 || i === N - 1) && ts[r] >= 0.32 ? WORN : GRP), true);
+    if (broken) {
+      // the snapped end: splintered laminate standing out of the break
+      for (const [x, h, r] of [[-0.3, 0.95, 0.05], [-0.05, 1.25, 0.06], [0.25, 0.8, 0.05], [0.5, 1.05, 0.04]] as const) solid.push(paint(xf(new THREE.ConeGeometry(r * 1.6, h, 4), x, b.foot + span + h * 0.4, 0, 0, 0, x * -0.25), x < 0 ? '#a8946c' : WORN));
+    }
+    // a wrap of repair tape, and the worse-for-wear one above it
+    for (const [t0, t1] of [[0.405, 0.44], [0.452, 0.466]] as const) loft([ring(t0, 0.02), ring(t1, 0.02)], () => TAPE);
+    // the saw-tooth strip off its trailing edge that kept it quiet, some teeth gone
+    for (let k = 0; k < 11; k++) {
+      const t = 0.6 + k * 0.017;
+      if (t > cut - 0.05 || k === 3 || k === 8) continue;
+      const x = bladeSection(b, t).trail - 0.03, y = b.foot + t * whole;
+      if (b.flap[tier]) continue; // the flap is laced where the teeth were
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([x, y - 0.08, 0, x + 0.2, y, 0, x, y + 0.08, 0], 3));
+      solid.push(paint(g, IRON));
+    }
+    // the root's steel collar and the pitch crank that turns it
+    solid.push(paint(xf(new THREE.CylinderGeometry(b.root + 0.05, b.root + 0.07, 0.16, 14), 0, b.foot + 0.08, 0), IRON));
+    solid.push(paint(xf(new THREE.BoxGeometry(0.34, 0.1, 0.16), b.root + 0.18, b.foot + 0.1, 0), RED));
+    const flap = b.flap[tier];
+    const trailAt = (y: number) => bladeSection(b, (y - b.foot) / whole).trail;
+    if (flap) {
+      const [y0, h, w] = flap, y1 = y0 + h, GAP = 0.09;
+      const lead0 = trailAt(y0) + GAP, lead1 = trailAt(y1) + GAP;
+      const leech0 = lead0 + w, leech1 = lead1 + w * 0.72;
+      const at = (f: number): [number, number, number] => [lead0 + (lead1 - lead0) * f, leech0 + (leech1 - leech0) * f, y0 + h * f];
+      // battens of scaffold tube clamped through the blade, and the tube down the free edge
+      const bats = tier === 0 ? [0, 1] : [0, 0.34, 0.68, 1];
+      for (const f of bats) {
+        const [a, c, y] = at(f);
+        solid.push(pipe(a - GAP - 0.34, y, c + 0.1, y, 0.04, f === 0.34 ? '#a24b21' : GALV));
+        solid.push(paint(xf(new THREE.BoxGeometry(0.26, 0.14, bladeSection(b, (y - b.foot) / whole).thick * 0.62), a - GAP - 0.22, y, 0), IRON));
+      }
+      solid.push(pipe(leech0, y0 - 0.04, leech1, y1 + 0.04, 0.032, GALV));
+      for (let k = 0; k <= 8; k++) {
+        const [a, , y] = at(0.04 + (0.92 * k) / 8);
+        solid.push(paint(xf(new THREE.TorusGeometry(0.075, 0.014, 3, 6), a - 0.03, y, 0, Math.PI / 2, 0, 0), ROPE));
+      }
+      const shape = new THREE.Shape();
+      shape.moveTo(lead0, y0);
+      shape.lineTo(leech0, y0);
+      shape.lineTo(leech1, y1);
+      shape.lineTo(lead1, y1);
+      shape.closePath();
+      const g = new THREE.ShapeGeometry(shape, 1);
+      planeUVs(g);
+      twoFaced(g);
+      subdivideForBillow(g);
+      g.userData.billow = 0.4; // vinyl between battens: it fills a little
+      const m = new THREE.Mesh(g, weather(new THREE.MeshToonMaterial({ map: sailTexture(sailId, tier === 0, tier, 'curtain'), transparent: true, alphaTest: 0.5 }), 0.7));
+      m.position.set(0, 0, b.z);
+      m.rotation.y = Math.PI / 2;
+      m.castShadow = true;
+      out.push(m);
+    }
+    const asm = new THREE.Mesh(merge(solid), vcMat({ side: THREE.DoubleSide }));
+    asm.position.set(0, 0, b.z);
+    asm.rotation.y = Math.PI / 2;
+    asm.castShadow = true;
+    // the red obstruction lamp off its tower, on the tip: lit again with Deck Lights
+    const tip = b.foot + span + (broken ? 0.5 : 0);
+    if (lit) asm.add(new THREE.Mesh(merge([paint(xf(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 8), bladeSection(b, cut).lead * 0.4, tip + 0.1, 0), '#ff5a3c')]), glowMat()));
+    out.push(asm);
+  }
+  return out;
+}
+
 /** Years of salt, sun and diesel smoke on canvas: mildew blotches, water stains, rust drips from the grommets and grimy edges. */
 export function grimeCloth(ctx: CanvasRenderingContext2D, w: number, h: number, seed = 1) {
   let r = seed * 9301 + 49297;
@@ -1099,16 +1323,7 @@ export function buildShip(store: Store): ShipParts {
   const parts: THREE.BufferGeometry[] = [];
   const hullOut = hullGeometry(h, hullColor, trimColor);
   const cat = vessel === 'ironwake';
-  // the Ironwake is the GITCRAFT model once its file has loaded (lazily: until then, the code-built cat below)
-  const iron = cat ? sceneModel(IRONWAKE_FILE) : null;
   const ironGlow: THREE.BufferGeometry[] = [];
-  // unpainted, her hull panels carry rust along the waterline: a band up to ~0.3 m above the water (model metres, so
-  // the wheelhouse's panels, which share the material, stay clean), wavering by up to 0.1 m along her length
-  if (iron)
-    tintModel(iron, {
-      TBI_Paint: asFound ? { base: hullColor, band: IRONWAKE_AS_FOUND.rust, from: -1, to: 0.3, metres: true, ragged: 0.1 } : hullColor,
-      TBI_Trim: trimColor,
-    });
   // the sloop is the GITCRAFT model: it replaces the lofted hull, deck, cabin, rails, helm, mast, rudder, sails and pennant
   // the reforged Trimaran (docs/reforged/reopened) once her file has loaded; until then (or if it fails) the older
   // sloop model stands in, as it always did
@@ -1116,6 +1331,8 @@ export function buildShip(store: Store): ShipParts {
   const glb = vessel === 'sloop' && !trimaran?.getObjectByName('stage_worked') ? sloopModel() : null;
   // the reforged Salt Barge once her file has loaded; until then (or if it fails) the code-built Brig stands in
   const barge = vessel === 'brig' ? sceneModel(BARGE_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
+  // the reforged Ironwake once her file has loaded; until then (or if it fails) the code-built cat stands in
+  const iron = cat ? sceneModel(IRONWAKE_FILE, { shadows: true, side: THREE.DoubleSide }) : null;
   // how far the model's deck sits from the procedural one, so deck-mounted parts and the captain stand on it
   const lift = glb ? glb.deckY - (h.sheer - 0.05) : 0;
   if (glb) group.add(glb.root);
@@ -1123,7 +1340,7 @@ export function buildShip(store: Store): ShipParts {
   // the reforged skiff is baked into the batched hull further down (only what she has earned); an older file is a live scene
   // a reforged vessel: her model (the boat as found plus a node per upgrade, baked below) and her spec; null on a
   // vessel not reforged yet, or while her file is still on its way (an older skiff file is a live scene)
-  const rfModel = [skiff, trimaran, barge].find((m) => m?.getObjectByName('stage_worked')) ?? null;
+  const rfModel = [skiff, trimaran, barge, iron].find((m) => m?.getObjectByName('stage_worked')) ?? null;
   const rf = rfModel ? REFORGED[vessel] ?? null : null;
   if (skiff && !rf) group.add(skiff);
   // outrigger floats: the MeshCraft model when it loaded, else the kit floats placed further down
@@ -1204,6 +1421,9 @@ export function buildShip(store: Store): ShipParts {
   if (skiff) tintModel(skiff, tints);
   // unpainted (the default cosmetic), the reforged skiff keeps the colours she was found in; bought paint goes over them
   if (rfModel && rf && !asFound) tintModel(rfModel, { [rf.paint[0]]: hullColor, [rf.paint[1]]: trimColor });
+  // the Ironwake's unpainted steel carries rust along the waterline, up to ~0.3 m above the water, wavering along her length
+  if (rfModel && rf && cat && asFound)
+    tintModel(rfModel, { [rf.paint[0]]: { base: hullColor, band: IRONWAKE_AS_FOUND.rust, from: -1, to: 0.3, metres: true, ragged: 0.1 }, [rf.paint[1]]: trimColor });
   if (container) tintModel(container, tints);
   const roofTop = container ? CONTAINER_ROOF : SLOOP_ROOF;
   // Ironwake: two hulls; P() then measures from the outer side of each hull
@@ -1229,10 +1449,7 @@ export function buildShip(store: Store): ShipParts {
     bakeModel(rfModel, parts, ironGlow, { only: show });
     if (vessel === 'dinghy' && store.has('solar_array')) bakeScaled(rfModel, ['up_solar'], new THREE.Vector3(0, store.has('cabin_container') ? -0.045 : 0, 0), new THREE.Vector3(1, 1, 1), parts, ironGlow);
   }
-  if (iron) {
-    // hulls, deck and fittings join the ship's batched mesh; the mast and rudders are baked further down, sized
-    bakeModel(iron, parts, ironGlow, { skip: ['ironwake_mast', ...IRONWAKE_RUDDERS.map(([n]) => n), ...(store.has('cabin_container') ? ['ironwake_wheelhouse'] : [])] });
-  } else if (cat) {
+  if (cat && !rf) {
     const port = hullOut.g.clone();
     port.translate(-CAT_OFFSET, 0, 0);
     hullOut.g.translate(CAT_OFFSET, 0, 0);
@@ -1288,7 +1505,7 @@ export function buildShip(store: Store): ShipParts {
   } else {
     // decked sloop: deck, cabin, bowsprit, rails, helm
     const deckY = h.sheer - 0.05;
-    if (!glb && !iron && !rf) {
+    if (!glb && !rf) {
       const deck: THREE.BufferGeometry[] = [];
       for (let i = 0; i < 16; i++) {
         const u = 0.03 + i * 0.058;
@@ -1337,12 +1554,11 @@ export function buildShip(store: Store): ShipParts {
     }
   }
 
-  // mast: the Ironwake's own (stretched to the sail tier's height); on the skiff a length of rusty scaffold pipe
+  // mast: on the skiff a length of rusty scaffold pipe
   // with a strip of hazard tape (fittings kit, modelled 3 m tall and stretched the same way); else code-built
   const mastBase = rf ? rf.mastBase : h.sheer - h.D * 0.6;
   const skiffMast = skiff ? part(FITTINGS, 'skiff_mast') : null;
-  if (iron) bakeScaled(iron, ['ironwake_mast'], IRONWAKE_MAST_FOOT, new THREE.Vector3(1, mastH / IRONWAKE_MAST_H, 1), parts, ironGlow);
-  else if (skiffMast && rf) {
+  if (skiffMast && rf) {
     // the scaffold-pole mast keeps its marker band, but not as yellow-and-black hazard tape: bleached white over red,
     // like the surveyor's pole her turbine stands on
     const g = skiffMast.geo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, mastBase, mastZ).multiply(new THREE.Matrix4().makeScale(1, mastH / 3, 1)));
@@ -1377,14 +1593,11 @@ export function buildShip(store: Store): ShipParts {
   // on the model, the code-built ash rudder only stands in when the wheel & rudder model failed to load
   const codeRudder = bigRudder && !fitted.rudder_ash;
   const rs = (vessel !== 'dinghy' ? 2 : 1) * (bigRudder ? 1.35 : 1);
-  // the Ironwake's twin rudders are part of its model: the Ash Rudder makes them bigger (and paler: ash)
-  if (iron) {
-    if (bigRudder) tintModel(iron, { TBI_Wood_dk: '#d9c08c' });
-    for (const [n, at] of IRONWAKE_RUDDERS) bakeScaled(iron, [n], at, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? 1.35 : 1), parts, ironGlow);
-  } else if (rfModel && rf) {
+  if (rfModel && rf) {
     // a cut road sign on a scaffold stock (a node of her file: half a stop sign on the skiff, a road-works diamond on
-    // the Trimaran), bigger with the Wide-Blade Rudder
-    bakeScaled(rfModel, [rf.rudder], rf.rudderPivot, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? rf.rudderGrow : 1), parts, ironGlow);
+    // the Trimaran; two blade tips on the Ironwake), bigger with the Wide-Blade Rudder
+    for (const r of [{ node: rf.rudder, pivot: rf.rudderPivot }, ...(rf.rudder2 ? [rf.rudder2] : [])])
+      bakeScaled(rfModel, [r.node], r.pivot, new THREE.Vector3(1, 1, 1).multiplyScalar(bigRudder ? rf.rudderGrow : 1), parts, ironGlow);
   } else if (skiff && part(FITTINGS, 'skiff_rudder')) {
     // the skiff's rudder: a cut-down steel sign on a pipe stock, bigger with the Ash Rudder
     parts.push(kitGeo(FITTINGS, 'skiff_rudder', 0, h.sheer, -h.L / 2, 0, bigRudder ? 1.35 : 1)!.geo);
@@ -1506,13 +1719,6 @@ export function buildShip(store: Store): ShipParts {
     helm = {
       stance: 'stand', seat, hips: at(0, 0.86, 0), yaw: 0.3, footL: at(0.13, 0.05, 0.1), footR: at(-0.12, 0.05, -0.08),
       wheel: { hub: V(0, glb.deckY + 1.05, -4.72), radius: 0.52, left: -1.25, turn: 0.4 }, restL: at(0.2, 0.9, 0.05), restR: at(-0.22, 0.9, 0.06),
-    };
-  } else if (iron) {
-    // Ironwake: standing aft of the helm console on the port side of the bridge deck, both hands on the wheel
-    seat.set(1.3, seat.y, -5.76);
-    helm = {
-      stance: 'stand', seat, hips: at(0, 0.86, 0), yaw: 0, footL: at(0.15, 0.05, 0.05), footR: at(-0.15, 0.05, -0.06),
-      wheel: { hub: V(1.3, seat.y + 1.45, -5.32), radius: 0.4, left: 2.25, right: -2.25, turn: 0.45 }, restL: at(0.22, 0.9, 0.05), restR: at(-0.22, 0.9, 0.05),
     };
   } else {
     // code-built decked hulls (the stand-ins while a vessel's file loads): standing behind the stern wheel, both hands on it
@@ -1689,6 +1895,7 @@ export function buildShip(store: Store): ShipParts {
       sails.push(jib);
     }
   }
+  if (rf && 'blades' in rf) sails.push(...bladeRig(rf, s.equipped.sail, sailTier, store.has('deck_lights')));
   if (rf && 'gantries' in rf) sails.push(...gantryRig(rf, s.equipped.sail, sailTier, store.has('deck_lights')));
   if (brig && !rf) {
     // the code-built Brig (the reforged barge's stand-in while her file loads): two masts of square sails cut from
@@ -1913,7 +2120,7 @@ export function buildShip(store: Store): ShipParts {
       ? fit('engine_twin') ?? kit('engine_twin', 0, dy, fitted.rudder_ash ? -5.3 : -h.L / 2 + 0.6 * K) // kit: stern pod clear of the wheel
       : fit('engine_outboard') ?? kit('engine_outboard', cat ? CAT_OFFSET : 0, h.sheer - 0.25, -h.L / 2 - 0.05)
     : null;
-  if (engineUp?.visual === 'engine_outboard' && cat) kit('engine_outboard', -CAT_OFFSET, h.sheer - 0.25, -h.L / 2 - 0.05);
+  if (engineUp?.visual === 'engine_outboard' && cat && !rf) kit('engine_outboard', -CAT_OFFSET, h.sheer - 0.25, -h.L / 2 - 0.05);
   if (vessel === 'sloop' && !outriggers && !rf) {
     // the Trimaran's outrigger floats (welded fuel tanks): the kit fallback
     kit('outrigger', h.W * 0.85, h.sheer - 0.6, -0.4, 0, 1.15);

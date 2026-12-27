@@ -24,7 +24,7 @@ harbour, and build it, upgrade by upgrade, into an expedition boat that can pier
   platform turned market), Canopy Rise, and the Rustfang tanker graveyard, where raiders on wave runners hunt.
 - **The Stormwall** (needs the Ironwake Expedition Cat): a storm that never ends, and the Meridian Spire inside it.
 
-**The boat is the game.** 3 vessels (Patchwork Skiff → Scrap Trimaran → Ironwake twin-hull) and 13 upgrade slots: sails,
+**The boat is the game.** 4 vessels (Patchwork Skiff → Scrap Trimaran → Salt Barge → Ironwake Expedition Cat) and 13 upgrade slots: sails,
 engine, hull/armour, storage, fuel tank, steering, navigation/radar, salvage crane, harpoon, power (solar, turbine),
 container-cabin quarters, lighting, fishing. **Every upgrade is a model you can see on the boat.** Paint, sails, flags and
 trophies too. Crew members ride on deck.
@@ -85,7 +85,7 @@ the Discovery Catalog (now 36 entries), milestones and cosmetics. Saves from v1 
 
 3D models in `public/models` come from GITCRAFT MeshCraft/ForgeCraft (`creative/3d-drowned`, and the Waterworld atoll,
 outpost and flora kits in `creative/3d-waterworld`, the rigged cast in `creative/3d-characters`, the Scrap Trimaran's Coastal Sloop body from GITCRAFT's TIDEBREAKERS 3D
-package, see `creative/3d-sloop`, and the asset-modernization pass: the Ironwake (`creative/3d-ironwake`), island scatter,
+package, see `creative/3d-sloop`, and the asset-modernization pass: the first Ironwake (`creative/3d-ironwake`; rebuilt in `creative/3d-reforged/ironwake`), island scatter,
 landmarks and the pier (`creative/3d-coast`), finds, wildlife and ship fittings (`creative/3d-finds`); inventory, replacement
 manifest and before/after in `docs/asset-modernization/`, history in `creative/asset-history/`); item icons from VectorCraft (`creative/ui-drowned`) plus the living-plant
 icons in `src/ui/iconsLiving.ts`.

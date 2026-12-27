@@ -4,7 +4,7 @@ import { ISLANDS, WORLD, TREASURE_MAPS, type IslandDef } from '../data/world';
 import { heightAt } from './terrain';
 import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
-import { kitGeo, glowMat, model, characterModel } from './assets';
+import { kitGeo, glowMat, model, characterModel, SMALL_CRAFT } from './assets';
 import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfolk';
 import { RNG, fbm } from '../core/noise';
 import { Shanty } from './shanty';
@@ -527,19 +527,18 @@ export class Environment {
         fp.needsUpdate = true;
       });
     }
-    // scavenger boats tied up along the fingers: patched hulls, outboards, tarps, every one different
+    // scavenger boats tied up along the fingers: a hatchback on drums, a swan pedalo, a raft of road barriers
     for (let i = 0; i < 5; i++) {
       const f = fingers[i % 2];
       const x = f.dir * (5 + (i >> 1) * 5.5);
       let z = f.z + (i % 2 ? -4 : 4) * (i > 2 ? -1 : 1);
       // the berth nearest the water is the Butcher's: the van you will race to a wreck one day, bow out, headlight on
       const van = i === 1 ? model('tb_butcher_van', 'butcher_van') : null;
-      const g = van ?? model('tb_outpost_kit', 'scrap_boat') ?? new THREE.Group();
+      const g = van ?? model(SMALL_CRAFT, i === 2 ? 'craft_swan' : i % 2 ? 'craft_barriers' : 'craft_car') ?? new THREE.Group();
       const scale = rng.range(0.85, 1.05);
-      if (van) {
-        z -= 1.4; // she is longer: her stern clears the finger
-        heroize(van); // as she sails (rivalBoat.ts): no tide-line salt crawling over her paint as she bobs
-      } else g.scale.setScalar(scale);
+      if (van) z -= 1.4; // she is longer: her stern clears the finger
+      else g.scale.setScalar(scale);
+      heroize(g); // their wear rides with them: no tide-line salt crawling over the paint as they bob
       g.traverse((o) => ((o as THREE.Mesh).isMesh && (o.castShadow = true)));
       g.position.set(x, 0.1, z);
       g.rotation.y = rng.range(-0.2, 0.2) + (i % 2 ? Math.PI : 0);

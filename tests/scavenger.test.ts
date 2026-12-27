@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { MODEL_FILES, VESSEL_MODEL_FILES } from '../src/world/assets';
+import { MODEL_FILES, VESSEL_MODEL_FILES, SMALL_CRAFT } from '../src/world/assets';
 import { buildRival, updateRivalMate, VAN, VAN_HELM } from '../src/world/rivalBoat';
 
 const FILE = `public/models/${VAN}.glb`;
@@ -52,5 +52,33 @@ describe('the Butcher', () => {
     expect(r.obj.children.length).toBeGreaterThan(0);
     expect(r.mate).toBeNull();
     expect(() => updateRivalMate(r, 0.016, 1)).not.toThrow();
+  });
+});
+
+describe('the small craft', () => {
+  const CRAFT = ['craft_car', 'craft_swan', 'craft_barriers'];
+  const file = `public/models/${SMALL_CRAFT}.glb`;
+  it('are three found objects in one light file, each inside the berth the plank boats lay in', async () => {
+    expect(MODEL_FILES).toContain(SMALL_CRAFT);
+    const b = readFileSync(file);
+    expect(b.length).toBeLessThan(40_000);
+    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, '');
+    for (const n of CRAFT) {
+      const o = scene.getObjectByName(n)!;
+      expect(o.scale.toArray(), n).toEqual([1, 1, 1]);
+      const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3());
+      expect(size.x, n).toBeLessThan(2.75);
+      expect(size.z, n).toBeLessThan(6.6);
+      expect(box.min.y, n).toBeLessThan(-0.1); // afloat
+      let tris = 0;
+      o.traverse((m) => (m as THREE.Mesh).isMesh && (tris += ((m as THREE.Mesh).geometry.index?.count ?? 0) / 3));
+      expect(tris, n).toBeLessThan(2600);
+    }
+  });
+  it('have taken over from the plank boat everywhere, and every one the world asks for exists', () => {
+    const src = ['world/drowned', 'world/environment', 'world/rivalBoat', 'game/wrecks'].map((f) => readFileSync(`src/${f}.ts`, 'utf8')).join('\n');
+    expect(src).not.toMatch(/scrap_boat/);
+    const used = new Set([...src.matchAll(/'(craft_[a-z]+)'/g)].map((m) => m[1]));
+    expect([...used].sort()).toEqual([...CRAFT].sort());
   });
 });

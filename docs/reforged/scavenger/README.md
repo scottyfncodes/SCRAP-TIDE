@@ -10,7 +10,7 @@ See her racing: `/?ship=skiff&event=rival`, two seconds after casting off (a san
 
 | | |
 |---|---|
-| Source | `creative/3d-reforged/scavenger/butcher_van.sculta` (geometry), `build.mjs` (paint, join, deliver) |
+| Source | `creative/3d-reforged/scavenger/butcher_van.sculta` (geometry), `../sculta_build.mjs` (paint, join, deliver) |
 | Model | `public/models/tb_butcher_van.glb`: 6,028 triangles, 25.7 KB, one lit mesh and one glowing headlight |
 | Game | `src/world/rivalBoat.ts` (the boat, and a dockhand holding the tiller), one berth in `src/world/environment.ts` |
 | Tests | `tests/scavenger.test.ts` |
@@ -35,8 +35,7 @@ loaded by the game.
 - Not covered: rigs, cloth, organic shapes and sockets. Those stay with MeshCraft and Blender.
 - Its built-in 3D text cost 840 triangles for one word. The sign is cut from plain bars instead, for less than half that,
   and reads better at phone size.
-- Its export has one node per part. The game wants one mesh, so `build.mjs` joins them. That script is specific to
-  this model. It is not a pipeline.
+- Its export has one node per part. The game wants one mesh, so `sculta_build.mjs` joins them.
 
 ### MapSynth: nothing here for it to improve
 

@@ -36,6 +36,7 @@ const NEEDED: Record<string, string[]> = {
   tb_atoll_kit: ['atoll_wall', 'atoll_wall_burnt', 'atoll_gate', 'watchtower', 'water_tank', 'propeller', 'container_home'],
   tb_outpost_kit: ['pontoon', 'rain_catcher', 'net_tower', 'market_stall', 'sinking_platform', 'dead_tree', 'scrap_heap', 'salvage_barge', 'scrap_boat'],
   tb_butcher_van: ['butcher_van'],
+  tb_small_craft: ['craft_car', 'craft_swan', 'craft_barriers'],
   tb_flora_kit: ['flora_algae', 'flora_seaweed', 'flora_seedling', 'flora_moss', 'flora_potted', 'flora_flowering', 'flora_fruit', 'flora_sapling',
     'greenhouse', 'garden_plot', 'last_tree'],
   // upgrades attach to these sockets later; the hull/sail/flag/deck sockets must survive every re-export
@@ -66,7 +67,7 @@ const NEEDED: Record<string, string[]> = {
   tb_upg_armour_plating: ['tb_upg_armour_plating_mesh'],
   tb_upg_deck_lights: ['deck_lights_strings', 'deck_spotlight'],
   // GITCRAFT asset modernization (docs/asset-modernization): the Ironwake, the coast + landmark kits, finds + fittings
-  tb_ironwake: ['tidebreakers_ironwake', 'ironwake_hulls', 'ironwake_deck', 'ironwake_wheelhouse', 'ironwake_mast', 'ironwake_rudder_port', 'ironwake_rudder_starboard'],
+  tb_ironwake: ['ironwake_body', 'ironwake_wheel', 'ironwake_rudder_port', 'ironwake_rudder_starboard', 'stage_worked', 'stage_fitted'],
   tb_coast_kit: ['dead_palm_a', 'dead_palm_b', 'dead_palm_c', 'dead_palm_d', 'rock_a', 'rock_b', 'rock_c', 'rock_d', 'scrub_a', 'scrub_b', 'grass_tuft', 'driftwood',
     'bollard', 'pier_lamp', 'barrel', 'cargo_crate', 'pier_section', 'finger_section', 'fence_panel', 'flagpole'],
   tb_landmark_kit: ['skull_rock', 'lighthouse', 'hut', 'wreck', 'sun_arch', 'pillar_ring', 'spring', 'slipway'],
@@ -102,10 +103,6 @@ describe('GITCRAFT models in public/models', () => {
     // the Container Cabin's painted steel and trim, the lantern the wheel moves aside, the cabin it replaces
     for (const mt of ['GC_Steel_4fb39a_m3', 'GC_Steel_f2ead8_m3']) expect(names('tb_upg_container_cabin').has(mt), mt).toBe(true);
     for (const mt of ['GC_Plain_ff9f2e_e2', 'GC_Plank_f2ead8', 'GC_Plank_5e331b']) expect(sloop.has(mt), mt).toBe(true);
-  });
-  it('the Ironwake keeps the materials its paint cosmetic and Ash Rudder tint', () => {
-    const mats = new Set((glbJson('public/models/tb_ironwake.glb').materials ?? []).map((m: { name: string }) => m.name));
-    for (const m of ['TBI_Paint', 'TBI_Trim', 'TBI_Wood_dk']) expect(mats.has(m), m).toBe(true);
   });
   it('kits flattened with part() ship unquantized (a quantized node would bake its dequantization scale away)', () => {
     for (const f of ['tb_coast_kit', 'tb_landmark_kit', 'tb_finds_kit', 'tb_fittings_kit']) {
