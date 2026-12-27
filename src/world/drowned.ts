@@ -450,7 +450,7 @@ export class DrownedWorld {
     this.kitPiece('tb_outpost_kit', 'market_stall', -560, 128, 0.6);
     this.kitPiece('tb_atoll_kit', 'water_tank', -506, 132, 0.2);
     this.kitPiece('tb_outpost_kit', 'rain_catcher', -568, 146, 0.4);
-    this.kitPiece('tb_atoll_kit', 'watchtower', -500, 168, 0.6);
+    this.kitPiece('tb_atoll_kit', 'watchtower', -506, 210, 0.6); // clear of the lane in from Driftholm
     this.kitPiece('tb_outpost_kit', 'salvage_barge', -585, 190, 2.0);
     for (const [node, x, z, r] of [['craft_car', -520, 122, 0.8], ['craft_barriers', -538, 118, 1.9], ['craft_swan', -498, 150, 2.6], ['craft_car', -572, 160, -0.3]] as const) this.kitPiece(SMALL_CRAFT, node, x, z, r);
     // the signature (Phase 3, Batch 4): the market street up the rig's flare boom (src/world/settlements.ts), in the

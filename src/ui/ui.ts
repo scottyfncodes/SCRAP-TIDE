@@ -1823,14 +1823,14 @@ export class UI {
       body.append(el(`<div class="section-title">On the shelf <small>restocked every trip</small></div>`));
       for (const { id, left } of shelfAt(port, s.data.stats.trips, s.data.bought)) {
         const price = shelfPrice(id, s.portDiscount(port));
-        const row = el(`<div class="row shelf${left ? '' : ' locked'}">${iconSVG(id)}<div class="r-main"><div class="r-title">${item(id).name}</div><div class="r-sub">${left ? `${left} left` : 'Sold out'} · you have ${stacks[id] ?? 0}</div></div><button class="btn" aria-label="Buy one ${item(id).name} for ${price} gold" ${left && s.data.gold >= price ? '' : 'disabled'}>Buy · ${price}g</button></div>`);
+        const row = el(`<div class="row shelf${left ? '' : ' locked'}">${iconSVG(id)}<div class="r-main"><div class="r-title">${item(id).name}</div><div class="r-sub">${left ? `${left} left` : 'Sold out'} · you have ${stacks[id] ?? 0}</div></div><button class="btn ghost" aria-label="Buy one ${item(id).name} for ${price} gold" ${left && s.data.gold >= price ? '' : 'disabled'}>Buy · ${price}g</button></div>`);
         row.querySelector('button')!.addEventListener('click', () => {
           this.game.buyMaterial(id);
           render();
         });
         body.append(row);
       }
-      body.append(el(`<div class="section-title">Yours to sell <small>${ids.length ? `worth ${total}g here · the Catalog keeps the record` : 'nothing yet: go pull something out of the sea'}</small></div>`));
+      body.append(el(`<div class="section-title">Your finds <small>${ids.length ? `worth ${total}g here` : 'none yet'}</small></div><div class="note">${ids.length ? 'Sell anything you like: your Catalog keeps the record forever.' : 'Nothing to trade. Go pull something out of the sea.'}</div>`));
       for (const id of ids) {
         const d = item(id);
         const n = stacks[id];

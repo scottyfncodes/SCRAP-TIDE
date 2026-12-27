@@ -20,7 +20,7 @@ function sea(o: { crew?: string[]; speed?: number; hold?: Load[] } = {}) {
   const g = {
     boat: { x: 0, z: 0, speed: o.speed ?? 0 }, ship: { beam: 2 }, scene: new THREE.Scene(), renderT: 0,
     store: {
-      data: { cargo, met: {}, stats: { trips: 9 } }, commit() {}, addCargo: add,
+      data: { cargo, met: {}, raidersRepelled: 0, stats: { trips: 9 } }, commit() {}, addCargo: add,
       hasRole: (r: string) => !!o.crew?.includes(r),
       removeFrom: (list: Load[], id: string, n: number) => { list.find((x) => x.id === id)!.n -= n; },
     },
@@ -38,7 +38,7 @@ function sea(o: { crew?: string[]; speed?: number; hold?: Load[] } = {}) {
     }
     return null;
   };
-  return { run, cargo, said, play, count: () => cargo.reduce((a, c) => a + c.n, 0) };
+  return { run, cargo, d: g.store.data, said, play, count: () => cargo.reduce((a, c) => a + c.n, 0) };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -64,6 +64,7 @@ describe('a raid', () => {
       if (thief) s.run.knockOut(thief, 'Harpooned');
     });
     expect(s.run.out).toBe(3);
+    expect(s.d.raidersRepelled).toBe(3); // and the Log’s “Drive off a raider” counts them
     expect(s.run.stolen).toBe(0);
     expect(s.count()).toBe(10);
   });

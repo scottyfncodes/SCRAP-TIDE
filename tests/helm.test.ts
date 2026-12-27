@@ -83,6 +83,11 @@ describe('helm stations', () => {
     expect(b.handL.y).toBeLessThan(a.handL.y);
     expect(b.handR.y).toBeGreaterThan(a.handR.y);
   });
+  it('a seated captain leans back against a tiller and in over a wheel (leaning back, the Trimaran’s was out of reach)', () => {
+    expect(helmTargets({ ...wheelSt, stance: 'sit' }, 0, 1, newTargets()).lean).toBeGreaterThan(0.1);
+    expect(helmTargets({ ...wheelSt, stance: 'sit', wheel: undefined }, 0, 1, newTargets()).lean).toBeLessThan(0);
+  });
+
   it('a tilted wheel (the Trimaran’s bus wheel): hands ride on the rim, in its plane, a little proud of it', () => {
     const tilt = (56 * Math.PI) / 180;
     const st: HelmStation = { ...wheelSt, stance: 'sit', wheel: { hub: V(0, 1.5, -3.75), radius: 0.31, left: 1.05, right: -1.05, turn: 0.7, tilt } };

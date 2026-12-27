@@ -108,7 +108,7 @@ export const GOALS: GoalDef[] = [
   { id: 'g_trimaran', text: 'Commission the Scrap Trimaran', hint: 'The only way across the open swell. Marlo needs gold, driftwood, scrap, canvas and nails. Short of a plank? Pip and Sal keep a few on the shelf.', reward: 80 },
   { id: 'g_helios', text: 'Reach Rig Helios', hint: 'An oil platform far to the west, past the swell. Engines, radar and harpoons for sale.', reward: 60, target: { x: -540, z: 170 } },
   { id: 'g_meridian', text: 'Salvage Old Meridian', hint: 'The drowned city to the north-east. Its rooftops hold the best old-world finds.', reward: 80, target: { x: 500, z: -440 } },
-  { id: 'g_raiders', text: 'Drive off a Rustfang raider', hint: 'They hunt around the tanker graveyard to the south. A Harpoon Turret helps.', reward: 100, target: { x: 270, z: 650 } },
+  { id: 'g_raiders', text: 'Drive off a Rustfang raider', hint: 'Fit a Harpoon Turret first: Vik sells them at Rig Helios. Then go looking around the tanker graveyard to the south, or wait. They’ll come to you.', reward: 100, target: { x: 270, z: 650 } },
   { id: 'g_brig', text: 'Commission the Salt Barge', hint: 'Motorway signs over the Graveyard. Vik builds her at Rig Helios from prize steel: canvas, rope, alloy plate and engine parts.', reward: 100, target: { x: -540, z: 170 } },
   { id: 'g_ironwake', text: 'Build the Ironwake Expedition Cat', hint: 'Alloy plate, engine parts and electronics. The only hull that survives the Stormwall.', reward: 150 },
   { id: 'g_spire', text: 'Pierce the Stormwall: take the chart from the Spire', hint: 'Due north, through the storm that never ends. The chart is at the top of the Meridian Spire: SALVAGE it (the crane lifts it).', reward: 300, target: { x: -210, z: -1040 } },

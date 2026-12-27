@@ -14,13 +14,14 @@ import { EYEWALL_CHART } from '../data/summit';
 export const GOAL_BUILDS: Record<string, { upgrade?: string; vessel?: VesselId; cost?: Cost; who?: string }> = {
   g_engine: { upgrade: 'engine_outboard' },
   g_trimaran: { vessel: 'sloop' },
+  g_raiders: { upgrade: 'harpoon_turret' }, // the only thing that drives one off: fit it first, then go looking
   g_brig: { vessel: 'brig' },
   g_ironwake: { vessel: 'ironwake' },
   g_eyewall: { cost: EYEWALL_CHART, who: 'Wren' },
 };
 
 export interface StoreLike {
-  data: { gold: number; flags?: string[] };
+  data: { gold: number; flags?: string[]; upgrades?: string[] };
   countOwned(id: string): number;
 }
 
@@ -40,20 +41,21 @@ export function goalCost(goalId: string): Cost | null {
   return null;
 }
 
-/** Every requirement of the goal's build, with what the player owns (hold + vault). Null for other goals. */
+/** Every requirement of the goal's build, with what the player owns (hold + vault). Null for other goals, and once it is fitted. */
 export function goalNeeds(s: StoreLike, goalId: string): Need[] | null {
-  const c = goalCost(goalId);
-  if (!c) return null;
+  const c = goalCost(goalId), up = GOAL_BUILDS[goalId]?.upgrade;
+  if (!c || (up && s.data.upgrades?.includes(up))) return null;
   const out: Need[] = [{ id: 'gold', name: 'Gold', have: s.data.gold, need: c.gold }];
   for (const m of c.mats ?? []) out.push({ id: m.id, name: item(m.id).name, have: s.countOwned(m.id), need: m.n });
   return out;
 }
 
-/** The port that builds it, and who to see there: most of it is Marlo's work, the Salt Barge is Vik's. */
+/** The port that builds it, and who to see there: most of it is Marlo's work, the Salt Barge and the harpoon are Vik's. */
 export function goalYard(s: StoreLike, goalId: string): { port: string; who: string } {
   const b = GOAL_BUILDS[goalId];
-  const port = (b?.vessel && VESSELS[b.vessel].builtAt?.[0]) || 'driftholm';
-  if (port === 'driftholm' || s.data.flags?.includes('juno_diesel')) return { port: 'driftholm', who: b?.who ?? 'Marlo' }; // Juno builds her own
+  const at = (b?.vessel ? VESSELS[b.vessel].builtAt : UPGRADES.find((u) => u.id === b?.upgrade)?.where) ?? ['driftholm'];
+  const port = at.includes('driftholm') ? 'driftholm' : at[0];
+  if (port === 'driftholm' || (b?.vessel && s.data.flags?.includes('juno_diesel'))) return { port: 'driftholm', who: b?.who ?? 'Marlo' }; // Juno builds her own
   return { port, who: 'Vik' };
 }
 
@@ -73,12 +75,15 @@ export function missingMats(s: StoreLike, goalId: string): string[] {
   return (goalNeeds(s, goalId) ?? []).filter((n) => n.id !== 'gold' && n.have < n.need).map((n) => n.id);
 }
 
+/** Seconds: a picked-clean site is worth sailing to if it will be ready about when you get there. */
+const WORTH_THE_WAIT = 60;
+
 /**
  * Where the marker points for a build goal: the nearest ready, reachable salvage site whose loot includes a missing
  * material; the yard that builds it when nothing is missing (or only gold is). When every such site is picked clean, the one that
  * refills soonest (`refillIn`: seconds until a workable site is ready again, Infinity for one that never will), so the
- * marker never just vanishes mid-build. When no site has any of it (driftwood drops at none), the nearest port that sells
- * it. Null when it isn't a build goal.
+ * marker never just vanishes mid-build. When that is a long wait, or no site has any of it (driftwood drops at none), the
+ * nearest port that sells it. Null when it isn't a build goal.
  */
 export function goalTarget(
   s: StoreLike,
@@ -88,7 +93,7 @@ export function goalTarget(
   usable: (site: SalvageSiteDef) => boolean,
   refillIn: (site: SalvageSiteDef) => number = () => Infinity,
 ): { x: number; z: number; site?: string } | null {
-  if (!GOAL_BUILDS[goalId]) return null;
+  if (!goalNeeds(s, goalId)) return null;
   const missing = missingMats(s, goalId);
   if (!missing.length) {
     const yard = goalYard(s, goalId).port;
@@ -108,8 +113,9 @@ export function goalTarget(
       best = site;
     }
   }
-  if (!best) {
-    let bw = Infinity;
+  let bw = Infinity; // how long that site is still empty for: 0 while one is ready
+  if (best) bw = 0;
+  else {
     for (const site of sources) {
       const w = refillIn(site);
       if (w < bw || (w === bw && best && Math.hypot(site.x - from.x, site.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z))) {
@@ -118,9 +124,9 @@ export function goalTarget(
       }
     }
   }
-  if (best) return { x: best.x, z: best.z, site: best.id };
   const ports = missing.flatMap(soldAt).map((p) => (p === 'driftholm' ? home : { x: SETTLEMENT_MAP[p].x, z: SETTLEMENT_MAP[p].z }));
   ports.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+  if (best && (bw <= WORTH_THE_WAIT || !ports.length)) return { x: best.x, z: best.z, site: best.id };
   return ports[0] ? { x: ports[0].x, z: ports[0].z } : null;
 }
 

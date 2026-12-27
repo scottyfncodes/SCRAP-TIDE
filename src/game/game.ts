@@ -31,7 +31,7 @@ import { FlipFX } from './flipfx';
 import { goalTarget, spares } from './goalHelp';
 import { clearLanding, pitchOver } from './followCam';
 import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, crabMesh, plantFindMesh } from './fx';
-import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
+import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, dockReach, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
 import { item, RARITY_ORDER, LIVING_GREEN, isLiving, CATALOG_ITEMS } from '../data/items';
 import { UPGRADE_MAP, VESSELS, COSMETIC_MAP, type VesselId } from '../data/ship';
 import { steerStep, STEER_SPIN_UP } from './steering';
@@ -180,6 +180,7 @@ export class Game implements GameAPI {
   private lastHullWarn = 0;
   private goalTimer = 0;
   private stormSaid = false;
+  private stormWarned = false; // the lookout has called the storm ahead
   foam!: Particles;
   /** Wake puffs behind the boat: their own system so they can stay small and short-lived on narrow screens. */
   wakeFoam!: Particles;
@@ -1057,7 +1058,7 @@ export class Game implements GameAPI {
     let best = { x: this.env.pierTip.x, z: this.env.pierTip.z, d: Math.hypot(b.x - this.env.pierTip.x, b.z - this.env.pierTip.z) };
     for (const st of SETTLEMENTS) {
       if (st.id === 'driftholm') continue;
-      const dd = Math.hypot(b.x - st.x, b.z - st.z) - st.dockR;
+      const dd = Math.hypot(b.x - st.x, b.z - st.z) - dockReach(st);
       if (dd < best.d) best = { x: st.x, z: st.z, d: Math.max(0, dd) };
     }
     const ang = Math.atan2(best.x - b.x, best.z - b.z);
@@ -1871,8 +1872,12 @@ export class Game implements GameAPI {
     // Lookout: early warning of a storm cell ahead
     if (this.store.hasRole('lookout')) {
       const ax = b.x + Math.sin(b.heading) * 160, az = b.z + Math.cos(b.heading) * 160;
-      if (this.atmo.stormAt(ax, az) > 0.5 && storm < 0.2) {
-        if ((this.msgCooldown.lookout_storm ?? 0) <= this.t) {
+      const ahead = this.atmo.stormAt(ax, az);
+      if (ahead < 0.2) this.stormWarned = false;
+      if (ahead > 0.5 && storm < 0.2) {
+        // once a storm: said every 25 s beside the same one, it was a nag
+        if (!this.stormWarned && (this.msgCooldown.lookout_storm ?? 0) <= this.t) {
+          this.stormWarned = true;
           this.msgCooldown.lookout_storm = this.t + 25;
           this.ui.toast('Kai: “Storm ahead, Captain. Go round, or brace.”', { color: ROLE_INFO.lookout.color, life: 3.5 });
           pack.say('kai_storm', 40);
@@ -2957,6 +2962,7 @@ export class Game implements GameAPI {
   private treasure(mapId: string, x: number, y: number, z: number) {
     const s = this.store;
     const m = TREASURE_MAP_MAP[mapId];
+    const voyage = mapId === 'turtle_map' && s.data.quest === 'dig_x'; // asked now: the quest moves on while the chest is still rising
     s.data.mapsCompleted.push(mapId);
     if (s.data.activeMap === mapId) s.data.activeMap = null;
     s.data.chestsOpened++;
@@ -3007,7 +3013,7 @@ export class Game implements GameAPI {
     setTimeout(() => {
       for (const l of m.loot) this.gain(l.id, l.n, ISLAND_MAP[m.island].name, { force: true, reveal: 'none' });
       this.ui.revealChest(m.name, m.loot, m.chestTier === 'grand' ? 'A GRAND CACHE!' : 'Buried cache!');
-      if (mapId === 'turtle_map' && s.data.quest === 'dig_x') this.voyageAfterDig();
+      if (voyage) this.voyageAfterDig();
       s.advanceQuest('dig_x');
       s.commit();
       this.checkMilestones();
@@ -3561,7 +3567,7 @@ export class Game implements GameAPI {
       if (pierD < 18) acts.push({ id: 'dock', icon: 'anchor', label: 'DOCK', glow: true });
       for (const st2 of SETTLEMENTS) {
         if (st2.id === 'driftholm') continue;
-        if (Math.hypot(b.x - st2.x, b.z - st2.z) < st2.dockR + this.ship.beam) acts.push({ id: `dock:${st2.id}`, icon: 'anchor', label: `DOCK AT ${st2.name.toUpperCase()}`, glow: true });
+        if (Math.hypot(b.x - st2.x, b.z - st2.z) < dockReach(st2) + this.ship.beam) acts.push({ id: `dock:${st2.id}`, icon: 'anchor', label: `DOCK AT ${st2.name.toUpperCase()}`, glow: true });
       }
       // the harpoon (loop pass Phase 1): a timing ring at a chasing raider, or a drifting cache out of hook reach
       const riderNear = this.raiderRun.nearest(st.harpoon * 1.4);

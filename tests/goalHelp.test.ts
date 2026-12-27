@@ -50,6 +50,10 @@ describe('Captain’s Log help for build goals', () => {
     const wait: Record<string, number> = { sv_stump: 200, sv_hollow_sub: 40 };
     const t = goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, (s) => wait[s.id] ?? Infinity);
     expect(t?.site).toBe('sv_hollow_sub');
+    // minutes of nothing beside an empty wreck, and Pip has scrap on the shelf: go and buy it
+    expect(goalTarget(store(0, {}), 'g_engine', { x: 90, z: 150 }, HOME, none, () => 300)).toEqual(HOME);
+    // nobody sells wire, so that one is worth waiting for
+    expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, none, () => 300)?.site).toBeTruthy();
     // nothing will ever refill for this boat: a trader sells it, so go there; no marker if nobody does
     expect(goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toEqual(HOME); // Pip has scrap
     expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toBeNull(); // nobody sells wire
@@ -67,6 +71,14 @@ describe('builds that need a port', () => {
     expect(goalTarget(short, 'g_trimaran', { x: 6, z: 168 }, HOME, all)).toEqual(HOME);
     const hollow = goalTarget(short, 'g_trimaran', { x: -220, z: -40 }, HOME, all)!;
     expect(Math.hypot(hollow.x + 228, hollow.z + 48)).toBeLessThan(40);
+  });
+
+  it('driving off a raider starts with a harpoon: what it takes and Vik’s yard, then their waters', () => {
+    const turret = Object.fromEntries(goalNeeds(store(0, {}), 'g_raiders')!.map((n) => [n.id, n.need]));
+    expect(goalProgressText(store(999, turret), 'g_raiders')).toMatch(/Rig Helios and see Vik/);
+    const armed = { ...store(0, {}), data: { gold: 0, upgrades: ['harpoon_turret'] } };
+    expect(goalNeeds(armed, 'g_raiders')).toBeNull();
+    expect(goalTarget(armed, 'g_raiders', { x: 0, z: 0 }, HOME, all)).toBeNull(); // so the marker is the goal’s own
   });
 
   it('the Salt Barge is Vik’s work: a finished list sends you to Rig Helios, unless Juno can build her', () => {

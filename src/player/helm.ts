@@ -80,7 +80,7 @@ export function helmTargets(st: HelmStation, steer: number, scale: number, out: 
   rel(st.restR, out.handR);
   out.seated = st.stance === 'sit' ? 1 : 0;
   out.yaw = st.yaw + s * 0.07;
-  out.lean = st.stance === 'sit' ? -0.13 : 0.05;
+  out.lean = st.stance !== 'sit' ? 0.05 : st.wheel ? 0.16 : -0.13; // back against a tiller, in over a wheel
   out.side = 0;
   if (st.tiller) {
     const a = tillerAngle(st, s);

@@ -99,6 +99,7 @@ export class RaiderRun {
     r.state = 'out';
     r.t = 0;
     this.out++;
+    this.g.store.data.raidersRepelled++; // counts for the Log and the dock's jobs, like one driven off in their own waters
     this.g.foam.emit(new THREE.Vector3(r.x, 0.4, r.z), 30, '#ffffff', 3, 4, 1.1, 8, 1);
     this.g.kick(0.15);
     this.g.haptic([30, 30, 60]);
