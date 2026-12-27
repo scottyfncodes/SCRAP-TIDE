@@ -11,7 +11,7 @@ import { Ocean } from '../world/ocean';
 import { Sky } from '../world/sky';
 import { Atmosphere } from '../world/atmosphere';
 import { DrownedWorld } from '../world/drowned';
-import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, captainFile } from '../world/assets';
+import { loadModels, loadModelFiles, modelRequested, modelFailed, loadCrew, model, loadReport, characterModel, gltfOf, CAPTAIN_FILE } from '../world/assets';
 import { oceanState, crestHeight, rogue, rogueHeight } from '../world/ocean';
 import { Salvage } from './salvage';
 import { Raiders, ZONES as RAIDER_ZONE_LIST } from './raiders';
@@ -19,6 +19,7 @@ import { Environment } from '../world/environment';
 import { heightAt, isReef, swellFactor, findShore, nearestIsland } from '../world/terrain';
 import { canWalk, deckAt, groundAt, WADE_DEPTH } from '../world/decks';
 import { swayUniforms } from '../world/materials';
+import { Company, type DeckState } from './company';
 import { pagePreviewShip, pagePreviewUpgrades, pagePreviewCast } from '../state/preview';
 import { pageExperiments, pageFresh } from '../state/experiments';
 import { buildShip, animateShip, sloopUpgradeFiles, gearFiles, type ShipParts, TRIMARAN_FILE, BARGE_FILE } from '../ship/shipModel';
@@ -127,7 +128,7 @@ const MIRROR: Record<string, { len: number; height: number; tint: string }> = {
 
 
 export class Game implements GameAPI {
-  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV, castCrew: pagePreviewCast() === 'c1' ? ['tomas', 'juno'] : null });
+  store = new Store({ preview: pagePreviewShip(), upgrades: pagePreviewUpgrades(), experiments: pageExperiments(), fresh: pageFresh(), dev: DEV, castCrew: pagePreviewCast() });
   ui: UI;
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -382,9 +383,9 @@ export class Game implements GameAPI {
 
   /** The scavenger cast has streamed in: the captain, the townsfolk and the raider crews come alive. */
   private onCharacters() {
-    const cap = characterModel(captainFile());
+    const cap = characterModel(CAPTAIN_FILE);
     if (cap) {
-      this.captain.useCharacter(cap, true, cap.root.userData.trueScale ? 1 : undefined);
+      this.captain.useCharacter(cap);
       heroize(cap.root, OUTLINE.captain);
       this.captain.onStep = (side, run) => this.footfall(side, run);
     }
@@ -613,6 +614,7 @@ export class Game implements GameAPI {
     this.ship = buildShip(this.store);
     // rim light and soft form, no ink (style.ts OUTLINE: stylized, not cartoon-outlined)
     for (const c of this.ship.crew) heroize(c.root, OUTLINE.crew);
+    this.company.board(this.ship.crew);
     heroize(this.ship.group, OUTLINE.hull);
     this.shipRoot.add(this.ship.group);
     // free what the old ship owned alone (D10 B1, src/world/lifecycle.ts): its own geometry, canvas textures, materials and
@@ -1047,6 +1049,7 @@ export class Game implements GameAPI {
       this.msgCooldown[`bark_${trigger}`] = this.t + (opts.cool ?? 30);
       this.barkRecent = [...this.barkRecent, text].slice(-12);
       this.ui.toast(`${c.name.split(' ')[0]}: “${text}”`, { color: ROLE_INFO[c.role].color, life: 3.8 });
+      this.company.speak(c.id);
       return true;
     }
     return false;
@@ -1857,24 +1860,9 @@ export class Game implements GameAPI {
     }
   }
 
-  /** The crew on deck throw an arm up once (animcraft 'Cheer' clip), then settle back into Idle. */
+  /** The crew on deck throw an arm up once (their own 'Cheer' clips), then go back to what they were at (game/company.ts). */
   crewCheer(delay = 0) {
-    setTimeout(() => {
-      for (const c of this.ship.crew) {
-        const cheer = c.actions.Cheer, idle = c.actions.Idle;
-        if (!cheer || !idle) continue;
-        cheer.reset().setLoop(THREE.LoopRepeat, 2).play();
-        cheer.clampWhenFinished = false;
-        idle.crossFadeTo(cheer, 0.25, false);
-        const back = (e: { action: THREE.AnimationAction }) => {
-          if (e.action !== cheer) return;
-          c.mixer.removeEventListener('finished', back);
-          idle.reset().play();
-          cheer.crossFadeTo(idle, 0.4, false);
-        };
-        c.mixer.addEventListener('finished', back);
-      }
-    }, delay);
+    setTimeout(() => this.company.cheer(), delay);
   }
 
   /** A new hand comes aboard: the crew stinger, then their own first words. */
@@ -1882,7 +1870,10 @@ export class Game implements GameAPI {
     pack.sting('crew');
     this.crewCheer(600);
     const line = `${id}_joined`;
-    if (line in VOICE_LINES) setTimeout(() => pack.say(line as VoiceId, 1e9), 1400);
+    if (line in VOICE_LINES) setTimeout(() => {
+      pack.say(line as VoiceId, 1e9);
+      this.company.speak(id, 4);
+    }, 1400);
   }
 
   /** The Driftholm dockhand: a hail the first time home, after that a word about wherever you're headed next. */
@@ -2998,7 +2989,7 @@ export class Game implements GameAPI {
     }
     this.raiders.update(dt);
     this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
-    for (const c of this.ship.crew) c.mixer.update(dt);
+    this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
       const w = this.ocean.sample(cw.x, cw.z, this.t);
@@ -3076,10 +3067,40 @@ export class Game implements GameAPI {
   private sway = { y: 0, vy: 0, heading: 0, turn: 0, speed: 0, accel: 0 };
   private helmSteer = 0;
   private helmNow = newTargets();
+  /** what the crew on deck do with themselves, and how they keep their feet (game/company.ts, player/life.ts) */
+  private company = new Company();
+  private deck: DeckState = { rough: 0, threat: null, captain: new THREE.Vector3(), wind: new THREE.Vector3(), near: true, amount: 1 };
+  private threatAt = new THREE.Vector3();
+  private lookAt = new THREE.Vector3();
+
+  /** The crew aboard and everyone ashore: what is going on around them this frame. */
+  private updateCompany(dt: number) {
+    if (dt <= 0) return;
+    const d = this.deck, sw = this.sway, root = this.shipRoot;
+    const afoot = this.mode === 'foot';
+    // the wind over the deck; in a blow it carries more
+    const blow = 2.4 + this.atmo.storm * 4;
+    d.wind.set(Math.sin(WORLD.wind.dir) * blow, 0, Math.cos(WORLD.wind.dir) * blow);
+    d.amount = this.store.data.settings.calm ? 0.5 : 1;
+    this.captain.root.getWorldPosition(d.captain);
+    d.captain.y += 1.6;
+    d.near = !afoot || Math.hypot(d.captain.x - this.boat.x, d.captain.z - this.boat.z) < 45;
+    // how hard she is throwing them about: heave, heel, a storm, or being swamped
+    const hard = afoot ? 0 : clamp(Math.abs(sw.vy) * 0.32 + Math.hypot(root.rotation.x, root.rotation.z) * 1.5 + this.atmo.storm * 0.25, 0, 1);
+    d.rough += (hard - d.rough) * (1 - Math.exp(-dt * (hard > d.rough ? 5 : 1.2)));
+    const foe = afoot ? null : this.raiders.threat(70);
+    d.threat = foe ? this.threatAt.set(foe.x, 1.6, foe.z) : null;
+    this.company.update(dt, d);
+    this.env.visitor = this.started ? (this.visitor ??= { at: d.captain, ashore: false }) : null;
+    if (this.visitor) this.visitor.ashore = afoot;
+    this.captain.wind = d.wind;
+    if (!afoot) this.captain.look = d.threat;
+  }
+  private visitor: { at: THREE.Vector3; ashore: boolean } | null = null;
+
   /**
-   * The crew on deck and the captain at the helm ride the boat's motion like people keeping their balance: they lean
-   * against the roll and pitch (staying nearer upright than the hull), dip at the knees when she drops into a trough,
-   * lean into turns and back when she surges, plus a slow weight shift of their own so no two of them move as one.
+   * The captain at the helm rides the boat's motion like someone keeping their balance (player/ride.ts); this measures
+   * what she is doing.
    */
   private swayAboard(dt: number) {
     if (dt <= 0) return;
@@ -3096,13 +3117,6 @@ export class Game implements GameAPI {
     sw.accel += (clamp(accel, -4, 4) - sw.accel) * k;
     const roll = root.rotation.z, pitch = root.rotation.x, t = this.t;
     const calm = this.store.data.settings.calm ? 0.5 : 1;
-    this.ship.crew.forEach((c, i) => {
-      const r = c.root;
-      const base = (r.userData.sway ??= { y: r.position.y, rx: r.rotation.x, rz: r.rotation.z, ph: i * 1.7 + 0.4 }) as { y: number; rx: number; rz: number; ph: number };
-      r.rotation.z = base.rz + (-roll * 0.6 + Math.sin(t * 1.2 + base.ph) * 0.035 + sw.turn * 0.1) * calm;
-      r.rotation.x = base.rx + (-pitch * 0.5 + Math.sin(t * 0.85 + base.ph) * 0.02 - sw.accel * 0.012) * calm;
-      r.position.y = base.y + (clamp(-sw.vy * 0.025, -0.07, 0.07) + Math.sin(t * 2.1 + base.ph) * 0.01) * calm;
-    });
     const cap = this.captain.root;
     cap.rotation.order = 'YXZ';
     if (this.captain.rides) {
@@ -3559,13 +3573,13 @@ export class Game implements GameAPI {
     const mag = Math.min(1, Math.hypot(j.x, j.y));
     // Momentum: the stick sets a target speed and direction; the captain accelerates, decelerates and turns at
     // human rates and always moves the way they face (no sideways gliding while the body catches up).
-    let target = 0;
+    let target = 0, want = f.heading;
     if (mag > 0.15 && this.digBusy <= 0 && !this.ui.panelOpen) {
       const F = { x: Math.sin(this.camYaw), z: Math.cos(this.camYaw) };
       const R = { x: -Math.cos(this.camYaw), z: Math.sin(this.camYaw) };
       const wx = F.x * j.y + R.x * j.x;
       const wz = F.z * j.y + R.z * j.x;
-      const dir = Math.atan2(wx, wz);
+      const dir = (want = Math.atan2(wx, wz));
       const m = (mag - 0.15) / 0.85;
       target = FOOT_MIN + (FOOT_MAX - FOOT_MIN) * Math.pow(m, 1.5);
       const off = angleDiff(f.heading, dir);
@@ -3626,6 +3640,11 @@ export class Game implements GameAPI {
     const h = groundAt(this.env.decks, f.x, f.z);
     this.captain.root.position.set(f.x, Math.max(h, -0.75) - 0.02, f.z);
     this.captain.root.rotation.set(0, f.heading, 0); // on land: no boat motion to ride
+    // eyes go first: to whoever is there to talk to, else the way the stick points, before the body has come round
+    const face = this.env.company(f.x, f.z);
+    if (face) this.captain.look = this.lookAt.copy(face);
+    else if (mag > 0.15 && this.digBusy <= 0) this.captain.look = this.lookAt.set(f.x + Math.sin(want) * 9, this.captain.root.position.y + 1.5, f.z + Math.cos(want) * 9);
+    else this.captain.look = null;
     if (this.captain.pose !== 'dig' && this.captain.pose !== 'cheer') this.captain.pose = moving ? 'walk' : 'idle';
     if (moving && this.captain.pose === 'cheer') this.captain.pose = 'walk';
     this.captain.update(dt, f.speed);

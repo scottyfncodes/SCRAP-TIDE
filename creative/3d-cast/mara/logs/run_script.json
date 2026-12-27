@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_mara.blend\"\n{\"who\": \"mara\", \"tris\": 6255, \"height\": 1.885, \"bones\": 24, \"miss_m\": {\"Idle\": 0.0, \"Work\": 0.0, \"Brace\": 0.0, \"Cheer\": 0.0, \"Interact\": 0.0}}\n", "objects": ["mara", "mara_mesh", "mara_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/mara"]}}

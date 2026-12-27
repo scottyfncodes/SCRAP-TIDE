@@ -66,8 +66,8 @@ describe('retune()', () => {
   });
 });
 
-// C5: the planted foot of the retuned walk on the shipped Jury-Rigged captain
-const JURY_CAPTAIN = 'public/models/tb_jury_captain.glb';
+// C5: the planted foot of the retuned walk on the shipped captain
+const CAPTAIN = 'public/models/tb_cast_captain.glb';
 async function loadRig(file: string) {
   await MeshoptDecoder.ready;
   const buf = readFileSync(file);
@@ -115,15 +115,15 @@ function heelLift(g: GaitParams, root: THREE.Object3D, clip: THREE.AnimationClip
   return hi - lo;
 }
 
-describe.skipIf(!existsSync(JURY_CAPTAIN))('the 5.5-head captain walks on planted feet (C5)', () => {
+describe.skipIf(!existsSync(CAPTAIN))('the captain walks on planted feet (C5)', () => {
   for (const base of [WALK, RUN]) {
     // C5: ≤ 1 cm in both stance phases. retune() hinges toe-off on the toe joint (GaitParams.toeHinge); the original
     // cast's ground pivot let the joint travel 1.72 cm walking / 2.77 cm running by this same measurement.
     it(`${base.name}, retuned: flat foot and toe-off both ≤ 1 cm, and the heel still lifts through toe-off`, async () => {
-      const root = await loadRig(JURY_CAPTAIN);
+      const root = await loadRig(CAPTAIN);
       const rest = captureRest(root)!;
       const k = (rest.thigh + rest.shin) / BASE_LEG;
-      expect(k).toBeLessThan(0.85); // shorter legs than the 7.3-head cast
+      expect(k).toBeLessThan(1); // shorter legs than the 7.3-head cast the gait was tuned on
       // exactly what captain.ts does
       const g = retune(base, k, rest.p.Hips.y * (base.hipHeight / 0.95), 1.14, base === WALK ? 1.3 : 1.15, base === WALK ? Math.sqrt(k) : k);
       expect(g.toeHinge).toBe(true);
@@ -156,13 +156,13 @@ describe.skipIf(!existsSync(JURY_CAPTAIN))('the 5.5-head captain walks on plante
 
 // Toll draw-call work (docs/jury-rigged): a Jawboat's two crew drawn as one skinned mesh must look identical to the
 // two separate meshes, in any pose, and keep animating independently.
-const JURY_RAIDER = 'public/models/tb_jury_raider.glb';
-describe.skipIf(!existsSync(JURY_RAIDER))('batched raider crew (one draw per boat)', () => {
+const RAIDER = 'public/models/tb_cast_rustfang.glb';
+describe.skipIf(!existsSync(RAIDER))('batched raider crew (one draw per boat)', () => {
   it('skins every vertex where the separate meshes did, with the two raiders in different clips and times', async () => {
     const { batchCrew } = await import('../src/world/crewBatch');
     const SkeletonUtils = await import('three/examples/jsm/utils/SkeletonUtils.js');
     await MeshoptDecoder.ready;
-    const buf = readFileSync(JURY_RAIDER);
+    const buf = readFileSync(RAIDER);
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gl = await new Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }>((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(ab, '', res as never, rej));
     const boat = new THREE.Group();
@@ -268,26 +268,28 @@ describe('Jury-Rigged cost budgets', () => {
     tollGate(k2);
     expect(k2.geos.reduce((s, g) => s + tri(g), 0)).toBeLessThanOrEqual(3500);
   });
-  for (const f of ['tb_jury_captain', 'tb_jury_raider']) {
-    it(`${f}: one primitive, ≤ 8,000 triangles, 22 joints, ≤ 420 KB`, () => {
+  for (const f of ['tb_cast_captain', 'tb_cast_rustfang']) {
+    it(`${f}: one primitive, ≤ 8,000 triangles, 22 joints and at most 3 that swing, ≤ 420 KB`, () => {
       const path = `public/models/${f}.glb`;
       const buf = readFileSync(path);
       const j = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString());
       expect(j.meshes.reduce((s: number, m: { primitives: unknown[] }) => s + m.primitives.length, 0)).toBe(1);
       expect(j.accessors[j.meshes[0].primitives[0].indices].count / 3).toBeLessThanOrEqual(8000);
-      expect(j.skins[0].joints).toHaveLength(22); // a batched crew of two is 44 bones (checked above)
+      const bones = j.skins[0].joints.map((n: number) => j.nodes[n].name as string);
+      expect(bones.filter((n: string) => !n.startsWith('dangle_'))).toHaveLength(22);
+      expect(bones.length).toBeLessThanOrEqual(25); // a batched crew of two is twice that (checked above)
       expect(buf.byteLength).toBeLessThanOrEqual(420 * 1024);
     });
   }
 });
 
-describe.skipIf(!existsSync(JURY_RAIDER))('despawning a look-visit raider boat frees what it built', () => {
+describe.skipIf(!existsSync(RAIDER))('despawning a look-visit raider boat frees what it built', () => {
   it('disposes the Jawboat hull, the merged crew geometry and its bone texture, never the shared GLB geometry', async () => {
     const { batchCrew, releaseBoat } = await import('../src/world/crewBatch');
     const { jawboat } = await import('../src/world/jury');
     const SkeletonUtils = await import('three/examples/jsm/utils/SkeletonUtils.js');
     await MeshoptDecoder.ready;
-    const buf = readFileSync(JURY_RAIDER);
+    const buf = readFileSync(RAIDER);
     const gl = await new Promise<{ scene: THREE.Group }>((res, rej) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '', res as never, rej));
     const boat = jawboat(1);
     const crew = [0, 1].map(() => {

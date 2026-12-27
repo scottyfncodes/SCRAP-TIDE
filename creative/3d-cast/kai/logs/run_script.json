@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_kai.blend\"\n{\"who\": \"kai\", \"tris\": 5917, \"height\": 1.62, \"bones\": 23, \"miss_m\": {\"Idle\": 0.0, \"Work\": 0.0, \"Brace\": 0.0, \"Cheer\": 0.0, \"Interact\": 0.043}}\n", "objects": ["kai", "kai_mesh", "kai_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/kai"]}}

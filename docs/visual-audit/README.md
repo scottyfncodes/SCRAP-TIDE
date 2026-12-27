@@ -7,6 +7,9 @@ C1 and Batches 3–6 wait on the Salt Barge review.
 people, islands and sea events are in the style guide (§0, §14–16). The revised 13-step roadmap, the pipeline
 constraints, decisions D7–D11 and the next step (C0) are in `report.html`, under "Revision 2" and "Revised roadmap".
 
+**Built since (27 December):** the whole cast, C1 to C3 in one pass: sixteen people with their own bodies, kit and movement
+(`creative/3d-cast/README.md`), in the default game. The C1 preview (`?cast=c1`) is gone; `?cast=` now takes crew names.
+
 Investigation only: no code, assets, gameplay or infrastructure changed. Batches 3–6 stay paused.
 
 Open `report.html` in a browser (the evidence boards are in `screens/`). In short:
@@ -32,7 +35,7 @@ in place as in `scripts/batch3-shots.mjs`.
 Software metrics are not mobile validation; a real-device check is an outstanding acceptance requirement for every batch.
 It is automated down to one link:
 
-1. On the phone, open **https://scraptide.vercel.app/?dev=perf** (add `&cast=c1` to measure the redesigned cast).
+1. On the phone, open **https://scraptide.vercel.app/?dev=perf**.
 2. Tap SET SAIL and leave the phone still with the screen on. The tour takes about a minute and a half: every vessel
    at the harbour approach, the widest camera, Driftholm and Turtle Atoll on foot, the raiders, a storm.
 3. Tap COPY RESULTS and paste them into the chat, or screenshot the card.
@@ -41,5 +44,5 @@ It is automated down to one link:
 open until the thresholds are agreed and met.
 
 It is a sandbox visit (nothing is saved). The same tour runs headless for draw calls and triangles:
-`node scripts/perf-baseline.mjs dist <out> [cast=c1]` (or a live URL in place of `dist`).
+`node scripts/perf-baseline.mjs dist <out>` (or a live URL in place of `dist`).
 

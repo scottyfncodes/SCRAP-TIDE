@@ -1,5 +1,5 @@
 // Survivors you can recruit. Each role gives a concrete, always-on benefit and rides visibly on deck
-// (GITCRAFT MeshCraft `deckhand` characters: public/models/tb_crew_<role>.glb, Mixamo-named rig + clips).
+// (creative/3d-cast: public/models/tb_cast_<id>.glb; what they do with themselves is game/company.ts).
 
 export type CrewRole = 'mechanic' | 'navigator' | 'salvager' | 'fisher' | 'lookout' | 'defender';
 

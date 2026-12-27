@@ -3,7 +3,7 @@
 // come from software rendering, so they compare builds on one machine and are never a device frame rate. On a phone the
 // same link gives the real frame times.
 //
-//   node scripts/perf-baseline.mjs <built dist folder | https://… URL> <output folder> [extra query, e.g. "cast=c1" or "diag=1&cast=c1"]
+//   node scripts/perf-baseline.mjs <built dist folder | https://… URL> <output folder> [extra query, e.g. "diag=1"]
 // "diag=4" follows the production-selection test through its cold-start reloads (§20).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';

@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_ines.blend\"\n{\"who\": \"ines\", \"tris\": 5799, \"height\": 1.734, \"bones\": 23, \"miss_m\": {\"Idle\": 0.098, \"Work\": 0.0, \"Brace\": 0.0, \"Cheer\": 0.01, \"Interact\": 0.086}}\n", "objects": ["ines", "ines_mesh", "ines_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/ines"]}}
