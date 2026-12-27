@@ -332,7 +332,7 @@ export class Store {
     return this.experiments.includes(id);
   }
 
-  /** `?cast=c1` with a `?ship=` preview: who to put aboard so the redesigned crew can be reviewed (C1, docs/visual-audit/). */
+  /** `?cast=` with a `?ship=` preview: who to put aboard (state/preview.ts). */
   private readonly castCrew: string[] | null;
 
   /** Fit the preview's vessel and upgrades to (an in-memory copy of) the save. */

@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_sprat.blend\"\n{\"who\": \"sprat\", \"tris\": 3439, \"height\": 1.343, \"bones\": 22, \"miss_m\": {\"Idle\": 0.029, \"Interact\": 0.0}}\n", "objects": ["sprat", "sprat_mesh", "sprat_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/sprat"]}}

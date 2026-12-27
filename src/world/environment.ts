@@ -4,7 +4,8 @@ import { ISLANDS, WORLD, TREASURE_MAPS, type IslandDef } from '../data/world';
 import { heightAt } from './terrain';
 import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
-import { kitGeo, glowMat, model, characterModel, CAST_SCALE, type Character } from './assets';
+import { kitGeo, glowMat, model, characterModel } from './assets';
+import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfolk';
 import { RNG, fbm } from '../core/noise';
 import { Shanty } from './shanty';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
@@ -26,8 +27,10 @@ export class Environment {
   animators: ((t: number, dt: number) => void)[] = [];
   pierTip = new THREE.Vector3();
   npcs: THREE.Object3D[] = [];
-  /** rigged townsfolk that replaced the stand-ins, with a timer for their next gesture */
-  private folk: { c: Character; next: number }[] = [];
+  /** the people who replace the stand-ins once the cast has streamed in, in the same order (world/townsfolk.ts) */
+  private folk: Townsfolk[] = [];
+  /** the captain's eyes (world) and whether they are ashore, set by the game each frame: who the town has to talk to */
+  visitor: { at: THREE.Vector3; ashore: boolean } | null = null;
   lighthouseLamp?: THREE.Mesh;
   /** world position of the last tree's canopy (a landmark visible from the water) */
   landmarkGreen?: THREE.Vector3;
@@ -439,7 +442,7 @@ export class Environment {
       // stand in front of the counter (shack shops have a market stall out front), feet on the ground
       const nz = z - (s.kind === 'shack' ? 10.5 : 7);
       npc.position.set(s.x + 1.5, Math.max(heightAt(s.x + 1.5, nz), 0.2), nz);
-      npc.rotation.y = rng.range(-0.4, 0.4);
+      npc.rotation.y = Math.PI + rng.range(-0.4, 0.4); // toward the harbour, where the customers come from
       this.scene.add(npc);
       this.npcs.push(npc);
     }
@@ -553,9 +556,13 @@ export class Environment {
     // dockside folks
     for (let i = 0; i < 4; i++) {
       const npc = new THREE.Mesh(P.person(rng, rng.pick(['#7a4a36', '#3d4248', '#56685c', '#8a7a52']), rng.next() > 0.5 ? '#2b1d14' : null), vcMat());
-      npc.position.set(rng.range(-1.5, 1.5), deckY + 0.1, pierStart - 8 - i * 9);
-      this.deckColliders.push({ x: npc.position.x, z: npc.position.z, r: 0.4 });
-      npc.rotation.y = rng.range(0, Math.PI * 2);
+      const who = DOCKSIDERS[i];
+      rng.range(-1.5, 1.5);
+      rng.range(0, Math.PI * 2); // (the island's dressing is drawn from one seeded run: keep its place in it)
+      const spot = clearSpot(who.x, pierStart - 8 - i * 9, who.r, this.deckColliders);
+      npc.position.set(spot.x, deckY + 0.1, spot.z);
+      this.deckColliders.push({ x: spot.x + Math.sin(who.yaw) * who.reach, z: spot.z + Math.cos(who.yaw) * who.reach, r: who.r });
+      npc.rotation.y = who.yaw;
       this.scene.add(npc);
       this.npcs.push(npc);
     }
@@ -654,47 +661,39 @@ export class Environment {
     this.scene.add(sign);
   }
 
-  /** Swap the stand-in townsfolk for the rigged GITCRAFT survivors once they have streamed in. */
+  /** The eyes of whoever is close enough to (x, z) to be talked to, or null: who the captain looks at. */
+  company(x: number, z: number): THREE.Vector3 | null {
+    let best: Townsfolk | null = null, d = GREET;
+    for (const f of this.folk) {
+      const k = Math.hypot(f.p.c.root.position.x - x, f.p.c.root.position.z - z);
+      if (k < d) {
+        d = k;
+        best = f;
+      }
+    }
+    return best ? best.p.eyes(this.eyes) : null;
+  }
+  private eyes = new THREE.Vector3();
+
+  /** Swap the stand-in townsfolk for the people themselves once they have streamed in. */
   upgradeNpcs() {
     if (this.folk.length) return;
-    const kinds = ['tb_npc_trader', 'tb_npc_elder', 'tb_npc_dockhand'];
+    const who = [...SHOPKEEPERS, ...DOCKSIDERS.map((d) => d.id)];
     this.npcs = this.npcs.map((old, i) => {
-      const c = characterModel(kinds[(i * 2 + (i > 3 ? 1 : 0)) % kinds.length]);
+      const c = characterModel(`tb_cast_${who[i]}`);
       if (!c) return old;
       c.root.position.copy(old.position);
       c.root.rotation.y = old.rotation.y;
-      c.root.scale.setScalar((0.95 + ((i * 37) % 10) / 100) * CAST_SCALE);
-      c.root.traverse((o) => (o.castShadow = true));
+      this.folk.push(new Townsfolk(who[i], c, i));
       this.scene.add(c.root);
       this.scene.remove(old);
-      const idle = c.actions.Idle;
-      if (idle) {
-        idle.time = i * 1.3;
-        idle.timeScale = 0.9 + (i % 3) * 0.08;
-        idle.play();
-      }
-      this.folk.push({ c, next: 4 + i * 2.7 });
       return c.root;
     });
   }
 
   update(t: number, dt: number) {
     for (const a of this.animators) a(t, dt);
-    for (const f of this.folk) {
-      // now and then somebody waves at a passing boat or haggles over the counter
-      f.next -= dt;
-      if (f.next <= 0 && f.c.actions.Interact && f.c.actions.Idle) {
-        f.next = 9 + Math.random() * 12;
-        const it = f.c.actions.Interact;
-        it.reset().setLoop(THREE.LoopOnce, 1).play();
-        f.c.actions.Idle.crossFadeTo(it, 0.3, false);
-        setTimeout(() => {
-          f.c.actions.Idle.reset().play();
-          it.crossFadeTo(f.c.actions.Idle, 0.4, false);
-        }, it.getClip().duration * 1000 - 300);
-      }
-      if (f.c.root.visible) f.c.mixer.update(dt);
-    }
+    for (const f of this.folk) f.update(dt, this.visitor);
     if (this.lighthouseLamp) {
       (this.lighthouseLamp.material as THREE.MeshBasicMaterial).opacity = 0.0;
     }

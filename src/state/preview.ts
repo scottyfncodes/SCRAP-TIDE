@@ -1,6 +1,7 @@
 // Preview link: ?ship=skiff | trimaran | ironwake starts this visit in that vessel without unlocking it, and
 // &upgrades=all (or a comma list of upgrade ids) fits those upgrades. The visit runs on an in-memory copy of the
 // save; nothing is ever written back to localStorage.
+import { CREW } from '../data/crew';
 import { UPGRADES, type VesselId } from '../data/ship';
 
 const SHIP_ALIASES: Record<string, VesselId> = {
@@ -63,13 +64,16 @@ export function previewVehicleUpgrades(search: string): string[] | null {
 }
 
 /**
- * `?cast=c1` (C1, docs/visual-audit/): the redesigned Captain, Tomas and Juno stand in for today's, for review in the
- * running game. Visual only: the save, the crew and every stat are untouched, so it combines with any other link.
+ * `?cast=juno,kai` (or `?cast=all`) with a `?ship=` preview: who to put aboard its in-memory copy of the save, so any of the
+ * crew can be seen at work on any vessel (creative/3d-cast). The real save is never touched.
  */
-export function previewCast(search: string): 'c1' | null {
-  return new URLSearchParams(search).get('cast')?.trim().toLowerCase() === 'c1' ? 'c1' : null;
+export function previewCast(search: string): string[] | null {
+  const v = new URLSearchParams(search).get('cast')?.trim().toLowerCase();
+  if (!v) return null;
+  const ids = v === 'all' ? CREW.map((c) => c.id) : v.split(',').map((x) => x.trim()).filter((x) => CREW.some((c) => c.id === x));
+  return ids.length ? ids : null;
 }
-export function pagePreviewCast(): 'c1' | null {
+export function pagePreviewCast(): string[] | null {
   return typeof location === 'undefined' ? null : previewCast(location.search);
 }
 

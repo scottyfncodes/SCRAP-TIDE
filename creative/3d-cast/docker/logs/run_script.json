@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_docker.blend\"\n{\"who\": \"docker\", \"tris\": 4625, \"height\": 1.825, \"bones\": 23, \"miss_m\": {\"Idle\": 0.0, \"Interact\": 0.0}}\n", "objects": ["docker", "docker_mesh", "docker_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/docker"]}}

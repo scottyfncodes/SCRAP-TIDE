@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_rustfang.blend\"\n{\"who\": \"rustfang\", \"tris\": 5799, \"height\": 1.824, \"bones\": 23, \"miss_m\": {\"Idle\": 0.0, \"Attack\": 0.0}}\n", "objects": ["rustfang", "rustfang_mesh", "rustfang_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/rustfang"]}}

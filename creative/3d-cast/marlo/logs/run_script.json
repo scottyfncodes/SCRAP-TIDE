@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_marlo.blend\"\n{\"who\": \"marlo\", \"tris\": 4627, \"height\": 1.82, \"bones\": 23, \"miss_m\": {\"Idle\": 0.0, \"Interact\": 0.0}}\n", "objects": ["marlo", "marlo_mesh", "marlo_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/marlo"]}}

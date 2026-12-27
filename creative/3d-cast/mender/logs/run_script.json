@@ -1,0 +1,1 @@
+{"ok": true, "result": {"stdout": "Info: Saved as \"tb_cast_mender.blend\"\n{\"who\": \"mender\", \"tris\": 4007, \"height\": 1.657, \"bones\": 22, \"miss_m\": {\"Idle\": 0.0, \"Interact\": 0.0}}\n", "objects": ["mender", "mender_mesh", "mender_rig"], "writable": ["/home/user/SCRAP-TIDE/creative/3d-cast/mender"]}}
