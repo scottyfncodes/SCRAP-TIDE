@@ -20,6 +20,7 @@ geometry: bent tube, pressed panels cut to an outline, lofted skins, turned tank
 | `waverunner/`, `balloon/` | Phase 2, Batch 2: the Wave Runner and the Hot Air Balloon (live scenes: `SCENE=1`) |
 | `landmarks/` | Phase 2, Batch 3: the six landmarks, patched into `tb_landmark_kit` (`JOIN=1`: one primitive per landmark) |
 | `gear/` (Batch 4 additions) | Phase 2, Batch 4: the three tiers of machine seats, the fleet fittings and the davits, in the same kit |
+| `scavenger/` | the Butcher, the rival scavenger's van. The one model here not made in Blender: `butcher_van.sculta` is evaluated by the offline tool Sculta, and `build.mjs` paints, joins and delivers it. Why, and what else was tried: `docs/reforged/scavenger/README.md` |
 | `sextant/` | Phase 3, Batch 5: the Navigator's Sextant trophy, a node `tb_fittings_kit` never had (`NEW=trophy_sextant@trophy_spyglass`: `patch_kit.mjs --new`), added without rebuilding the shipped trophies |
 
 **Source integrity.** Every shipped source (each git-tracked `.blend` under `creative/`, each model in

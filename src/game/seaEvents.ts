@@ -14,7 +14,8 @@ import type { Game } from './game';
 import { rogue } from '../world/ocean';
 import { angleDiff } from '../core/noise';
 import { heightAt } from '../world/terrain';
-import { model } from '../world/assets';
+import { buildRival, updateRivalMate, type RivalBoat } from '../world/rivalBoat';
+import { releaseBoat } from '../world/crewBatch';
 import { audio } from '../audio/audio';
 import { planEvents, type PlannedEvent, type SeaEventKind } from './daily';
 import type { Wreck } from './wrecks';
@@ -101,10 +102,10 @@ export class SeaEvents {
         // the rival starts about as far from the wreck as you are, on the other side
         const a2 = Math.atan2(spot.x - b.x, spot.z - b.z);
         const rx = spot.x + Math.sin(a2) * 150, rz = spot.z + Math.cos(a2) * 150;
-        const boat = rivalMesh();
+        const rival = buildRival(), boat = rival.obj;
         boat.position.set(rx, 0, rz);
         g.scene.add(boat);
-        a.data = { wreck: w, boat, x: rx, z: rz, speed: Math.max(5.5, Math.min(9, g.store.stats.speed * 0.8)) };
+        a.data = { wreck: w, boat, rival, x: rx, z: rz, speed: Math.max(5.5, Math.min(9, g.store.stats.speed * 0.8)) };
         g.ui.stamp('RIVAL SCAVENGER!', 'Race them to the wreck', '#ff7a5c');
         audio.raiderHorn();
         break;
@@ -156,7 +157,10 @@ export class SeaEvents {
   }
   private cleanup(a: Active) {
     const s = this.g.scene;
-    if (a.data.boat) s.remove(a.data.boat);
+    if (a.data.boat) {
+      s.remove(a.data.boat);
+      releaseBoat(a.data.boat); // the mate's own skeleton; everything else aboard is shared
+    }
     if (a.data.body) s.remove(a.data.body);
     if (a.kind === 'raiders' && !a.done) this.g.raiderRun.clear();
   }
@@ -278,6 +282,7 @@ export class SeaEvents {
     const s = g.ocean.sample(a.data.x, a.data.z, g.renderT);
     boat.position.set(a.data.x, s.y, a.data.z);
     boat.rotation.set(-s.dz * 0.5, Math.atan2(dx, dz), s.dx * 0.5, 'YXZ');
+    updateRivalMate(a.data.rival as RivalBoat, dt, g.renderT);
     if (Math.random() < 0.3) g.foam.emit(new THREE.Vector3(a.data.x, s.y + 0.2, a.data.z), 1, '#ffffff', 0.8, 0.8, 1.2, 1, 0.6);
   }
 
@@ -299,28 +304,6 @@ export class SeaEvents {
     }
     if (Math.hypot(b.x - w.site.x, b.z - w.site.z) > 900) this.finish(a, false);
   }
-}
-
-/** A rival scavenger: the GITCRAFT outpost kit's scrap boat with a red rag of a sail; a box hull if missing. */
-function rivalMesh(): THREE.Object3D {
-  const g = new THREE.Group();
-  const hull = model('tb_outpost_kit', 'scrap_boat', { shadows: true });
-  if (hull) {
-    hull.scale.setScalar(1.3);
-    g.add(hull);
-  } else {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1, 6), new THREE.MeshToonMaterial({ color: 0x5a4636 }));
-    m.position.y = 0.3;
-    g.add(m);
-  }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), new THREE.MeshToonMaterial({ color: 0x4a3524 }));
-  mast.position.y = 2.8;
-  g.add(mast);
-  const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshToonMaterial({ color: 0xa03a22, side: THREE.DoubleSide }));
-  sail.position.set(0, 3.2, -0.6);
-  sail.rotation.y = Math.PI / 2;
-  g.add(sail);
-  return g;
 }
 
 /** Humped back segments and a ragged fin: something very large, just under the surface. */

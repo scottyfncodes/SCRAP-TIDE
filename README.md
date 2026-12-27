@@ -71,6 +71,7 @@ the Discovery Catalog (now 36 entries), milestones and cosmetics. Saves from v1 
 | Drowned structures and raft-towns | `src/world/drowned.ts` |
 | Boat builder (GITCRAFT hulls for all three vessels, MeshCraft boat kit + fittings, crew) | `src/ship/shipModel.ts` |
 | The reforged Patchwork Skiff: the boat, her rudder, every upgrade and refit stage as nodes of one model (`docs/reforged/`) | `creative/3d-reforged/skiff/`, `REFORGED_SKIFF` in `src/ship/shipModel.ts` |
+| The Butcher: the rival scavenger's van on oil drums, also moored at Driftholm (`docs/reforged/scavenger/`) | `creative/3d-reforged/scavenger/`, `src/world/rivalBoat.ts` |
 | Salvage and raiders | `src/game/salvage.ts`, `src/game/raiders.ts` |
 | At the helm: the captain posed with IK on the tiller or wheel of each boat; the same poser seats the Rustfang riders (`docs/helm-pass/`) | `src/player/helm.ts`, `src/world/raiderRunner.ts` |
 | Old Wren on the radio: voiced, captioned context and how-to-play | `src/game/narration.ts` |

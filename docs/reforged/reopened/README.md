@@ -303,7 +303,8 @@ before it ships (§5).
   - a chest freezer punt;
   - a raft of water-filled plastic road barriers (red and white).
 - **The rival scavenger.** A delivery van, roof cut away, on two rows of drums under a shop's roll-up awning for a
-  sail. A rival in the skiff's own language, so the race reads as "someone like you".
+  sail. A rival in the skiff's own language, so the race reads as "someone like you". **Built:** the Butcher
+  (`docs/reforged/scavenger/`), who also takes one pier berth. The other pier hulls are still to do.
 
 ### 4.6 The creature: "Still On Patrol"
 

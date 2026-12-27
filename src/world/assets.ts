@@ -31,6 +31,8 @@ export const MODEL_FILES = [
   // Waterworld art-direction pass (creative/3d-waterworld): atoll structures, outpost props and boats, living plants
   'tb_atoll_kit',
   'tb_outpost_kit',
+  // the Butcher, the rival scavenger's van on oil drums (creative/3d-reforged/scavenger); one is moored at Driftholm
+  'tb_butcher_van',
   'tb_flora_kit',
   // island scatter + Driftholm's pier furniture, and the one-off landmarks (MeshCraft, creative/3d-coast)
   'tb_coast_kit',

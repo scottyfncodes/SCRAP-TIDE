@@ -9,7 +9,7 @@ import { RNG, fbm } from '../core/noise';
 import { Shanty } from './shanty';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
 import { measuring } from '../state/dev';
-import { inkWorld } from './hero';
+import { heroize, inkWorld } from './hero';
 import { harborDecks, harborShoreZ, PIER_DECK_Y, PIER_FINGERS, type Deck } from './decks';
 
 export interface Collider { x: number; z: number; r: number }
@@ -528,9 +528,15 @@ export class Environment {
     for (let i = 0; i < 5; i++) {
       const f = fingers[i % 2];
       const x = f.dir * (5 + (i >> 1) * 5.5);
-      const z = f.z + (i % 2 ? -4 : 4) * (i > 2 ? -1 : 1);
-      const g = model('tb_outpost_kit', 'scrap_boat') ?? new THREE.Group();
-      g.scale.setScalar(rng.range(0.85, 1.05));
+      let z = f.z + (i % 2 ? -4 : 4) * (i > 2 ? -1 : 1);
+      // the berth nearest the water is the Butcher's: the van you will race to a wreck one day, bow out, headlight on
+      const van = i === 1 ? model('tb_butcher_van', 'butcher_van') : null;
+      const g = van ?? model('tb_outpost_kit', 'scrap_boat') ?? new THREE.Group();
+      const scale = rng.range(0.85, 1.05);
+      if (van) {
+        z -= 1.4; // she is longer: her stern clears the finger
+        heroize(van); // as she sails (rivalBoat.ts): no tide-line salt crawling over her paint as she bobs
+      } else g.scale.setScalar(scale);
       g.traverse((o) => ((o as THREE.Mesh).isMesh && (o.castShadow = true)));
       g.position.set(x, 0.1, z);
       g.rotation.y = rng.range(-0.2, 0.2) + (i % 2 ? Math.PI : 0);
@@ -540,7 +546,7 @@ export class Environment {
         g.position.y = 0.05 + Math.sin(t * 1.3 + ph) * 0.12;
         g.rotation.z = Math.sin(t * 1.1 + ph) * 0.04;
       });
-      this.boatRects.push({ x0: x - 1.3, x1: x + 1.3, z0: z - 3, z1: z + 3 });
+      this.boatRects.push({ x0: x - 1.3, x1: x + 1.3, z0: z - (van ? 3.6 : 3), z1: z + 3 });
     }
     // the waterfront: nets drying on poles, a scrap heap, two dead trees nobody has cut for firewood yet
     for (const [x, kind] of [[-30, 'net_tower'], [33, 'net_tower'], [-70, 'scrap_heap'], [64, 'dead_tree'], [-82, 'dead_tree'], [78, 'scrap_heap']] as const) {
