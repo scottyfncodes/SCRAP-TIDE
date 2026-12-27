@@ -80,7 +80,8 @@ export function helmTargets(st: HelmStation, steer: number, scale: number, out: 
   rel(st.restR, out.handR);
   out.seated = st.stance === 'sit' ? 1 : 0;
   out.yaw = st.yaw + s * 0.07;
-  out.lean = st.stance !== 'sit' ? 0.05 : st.wheel ? 0.16 : -0.13; // back against a tiller, in over a wheel
+  // back against a tiller; but a seated driver leans in over the wheel, or the arms can't reach the far side of it
+  out.lean = st.stance === 'stand' ? 0.05 : st.wheel ? 0.28 : -0.13;
   out.side = 0;
   if (st.tiller) {
     const a = tillerAngle(st, s);

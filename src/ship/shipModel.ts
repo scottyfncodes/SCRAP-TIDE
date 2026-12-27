@@ -1674,8 +1674,8 @@ export function buildShip(store: Store): ShipParts {
           wheel: { hub: w.hub, radius: w.radius, left: 2.25, right: -2.25, turn: 0.45, tilt: w.tilt }, restL: at(0.22, 0.9, 0.05), restR: at(-0.22, 0.9, 0.05),
         }
       : {
-          stance: 'sit', seat, hips: at(0, 0.52, 0.16), yaw: 0, footL: at(0.14, 0, 0.5), footR: at(-0.14, 0, 0.44), // on the edge of the seat, near enough to reach the rim all the way round
-          wheel: { hub: w.hub, radius: w.radius, left: 1.05, right: -1.05, turn: 0.5, tilt: w.tilt },
+          stance: 'sit', seat, hips: at(0, 0.52, 0.02), yaw: 0, footL: at(0.14, 0, 0.5), footR: at(-0.14, 0, 0.44),
+          wheel: { hub: w.hub, radius: w.radius, left: 1.5, right: -1.5, turn: 0.4, tilt: w.tilt },
           restL: at(0.2, 0.6, 0.25), restR: at(-0.2, 0.6, 0.25),
         };
   } else if (glb && !fitted.rudder_ash) {
