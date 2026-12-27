@@ -751,7 +751,7 @@ export class UI {
       }
     }
     const cos = Math.cos(camYaw), sin = Math.sin(camYaw);
-    const col: Record<string, string> = { site: '#e8b83a', site_done: 'rgba(232,184,58,.32)', town: '#9fd0c8', cache: '#d9c8a0', raider: '#ff5a2a', castaway: '#f2ede0', plant: LIVING_GREEN, wreck: '#d9cfb4', wreck_rare: '#4f9ad8', wreck_legendary: '#f0c445', boat: '#ffffff', mark: '#ffffff', mark_storm: '#9aa9b4', mark_wave: '#e9fbf6', mark_rival: '#ff7a5c' };
+    const col: Record<string, string> = { site: '#e8b83a', site_done: 'rgba(232,184,58,.32)', town: '#9fd0c8', cache: '#d9c8a0', raider: '#ff5a2a', castaway: '#f2ede0', stranger: '#ff8a4a', plant: LIVING_GREEN, wreck: '#d9cfb4', wreck_rare: '#4f9ad8', wreck_legendary: '#f0c445', boat: '#ffffff', mark: '#ffffff', mark_storm: '#9aa9b4', mark_wave: '#e9fbf6', mark_rival: '#ff7a5c' };
     for (const b of blips) {
       // world → screen: camera forward is up
       const fx = b.x * sin + b.z * cos; // forward component
@@ -1108,11 +1108,12 @@ export class UI {
    * A choice card: one button per option, each closes the card and runs its pick. (The first option comes first in
    * the DOM, so scripted players that tap "the reveal button" make a choice instead of stalling.)
    */
-  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; pick: () => void }[]) {
+  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; disabled?: boolean; pick: () => void }[]) {
+    options = [...options].sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled)); // what you can't pay for goes last
     this.queueReveal(() => {
       const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:#d6a62a"><div class="rays"></div>
         <div class="r-kicker">${kicker}</div><div class="r-name">${title}</div><div class="r-desc">${body}</div>
-        <div class="choices">${options.map((o, i) => `<button class="btn ${i ? 'ghost' : ''} choice" data-i="${i}">${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
+        <div class="choices">${options.map((o, i) => `<button class="btn ${i ? 'ghost' : ''} choice" data-i="${i}"${o.disabled ? ' disabled' : ''}>${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
         <button class="r-ok" hidden></button></div></div>`);
       node.querySelectorAll<HTMLElement>('.choice').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();

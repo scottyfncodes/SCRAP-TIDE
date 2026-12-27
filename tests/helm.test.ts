@@ -103,6 +103,10 @@ describe('helm stations', () => {
     const old = helmTargets(wheelSt, 0.5, 1, newTargets());
     expect(flat.handL.distanceTo(old.handL)).toBeLessThan(1e-12);
   });
+  it('a seated driver leans in to a wheel, and back against a tiller (the Trimaran’s hands used to hang short of the rim)', () => {
+    expect(helmTargets({ ...wheelSt, stance: 'sit' }, 0, 1, newTargets()).lean).toBeGreaterThan(0.15);
+    expect(helmTargets({ ...wheelSt, stance: 'sit', wheel: undefined }, 0, 1, newTargets()).lean).toBeLessThan(0);
+  });
   it('the head leads the turn, and someone standing shifts their weight against the roll', () => {
     expect(helmTargets(wheelSt, 1, 1, newTargets()).look).toBeGreaterThan(0.3);
     expect(helmTargets(wheelSt, -1, 1, newTargets()).look).toBeLessThan(-0.3);

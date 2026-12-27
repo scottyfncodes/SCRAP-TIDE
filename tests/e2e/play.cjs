@@ -668,6 +668,18 @@ const check = (name, ok, detail = '') => {
   // ── loop pass Phase 3: sea events and the Daily Tide
   {
     if (await page.$('.reveal')) await dismiss();
+    // a stranger: hail the swan, help her, and the save remembers (the squall gains the time it took)
+    await teleport({ x: 40, z: 100, h: 0 }); // cast off: strangers go on their way when you dock
+    await g(() => { const G = window.__game; G.store.data.met = {}; G.strangers.onTripStart(false); for (let k = 0; k < 5 && !G.strangers.now; k++) G.strangers.appear(G.strangers.next); const n = G.strangers.now; if (n) { G.boat.x = n.x + 9; G.boat.z = n.z; G.boat.speed = 0; } window.__t0 = G.store.data.trip.t; });
+    await playFor(0.4);
+    const hailed = await g(() => { const G = window.__game; const near = G.strangers.inReach(); G.strangers.hail(); return { near, who: G.strangers.now?.who.id }; });
+    await page.waitForSelector('.reveal .choice', { timeout: 60000 }).catch(() => {});
+    await page.screenshot({ path: `${out}/loop_stranger.png` });
+    await g(() => document.querySelector('.reveal .choice')?.click());
+    const swan = await g(() => { const G = window.__game, d = G.store.data; return { met: d.met.swan?.c, cost: d.trip.t - window.__t0, busy: G.boat.busy }; });
+    check('a stranger can be hailed and helped: the save remembers it, and the squall gains the time it took', hailed.near && hailed.who === 'swan' && swan.met === 'fix' && swan.cost >= 30 && swan.cost < 40 && !swan.busy, JSON.stringify({ ...hailed, ...swan }));
+    await dismiss();
+    await g(() => window.__game.strangers.clear());
     // rogue wave on the beam: hits (no armour), bow-on: rides it
     await teleport({ x: 40, z: 100, h: 0 });
     // The wave starts 30 m off, not 150 m (it travels 22 m per second of game time and resolves at 4 m), and is judged

@@ -129,7 +129,8 @@ export class SeaEvents {
     this.active.push(a);
   }
 
-  private openWater(min: number, max: number) {
+  /** Somewhere the boat can get to with nothing in the way, `min` to `max` metres off. */
+  openWater(min: number, max: number) {
     const b = this.g.boat;
     // ahead first, then anywhere around, a little further out each time: near islands most spots are shallow
     for (let i = 0; i < 40; i++) {

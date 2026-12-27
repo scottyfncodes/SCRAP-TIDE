@@ -24,6 +24,11 @@ harbour, and build it, upgrade by upgrade, into an expedition boat that can pier
   platform turned market), Canopy Rise, and the Rustfang tanker graveyard, where raiders on wave runners hunt.
 - **The Stormwall** (needs the Ironwake Expedition Cat): a storm that never ends, and the Meridian Spire inside it.
 
+**The people are the reason.** On most trips somebody hails you: a proposal by swan pedalo, a deserter, a man with three sealed
+crates. You choose, usually with the squall clock as the price, and it comes back to you: in who turns up later,
+who tows you in when you sink, who is on Rustfang’s radio, and who is standing at the end of the Hollow’s dock
+(`src/data/strangers.ts`; try one with `/?ship=trimaran&meet=swan`).
+
 **The boat is the game.** 4 vessels (Patchwork Skiff → Scrap Trimaran → Salt Barge → Ironwake Expedition Cat) and 13 upgrade slots: sails,
 engine, hull/armour, storage, fuel tank, steering, navigation/radar, salvage crane, harpoon, power (solar, turbine),
 container-cabin quarters, lighting, fishing. **Every upgrade is a model you can see on the boat.** Paint, sails, flags and

@@ -70,6 +70,12 @@ export function keepsOnSink(id: string): boolean {
   return r === 'epic' || r === 'legendary';
 }
 
+/** The most valuable thing in the hold that a swamping would take (null: nothing it would). */
+export function bestOfHold(cargo: { id: string; n: number }[]): string | null {
+  const best = cargo.filter((s) => !keepsOnSink(s.id)).sort((a, b) => item(b.id).value * b.n - item(a.id).value * a.n)[0];
+  return best?.id ?? null;
+}
+
 /** Split a hold into what is lost and what stays when swamped. Mutates nothing. */
 export function sinkHold(cargo: { id: string; n: number }[]) {
   const kept: { id: string; n: number }[] = [];
