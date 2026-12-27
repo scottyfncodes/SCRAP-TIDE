@@ -187,7 +187,7 @@ describe('what is carried hangs', () => {
 
 describe('the ship\'s company', () => {
   const crew = async () => Promise.all(['juno', 'tomas'].map(async (id) => ({ id, ...(char(await loadPerson(`tb_cast_${id}`)) as object) }) as never));
-  const deck = (o: Partial<DeckState> = {}): DeckState => ({ rough: 0, threat: null, captain: new THREE.Vector3(0, 1.6, -4), wind: new THREE.Vector3(), amount: 1, ...o });
+  const deck = (o: Partial<DeckState> = {}): DeckState => ({ rough: 0, threat: null, captain: new THREE.Vector3(0, 1.6, -4), wind: new THREE.Vector3(), near: true, amount: 1, ...o });
   it('goes about its work and rests, not in step', async () => {
     let s = 0.3;
     const co = new Company(() => (s = (s * 16807.7) % 1));

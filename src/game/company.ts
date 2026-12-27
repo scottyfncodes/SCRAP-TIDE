@@ -13,6 +13,8 @@ export interface DeckState {
   /** the captain's eyes (world) */
   captain: THREE.Vector3;
   wind: THREE.Vector3;
+  /** close enough to the captain for more than their clips to show */
+  near: boolean;
   /** the Calm effects setting */
   amount: number;
 }
@@ -89,7 +91,7 @@ export class Company {
           if (h.p.doing !== 'Work') look = d.captain;
         }
       }
-      h.p.update(dt, { look, stand: true, wind: d.wind, amount: d.amount });
+      h.p.update(dt, d.near ? { look, stand: true, wind: d.wind, amount: d.amount } : null);
     }
   }
 }

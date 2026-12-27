@@ -42,6 +42,11 @@ export const STEP_BREAK = 0.6;
 const STEP_TIME = 0.26;
 const STEP_LIFT = 0.055;
 
+// where a bone is and which way it is turned, from matrices known to be current (Object3D's own getters walk up to the
+// scene and rebuild every matrix on the way, for every question)
+const wp = (o: THREE.Object3D, out: THREE.Vector3) => out.setFromMatrixPosition(o.matrixWorld);
+const wq = (o: THREE.Object3D, out: THREE.Quaternion) => out.setFromRotationMatrix(M.extractRotation(o.matrixWorld));
+
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp;
 
@@ -111,6 +116,8 @@ export class Life {
   private bone: Partial<Record<B, THREE.Object3D>> = {};
   private saved = new Map<THREE.Object3D, THREE.Quaternion>();
   private touched: THREE.Object3D[] = [];
+  /** each bone, then those of BONES under it, parents first */
+  private below = new Map<THREE.Object3D, THREE.Object3D[]>();
   private hipsAt = new THREE.Vector3();
   private moved = false;
   private dangles: Dangle[] = [];
@@ -152,7 +159,13 @@ export class Life {
     this.ok = BONES.every((id) => !!this.bone[id]);
     if (!this.ok) return;
     this.face.applyQuaternion(this.bone.Head!.getWorldQuaternion(Q1).premultiply(inv).invert());
-    for (const id of BONES) this.saved.set(this.bone[id]!, new THREE.Quaternion());
+    const ours = new Set(BONES.map((id) => this.bone[id]!));
+    for (const b of ours) {
+      this.saved.set(b, new THREE.Quaternion());
+      const list: THREE.Object3D[] = [];
+      b.traverse((o) => ours.has(o) && list.push(o));
+      this.below.set(b, list);
+    }
   }
 
   /** Forget the motion so far (a teleport, a new parent): nothing swings from a jump cut. */
@@ -176,13 +189,18 @@ export class Life {
     this.touched.push(b);
   }
 
+  /** Bring the world matrices of `b` and of the bones this layer reads below it up to date (not the arms and hands: apply() does those once). */
+  private refresh(b: THREE.Object3D) {
+    for (const o of this.below.get(b)!) o.updateWorldMatrix(false, false);
+  }
+
   /** Turn a bone by `q`, a rotation in the world. */
   private turn(b: THREE.Object3D, q: THREE.Quaternion) {
     this.keep(b);
-    b.getWorldQuaternion(Q2);
-    b.parent!.getWorldQuaternion(Q3).invert();
+    wq(b, Q2);
+    wq(b.parent!, Q3).invert();
     b.quaternion.copy(Q3.multiply(q).multiply(Q2));
-    b.updateWorldMatrix(false, true);
+    this.refresh(b);
   }
 
   private aim(b: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) {
@@ -194,12 +212,12 @@ export class Life {
     if (!this.ok || dt <= 0) return;
     const b = this.bone as Record<B, THREE.Object3D>, rig = this.rig, amount = inp.amount ?? 1;
     rig.updateWorldMatrix(true, true);
-    rig.getWorldQuaternion(RQ);
+    wq(rig, RQ);
     RI.copy(RQ).invert();
     const scale = rig.getWorldScale(V1).y;
 
     // how the ground under them is moving: velocity and acceleration, smoothed (a frame's difference of a difference is noise)
-    rig.getWorldPosition(V1);
+    wp(rig, V1);
     if (!this.seen || V1.distanceTo(this.at) > 4) {
       this.settle();
       this.seen = true;
@@ -219,6 +237,8 @@ export class Life {
     if (this.standW > 0) this.stand(dt, b, scale, amount, inp);
     else this.feet.L.down = this.feet.R.down = false;
     this.gaze(dt, b, inp.look ?? null);
+    if (!this.dangles.length) return;
+    if (this.touched.length) b.Hips.updateWorldMatrix(false, true); // (the arms and what they carry, once, now the body is where it will be)
     this.swing(dt, inp.wind ?? null, amount);
   }
 
@@ -229,13 +249,13 @@ export class Life {
     // a foot is where it is the moment it is asked to stay there; the balance above eases in, and all of it eases out
     const fw = inp.stand ? 1 : w;
     const frame = inp.ground ?? rig.parent ?? rig;
-    frame.getWorldQuaternion(FQ);
+    wq(frame, FQ);
     // where the clip puts each ankle, in that frame; the foot it has down stays where it was put
     for (const s of ['L', 'R'] as const) {
       const ft = b[s === 'L' ? 'LeftFoot' : 'RightFoot'];
       const want = s === 'L' ? WL : WR;
-      frame.worldToLocal(ft.getWorldPosition(want));
-      ft.getWorldQuaternion(s === 'L' ? QL : QR);
+      frame.worldToLocal(wp(ft, want));
+      wq(ft, s === 'L' ? QL : QR);
     }
     V1.set(0, 0, 1).applyQuaternion(RQ).applyQuaternion(Q1.copy(FQ).invert());
     const yaw = Math.atan2(V1.x, V1.z);
@@ -262,13 +282,13 @@ export class Life {
 
     // tip the whole body about the middle of its stance, and let the knees take the reach
     const dx = L.x - WL.x + R.x - WR.x, dz = L.z - WL.z + R.z - WR.z; // the feet left behind drag the hips a little
-    frame.worldToLocal(rig.getWorldPosition(V3));
+    frame.worldToLocal(wp(rig, V3));
     V3.x = (WL.x + WR.x) / 2;
     V3.z = (WL.z + WR.z) / 2;
     frame.localToWorld(V3);
     Q1.setFromEuler(E.set(lx, 0, lz)); // in the rig's frame...
     Q1.premultiply(RQ).multiply(RI); // ...as a turn in the world
-    b.Hips.getWorldPosition(V4).sub(V3).applyQuaternion(Q1).add(V3);
+    wp(b.Hips, V4).sub(V3).applyQuaternion(Q1).add(V3);
     V5.set(dx * 0.22 * w, 0, dz * 0.22 * w).applyQuaternion(FQ);
     V4.add(V5);
     const stepping = Math.max(L.lift, R.lift);
@@ -278,7 +298,7 @@ export class Life {
     this.moved = true;
     this.turn(b.Hips, Q1);
     b.Hips.position.copy(b.Hips.parent!.worldToLocal(V4));
-    b.Hips.updateWorldMatrix(false, true);
+    this.refresh(b.Hips);
 
     // the back gives a little of the lean up again and carries the follow-through; the head steadies itself
     const bend = (o: THREE.Object3D, x: number, z: number) => this.turn(o, Q1.setFromEuler(E.set(x, 0, z)).premultiply(RQ).multiply(RI));
@@ -292,9 +312,9 @@ export class Life {
       const up = b[s === 'L' ? 'LeftUpLeg' : 'RightUpLeg'], lo = b[s === 'L' ? 'LeftLeg' : 'RightLeg'], ft = b[s === 'L' ? 'LeftFoot' : 'RightFoot'];
       T.set(want.x + (f.x - want.x) * fw, want.y + f.lift * scale * fw, want.z + (f.z - want.z) * fw);
       frame.localToWorld(T);
-      up.getWorldPosition(A);
-      lo.getWorldPosition(K);
-      ft.getWorldPosition(C);
+      wp(up, A);
+      wp(lo, K);
+      wp(ft, C);
       // the knee keeps the way the clip bent it (or straight ahead when the leg is straight)
       P.copy(K).sub(A);
       V1.copy(C).sub(A).normalize();
@@ -302,15 +322,14 @@ export class Life {
       P.addScaledVector(V2.set(0, 0, 1).applyQuaternion(RQ), 0.03 * scale);
       solveJoint(A, T, A.distanceTo(K), K.distanceTo(C), P, J, C);
       this.aim(up, V1.copy(K).sub(A), V2.copy(J).sub(A));
-      lo.getWorldPosition(K);
-      ft.getWorldPosition(V3);
+      wp(lo, K);
+      wp(ft, V3);
       this.aim(lo, V1.copy(V3).sub(K), V2.copy(C).sub(K));
       // the sole as the clip had it, turned to the way the foot was put down, heel first off the ground
       this.keep(ft);
       Q1.setFromAxisAngle(V1.set(0, 1, 0).applyQuaternion(FQ), wrap(f.yaw - yaw) * fw).multiply(q);
       if (f.lift > 0) Q1.premultiply(Q4.setFromAxisAngle(V1.set(1, 0, 0).applyQuaternion(RQ), (f.lift / STEP_LIFT) * 0.3 * fw));
-      ft.quaternion.copy(ft.parent!.getWorldQuaternion(Q3).invert().multiply(Q1));
-      ft.updateWorldMatrix(false, true);
+      ft.quaternion.copy(wq(ft.parent!, Q3).invert().multiply(Q1));
     }
   }
 
@@ -318,7 +337,7 @@ export class Life {
   private gaze(dt: number, b: Record<B, THREE.Object3D>, look: THREE.Vector3 | null) {
     let want = 0;
     if (look) {
-      b.Head.getWorldPosition(V1);
+      wp(b.Head, V1);
       V1.subVectors(look, V1).applyQuaternion(RI);
       const flat = Math.hypot(V1.x, V1.z);
       const y = Math.atan2(V1.x, V1.z), p = -Math.atan2(V1.y, Math.max(0.05, flat));
@@ -327,7 +346,7 @@ export class Life {
         const ty = clamp(y, -GAZE_YAW, GAZE_YAW), tp = clamp(p, -GAZE_PITCH, GAZE_PITCH);
         if (this.gazeW.x < 0.05) {
           // start from where the clip has the head, not from last time's target
-          V2.copy(this.face).applyQuaternion(b.Head.getWorldQuaternion(Q1)).applyQuaternion(RI);
+          V2.copy(this.face).applyQuaternion(wq(b.Head, Q1)).applyQuaternion(RI);
           this.gazeY.x = Math.atan2(V2.x, V2.z);
           this.gazeP.x = -Math.asin(clamp(V2.y, -1, 1));
           this.gazeY.v = this.gazeP.v = 0;
@@ -338,7 +357,7 @@ export class Life {
     }
     const w = clamp(this.gazeW.step(dt, want), 0, 1);
     if (w < 0.004) return;
-    V2.copy(this.face).applyQuaternion(b.Head.getWorldQuaternion(Q1)).applyQuaternion(RI);
+    V2.copy(this.face).applyQuaternion(wq(b.Head, Q1)).applyQuaternion(RI);
     const cy = Math.atan2(V2.x, V2.z), cp = -Math.asin(clamp(V2.y, -1, 1));
     const dy = clamp(wrap(this.gazeY.x - cy), -1.5, 1.5) * w, dp = clamp(this.gazeP.x - cp, -0.8, 0.8) * w;
     for (const [o, k] of [[b.Spine2, 0.16], [b.Neck, 0.34], [b.Head, 0.5]] as const) {
@@ -352,10 +371,10 @@ export class Life {
     const h = Math.min(dt, 0.05);
     for (const d of this.dangles) {
       const par = d.bone.parent!;
-      par.getWorldQuaternion(Q1);
+      wq(par, Q1);
       V1.copy(d.rest).applyQuaternion(Q1); // the way it is cut to hang from its parent as posed
       V2.set(0, -1, 0).lerp(V1, 1 - d.free).normalize(); // against the pull of gravity
-      d.bone.getWorldPosition(V3);
+      wp(d.bone, V3);
       if (!d.live) {
         d.live = true;
         d.p.copy(V3);
@@ -394,12 +413,12 @@ export class Life {
       // from the way it hangs in its parent to the way it hangs now
       Q4.setFromUnitVectors(V1, T).multiply(Q2.copy(Q1).multiply(d.q0));
       d.bone.quaternion.copy(Q3.copy(Q1).invert().multiply(Q4));
-      d.bone.updateWorldMatrix(false, true);
     }
   }
 }
 
 // scratch, shared: apply() runs to the end before anyone else's does
+const M = new THREE.Matrix4();
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), V5 = new THREE.Vector3();
 const WL = new THREE.Vector3(), WR = new THREE.Vector3(), T = new THREE.Vector3(), A = new THREE.Vector3(), K = new THREE.Vector3(), C = new THREE.Vector3(), P = new THREE.Vector3(), J = new THREE.Vector3();
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), Q4 = new THREE.Quaternion(), QL = new THREE.Quaternion(), QR = new THREE.Quaternion();

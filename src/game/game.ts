@@ -3069,7 +3069,7 @@ export class Game implements GameAPI {
   private helmNow = newTargets();
   /** what the crew on deck do with themselves, and how they keep their feet (game/company.ts, player/life.ts) */
   private company = new Company();
-  private deck: DeckState = { rough: 0, threat: null, captain: new THREE.Vector3(), wind: new THREE.Vector3(), amount: 1 };
+  private deck: DeckState = { rough: 0, threat: null, captain: new THREE.Vector3(), wind: new THREE.Vector3(), near: true, amount: 1 };
   private threatAt = new THREE.Vector3();
   private lookAt = new THREE.Vector3();
 
@@ -3084,6 +3084,7 @@ export class Game implements GameAPI {
     d.amount = this.store.data.settings.calm ? 0.5 : 1;
     this.captain.root.getWorldPosition(d.captain);
     d.captain.y += 1.6;
+    d.near = !afoot || Math.hypot(d.captain.x - this.boat.x, d.captain.z - this.boat.z) < 45;
     // how hard she is throwing them about: heave, heel, a storm, or being swamped
     const hard = afoot ? 0 : clamp(Math.abs(sw.vy) * 0.32 + Math.hypot(root.rotation.x, root.rotation.z) * 1.5 + this.atmo.storm * 0.25, 0, 1);
     d.rough += (hard - d.rough) * (1 - Math.exp(-dt * (hard > d.rough ? 5 : 1.2)));
