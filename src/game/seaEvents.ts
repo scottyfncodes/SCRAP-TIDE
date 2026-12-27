@@ -17,7 +17,7 @@ import { heightAt } from '../world/terrain';
 import { buildRival, updateRivalMate, type RivalBoat } from '../world/rivalBoat';
 import { releaseBoat } from '../world/crewBatch';
 import { audio } from '../audio/audio';
-import { planEvents, type PlannedEvent, type SeaEventKind } from './daily';
+import { eventPool, planEvents, type PlannedEvent, type SeaEventKind } from './daily';
 import type { Wreck } from './wrecks';
 
 /** Do you ride over a rogue wave? Bow within 40° of the wave's travel (into it) and at least some way on. */
@@ -52,14 +52,18 @@ export class SeaEvents {
   /** extra event kinds available (Phase 4 adds 'raiders') */
   pool: SeaEventKind[] = ['rogue_wave', 'surfacing_wreck', 'rival', 'creature', 'raiders'];
   private next = 0;
+  /** seconds before the next planned one may start: one thing at a time, and not over a stranger who is waiting */
+  private quiet = 0;
 
   constructor(private g: Game) {}
 
   /** A new trip: plan its events (a fixed plan on the Daily Tide). */
   onTripStart(fixed?: PlannedEvent[]) {
     this.clear();
-    this.plan = fixed ? fixed.map((e) => ({ ...e })) : planEvents(Math.random, this.g.tripLen, this.pool);
+    const st = this.g.store;
+    this.plan = fixed ? fixed.map((e) => ({ ...e })) : planEvents(Math.random, this.g.tripLen, eventPool(this.pool, { trips: st.data.stats.trips, armed: st.stats.engine > 0 || st.stats.harpoon > 0 }));
     this.next = 0;
+    this.quiet = 0;
     this.seen = [];
     this.beaten = 0;
   }
@@ -182,7 +186,11 @@ export class SeaEvents {
     const g = this.g, b = g.boat;
     const d = g.store.data;
     if (d.trip.on && !b.docked && g.mode === 'sail' && g.tripClock()) {
-      while (this.next < this.plan.length && d.trip.t >= this.plan[this.next].at) this.trigger(this.plan[this.next++].kind);
+      this.quiet = g.strangers.waiting() ? 12 : this.quiet - dt;
+      if (this.next < this.plan.length && d.trip.t >= this.plan[this.next].at && this.quiet <= 0 && !b.busy) {
+        this.quiet = 12;
+        this.trigger(this.plan[this.next++].kind);
+      }
     }
     if (this.passing) {
       this.passing.dist -= dt * WAVE_SPEED;

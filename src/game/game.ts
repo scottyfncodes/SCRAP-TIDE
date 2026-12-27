@@ -41,6 +41,7 @@ import { pickLine, type LineTrigger } from '../data/characters';
 import { RUMOUR_MAP } from '../data/rumours';
 import { nextBeat, type ArcBeat } from '../data/arcs';
 import { CHARACTER_MAP } from '../data/characters';
+import { shelfAt, shelfPrice, tasteAt } from '../data/market';
 import { CONTRACT_MAP, MAX_ACTIVE, contractReady, GARDEN_POINTS, gardenStage, freshFood, standingRank, type PortId } from '../data/contracts';
 import { RENOWN, renownTitle, refitStage } from '../data/renown';
 import { sideLead, type Lead } from './leads';
@@ -69,6 +70,7 @@ import { clockRate } from './trip';
 export const SEA_PITCH = 0.15;
 /** How far from a beach she can lie and still land a shore party: GO ASHORE is offered inside this (it was 30). */
 export const SHORE_REACH = 60;
+import type { CrewId } from '../data/strangers';
 import { DEMO_LOG_DONE, demoLogDone } from '../state/edition';
 import { tripLength, squallLevel, squallDamage, tripLeft, tripPhase, holdValue, keepsOnSink, bestOfHold, SQUALL_WARN, type TripPhase } from './trip';
 import { DEV, measuring } from '../state/dev';
@@ -113,7 +115,7 @@ const APPLE_TOUCH = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(n
 /** Log goals after which the game asks for a backup (the $10 pass, Phase 2), with the card's kicker. */
 const BACKUP_AFTER: Record<string, string> = {
   g_trimaran: 'Your first real boat',
-  g_brig: 'The Salt Brig is yours',
+  g_brig: 'The Salt Barge is yours',
   g_ironwake: 'The Ironwake is yours',
   g_spire: 'The Stormwall is broken',
   g_eyewall: 'The way through is charted',
@@ -689,6 +691,26 @@ export class Game implements GameAPI {
     this.ui.toast(`Sold ${n} finds for ${gold}g`, { icon: 'silver_piece', color: '#f4c542' });
   }
 
+  /** What the trader in this port gives for `n` of a find: Salvage Log sets add to every sale, and so does their taste. */
+  salePrice(id: string, n = 1) {
+    return Math.round(item(id).value * n * this.store.stats.sellMul * tasteAt(this.boat.docked ? this.boat.dockedAt : null, id));
+  }
+
+  /** One of a material off the trader's shelf, into the vault (data/market.ts). */
+  buyMaterial(id: string) {
+    const s = this.store, d = s.data;
+    const port = this.dockedSettlement()?.id as PortId | undefined;
+    if (!port) return;
+    const price = shelfPrice(id, s.portDiscount(port));
+    if (!shelfAt(port, d.stats.trips, d.bought).find((x) => x.id === id)?.left || d.gold < price) return audio.deny();
+    if (d.bought.trip !== d.stats.trips) d.bought = { trip: d.stats.trips, n: {} };
+    d.bought.n[`${port}:${id}`] = (d.bought.n[`${port}:${id}`] ?? 0) + 1;
+    d.gold -= price;
+    s.addTo(d.vault, id, 1);
+    audio.coins(2);
+    s.commit();
+  }
+
   /** Sell from the vault first, then the hold. Returns the gold; `quiet` leaves the sound and the toast to the caller. */
   sell(id: string, n: number, quiet = false) {
     const s = this.store;
@@ -699,7 +721,7 @@ export class Game implements GameAPI {
     if (!sold) return 0;
     // if we sold the last displayed trophy, take it down
     if (s.countOwned(id) === 0) s.data.trophies = s.data.trophies.map((t) => (t === id ? null : t));
-    const gold = Math.round(item(id).value * sold * s.stats.sellMul); // Salvage Log sets add to every sale
+    const gold = this.salePrice(id, sold);
     s.data.gold += gold;
     s.data.stats.goldEarned += gold;
     if (!s.data.flags.includes('sold')) s.data.flags.push('sold');
@@ -763,7 +785,7 @@ export class Game implements GameAPI {
       audio.hammer();
       setTimeout(() => audio.discover(4), 500);
       setTimeout(() => pack.sting('upgrade', 0.9), 700);
-      this.ui.revealInfo('New vessel commissioned', v.name, `${v.desc}<br><br>Your upgrades, paint, trophies and crew came with you.${v.id === 'ironwake' ? ' The Stormwall is no longer a wall.' : ' The open swell is no longer a wall.'}`, 'Hoist the sails');
+      this.ui.revealInfo('New vessel commissioned', v.name, `${v.desc}<br><br>Your upgrades, paint, trophies and crew came with you.${{ ironwake: ' The Stormwall is no longer a wall.', sloop: ' The open swell is no longer a wall.' }[v.id as string] ?? ''}`, 'Hoist the sails');
     }
     s.data.vessel = v.id;
     s.commit();
@@ -946,9 +968,12 @@ export class Game implements GameAPI {
   private claimDockJobs() {
     const d = this.store.data;
     const level = d.vesselsOwned.length - 1 + Math.floor(d.upgrades.length / 4);
-    const r = claimJobs(d.jobs.board, d.jobs.seed, d.jobs.serial, level);
-    if (!r.claimed.length) return;
+    const st = this.store.stats;
+    // nothing that needs gear she hasn't got
+    const cant = [st.harpoon ? '' : 'harpoon', st.fishing || this.store.hasRole('fisher') ? '' : 'fish'].filter(Boolean);
+    const r = claimJobs(d.jobs.board, d.jobs.seed, d.jobs.serial, level, cant);
     d.jobs = { ...d.jobs, board: r.board, serial: r.serial, done: d.jobs.done + r.claimed.length };
+    if (!r.claimed.length) return;
     d.gold += r.paid;
     d.stats.goldEarned += r.paid;
     setTimeout(() => {
@@ -1057,7 +1082,7 @@ export class Game implements GameAPI {
       this.barkAt = this.t;
       this.msgCooldown[`bark_${trigger}`] = this.t + (opts.cool ?? 30);
       this.barkRecent = [...this.barkRecent, text].slice(-12);
-      this.ui.toast(`${c.name.split(' ')[0]}: “${text}”`, { color: ROLE_INFO[c.role].color, life: 3.8 });
+      this.ui.crewSays(c.id as CrewId, c.name.split(' ')[0], text, ROLE_INFO[c.role].color);
       this.company.speak(c.id);
       return true;
     }
@@ -1225,14 +1250,17 @@ export class Game implements GameAPI {
     ]);
   }
 
-  /** The voyage is done: Wren reads the letters, and the Log opens on two roads. */
-  private voyageFinale() {
+  /** The voyage is done: Wren reads the letters, pays for the lid, and the Log opens on two roads. `delay` ms before her card. */
+  private voyageFinale(delay = 0) {
     const s = this.store;
     if (s.data.flags.includes('voyage_finale')) return;
     s.data.flags.push('voyage_finale');
     if (RUMOUR_MAP.r_wren && !s.data.pinned.includes('r_wren')) s.data.pinned = ['r_wren', ...s.data.pinned];
+    // the first page of the Log was done on the voyage: she settles it now, not on a card of its own
+    const paid = GOALS[s.data.goal]?.id === 'g_salvage' && s.data.hauls > 0 ? s.completeGoal('g_salvage') : 0;
+    this.beatTimer = this.t + 8; // hers first; anybody else with something to say can wait
     s.commit();
-    this.ui.revealInfo('Old Wren · Driftholm', '“R.F. Redfinch.”', '“So he did come this way.” She turns the lid in her hands for a long time. “He had a trawler once. The Wren. She went down inside the reef ring north of here.”<br><br>Your <b>Captain’s Log</b> now shows two roads: the main goal, and a side lead (the wreck of the Wren). Tap the side lead to follow it. Every part you fit shows on your boat.', 'Fair winds');
+    setTimeout(() => this.ui.revealInfo('Old Wren · Driftholm', '“R.F. Redfinch.”', `“So he did come this way.” She turns the lid in her hands for a long time. “He had a trawler once. The Wren. She went down inside the reef ring north of here.”${paid ? ` She pays you <b>${paid} gold</b> for the lid, and won’t say why.` : ''}<br><br>Your <b>Captain’s Log</b> now shows two roads: the main goal, and a side lead (the wreck of the Wren). Tap the side lead to follow it. Every part you fit shows on your boat.`, 'Fair winds'), delay);
   }
 
   // ───────── contracts, standing and the Green Choice (design bible PR 2.2) ─────────
@@ -2150,7 +2178,7 @@ export class Game implements GameAPI {
     this.haptic(40);
     if (s.data.crew.length < s.stats.berths) {
       s.data.crew.push(def.id);
-      this.ui.revealInfo(`Rescued · ${ROLE_INFO[def.role].label}`, def.name, `${def.pitch}<br><br><b>${ROLE_INFO[def.role].icon} ${ROLE_INFO[def.role].perk}</b>`, 'Welcome aboard');
+      this.ui.revealInfo(`Rescued · ${ROLE_INFO[def.role].label}`, def.name, `${def.pitch}<br><br><b>${ROLE_INFO[def.role].perk}</b>`, 'Welcome aboard', false, def.id as CrewId);
       loadCrew().then(() => this.rebuildShip());
     } else {
       this.ui.revealInfo('Rescued', def.name, `${def.pitch}<br><br>No berth free aboard, so ${def.name.split(' ')[0]} will wait for you at Driftholm. Recruit them from the Crew board once you have room (a Container Cabin adds berths).`, 'Understood');
@@ -2174,7 +2202,7 @@ export class Game implements GameAPI {
     s.data.crew.push(id);
     audio.discover(2);
     this.crewJoined(id);
-    this.ui.toast(`${def.name} joined your crew! ${ROLE_INFO[def.role].icon}`, { color: '#4f9a95', life: 3 });
+    this.ui.crewSays(id as CrewId, def.name.split(' ')[0], `joined your crew. ${ROLE_INFO[def.role].perk}`, '#4f9a95');
     s.commit();
     loadCrew().then(() => this.rebuildShip());
   }
@@ -2185,6 +2213,17 @@ export class Game implements GameAPI {
     if (!s.data.castaways.length || CREW_MAP[id].home !== 'castaway') void 0;
     s.commit();
     this.rebuildShip();
+  }
+
+  /**
+   * The demo's last Log goal is the first boat that crosses the swell: the end of the free Drift, said once. Not on
+   * the card that finished the Log, but the next time they come in, after a trip with whatever they had just won.
+   */
+  private demoEnd() {
+    const s = this.store, d = s.data;
+    if (!demoLogDone(s.full, d.quest, GOALS[d.goal]?.id) || d.flags.includes('demo_end')) return;
+    d.flags.push('demo_end');
+    setTimeout(() => this.ui.unlockScreen('log'), 200); // before the harbour opens, which waits under it
   }
 
   private dockAt(id: string) {
@@ -2207,6 +2246,7 @@ export class Game implements GameAPI {
     this.store.commit();
     this.checkMilestones();
     setTimeout(() => this.crewBark('dock', { [id]: true }, { specificOnly: true, cool: 120 }), 900);
+    this.demoEnd();
     setTimeout(() => this.ui.openPanel('harbor'), 250);
   }
 
@@ -2541,6 +2581,7 @@ export class Game implements GameAPI {
       g_salvage: () => d.firstHauls.includes('sv_stump') || d.hauls > 0,
       g_engine: () => s.has('engine_outboard'),
       g_crew: () => d.crew.length > 0,
+      g_hollow: () => d.settlementsVisited.includes('hollow'),
       g_trimaran: () => d.vesselsOwned.includes('sloop'),
       g_helios: () => d.flags.includes('docked_helios'),
       g_meridian: () => d.firstHauls.some((h) => h.startsWith('sv_meridian')),
@@ -2569,11 +2610,6 @@ export class Game implements GameAPI {
         this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${shown.text}</b><br>${shown.hint}`, 'Onward');
       }
       // after a milestone worth losing sleep over: back up (unless they did in the last half hour)
-      // the demo's last Log goal is the first boat that crosses the swell: the end of the free Drift, said once
-      if (demoLogDone(s.full, d.quest, next?.id) && !d.flags.includes('demo_end')) {
-        d.flags.push('demo_end');
-        this.ui.unlockScreen('log');
-      }
       const why = BACKUP_AFTER[g.id];
       if (why && Date.now() - d.backupAt > 30 * 60_000) this.ui.backupPrompt(why);
     }
@@ -2688,7 +2724,7 @@ export class Game implements GameAPI {
       const { n } = this.bankHold('Driftholm');
       this.store.data.stats.trips++;
       this.clearPickups();
-      this.store.advanceQuest('return_harbor');
+      if (this.store.advanceQuest('return_harbor')) this.voyageFinale(900); // the voyage ends on the pier
       this.store.arriveHome();
       this.persistShip();
       this.store.commit();
@@ -2699,6 +2735,7 @@ export class Game implements GameAPI {
       this.dockhandHail();
       setTimeout(() => this.crewBark('dock', { driftholm: true }, { specificOnly: true, cool: 120 }), 1400);
       setTimeout(() => this.voyageStarterOffer(), 700);
+      this.demoEnd();
       setTimeout(() => this.ui.openPanel('harbor'), 300);
     }).finally(() => (this.docking = false));
   }

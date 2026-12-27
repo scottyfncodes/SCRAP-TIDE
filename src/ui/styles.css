@@ -695,7 +695,14 @@ body.calm .tape.playing::before { animation: none; }
 .w-reel { width: 100%; height: 64px; font-size: 22px; letter-spacing: 3px; }
 .w-msg { height: 18px; font-family: var(--label); font-weight: 700; font-size: 15px; letter-spacing: 1px; margin-top: 6px; }
 .crew-card { display: flex; gap: 10px; align-items: center; }
-.crew-face { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex: none; border: 2px solid rgba(0,0,0,.35); filter: saturate(.6); }
+.crew-face { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid var(--c, var(--steel-2)); box-shadow: 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(6,22,30,.5); }
+.crew-face .portrait, .r-face .portrait { display: block; width: 100%; height: 100%; }
+.crew-toast .crew-face { width: 40px; height: 40px; border-width: 2px; }
+.crew-toast b { display: block; font: 700 12px/1.2 var(--label); letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; }
+.choice.by-crew { position: relative; padding-left: 58px !important; padding-right: 14px !important; }
+.choice.by-crew .crew-face { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-width: 2px; }
+.reveal-card .r-face { position: relative; width: 112px; height: 112px; margin: 6px auto 8px; border-radius: 50%; overflow: hidden; border: 4px solid var(--steel-2); box-shadow: 0 5px 12px rgba(0,0,0,.3), inset 0 0 0 1px rgba(6,22,30,.5); }
+.taste { color: var(--rust); }
 .svc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
 .svc .btn { width: 100%; min-width: 0; white-space: normal; line-height: 1.1; } /* labels wrap on 320 px phones instead of running out of the column */
 

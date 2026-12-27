@@ -13,7 +13,7 @@ import { Person } from '../player/person';
 import { angleDiff } from '../core/noise';
 import { audio } from '../audio/audio';
 import { item } from '../data/items';
-import { STRANGER_MAP, atTheHollow, canPay, pickStranger, priceText, rollOutcome, type Choice, type Craft, type Outcome, type Stranger } from '../data/strangers';
+import { STRANGER_MAP, atTheHollow, canPay, pickStranger, priceText, rollOutcome, withCrew, type Choice, type Craft, type Outcome, type Stranger } from '../data/strangers';
 
 /** Where somebody stands (the mender: sits) on each craft, in the model's own metres. */
 const STAND: Record<Craft, [number, number, number]> = {
@@ -46,6 +46,8 @@ interface Aboard {
   wave: number;
   flare: number; // 0 out, 1 burning
   done: boolean;
+  /** the card is up: she is hove to, and nobody loses patience */
+  talking: boolean;
 }
 
 export class Strangers {
@@ -130,10 +132,16 @@ export class Strangers {
       this.now.smoke.geometry.dispose();
       (this.now.smoke.material as THREE.Material).dispose();
       this.now.smoke.dispose();
-      if (!this.now.done) this.g.boat.busy = false;
+      if (this.now.talking) this.g.boat.busy = false; // only what hail() took: the winch holds her too
     }
     this.now = null;
     this.at = null;
+  }
+
+  /** Somebody is waiting for you close by: whatever else the sea had planned lets you get to them first. */
+  waiting() {
+    const n = this.now, b = this.g.boat;
+    return !!n && !n.done && Math.hypot(b.x - n.x, b.z - n.z) < 130;
   }
 
   /** Close enough to hail? */
@@ -166,7 +174,7 @@ export class Strangers {
     smoke.frustumCulled = false; // the puffs are far from the mesh's own origin
     g.scene.add(obj, smoke);
     const yaw = Math.atan2(g.boat.x - spot.x, g.boat.z - spot.z) + 0.7;
-    this.now = { who, obj, person, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false };
+    this.now = { who, obj, person, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false, talking: false };
     this.place(0);
     g.ui.stamp('SOMEBODY OUT THERE', who.hail, FLARE);
     audio.discover(1);
@@ -187,7 +195,7 @@ export class Strangers {
     const n = this.now;
     if (!n) return;
     if (b.docked) return this.clear();
-    n.t += dt;
+    if (!n.talking) n.t += dt;
     const off = Math.hypot(b.x - n.x, b.z - n.z);
     if (n.done) {
       // away about their business
@@ -244,13 +252,14 @@ export class Strangers {
   hail() {
     const n = this.now, g = this.g, d = g.store.data;
     if (!n || n.done || !this.inReach() || g.boat.busy) return;
-    g.boat.busy = true; // hove to, and the squall holds its breath while you talk
+    n.talking = g.boat.busy = true; // hove to, and the squall holds its breath while you talk
     // look at them first: the view comes round (update) till they stand clear of your own boat, they wave, then they say what they want
     this.look = 1.6;
     n.person?.act('Interact');
     audio.discover(1);
     g.ui.holdCards(1500);
-    const opts = n.who.choices.map((c) => ({
+    const opts = n.who.choices.map((o) => withCrew(o, d.crew)).map((c) => ({
+      face: c.who,
       label: c.label,
       sub: [c.sub, priceText(c.cost)].filter(Boolean).join(' · '),
       disabled: !canPay(c.cost, d),
@@ -261,7 +270,7 @@ export class Strangers {
 
   private choose(n: Aboard, c: Choice) {
     const g = this.g, d = g.store.data;
-    g.boat.busy = false;
+    n.talking = g.boat.busy = false;
     n.done = true;
     n.t = 0;
     n.yaw = Math.atan2(n.x - g.boat.x, n.z - g.boat.z); // and off they go

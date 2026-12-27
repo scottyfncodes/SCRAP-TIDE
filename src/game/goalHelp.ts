@@ -2,10 +2,11 @@
 // needs, shown on the log card, and where the gold marker should point (a salvage site that drops a missing
 // material, or Driftholm once everything is in hand). Pure functions over the store and the world data.
 import { UPGRADES, VESSELS, type Cost, type VesselId } from '../data/ship';
-import { SALVAGE_SITES, type SalvageSiteDef } from '../data/world';
+import { SALVAGE_SITES, SETTLEMENT_MAP, type SalvageSiteDef } from '../data/world';
 import { isLiving, item } from '../data/items';
 import { CONTRACT_MAP } from '../data/contracts';
 import { GOALS } from '../data/progress';
+import { soldAt } from '../data/market';
 import type { SaveData } from '../state/store';
 import { EYEWALL_CHART } from '../data/summit';
 
@@ -19,7 +20,7 @@ export const GOAL_BUILDS: Record<string, { upgrade?: string; vessel?: VesselId; 
 };
 
 export interface StoreLike {
-  data: { gold: number };
+  data: { gold: number; flags?: string[] };
   countOwned(id: string): number;
 }
 
@@ -48,11 +49,22 @@ export function goalNeeds(s: StoreLike, goalId: string): Need[] | null {
   return out;
 }
 
+/** The port that builds it, and who to see there: most of it is Marlo's work, the Salt Barge is Vik's. */
+export function goalYard(s: StoreLike, goalId: string): { port: string; who: string } {
+  const b = GOAL_BUILDS[goalId];
+  const port = (b?.vessel && VESSELS[b.vessel].builtAt?.[0]) || 'driftholm';
+  if (port === 'driftholm' || s.data.flags?.includes('juno_diesel')) return { port: 'driftholm', who: b?.who ?? 'Marlo' }; // Juno builds her own
+  return { port, who: 'Vik' };
+}
+
 /** One line for the log card: "Gold 60/90 · Scrap Metal 2/4 · Copper Wire 0/2", or the go-and-build line. */
 export function goalProgressText(s: StoreLike, goalId: string): string | null {
   const needs = goalNeeds(s, goalId);
   if (!needs) return null;
-  if (needs.every((n) => n.have >= n.need)) return `Everything’s aboard: dock at Driftholm and see ${GOAL_BUILDS[goalId]?.who ?? 'Marlo'}.`;
+  if (needs.every((n) => n.have >= n.need)) {
+    const y = goalYard(s, goalId);
+    return `Everything’s aboard: dock at ${SETTLEMENT_MAP[y.port].name} and see ${y.who}.`;
+  }
   return needs.map((n) => `${n.have >= n.need ? '✓ ' : ''}${n.name} ${Math.min(n.have, n.need)}/${n.need}`).join(' · ');
 }
 
@@ -63,9 +75,10 @@ export function missingMats(s: StoreLike, goalId: string): string[] {
 
 /**
  * Where the marker points for a build goal: the nearest ready, reachable salvage site whose loot includes a missing
- * material; Driftholm when nothing is missing (or only gold is). When every such site is picked clean, the one that
+ * material; the yard that builds it when nothing is missing (or only gold is). When every such site is picked clean, the one that
  * refills soonest (`refillIn`: seconds until a workable site is ready again, Infinity for one that never will), so the
- * marker never just vanishes mid-build. Null when it isn't a build goal or no site fits.
+ * marker never just vanishes mid-build. When no site has any of it (driftwood drops at none), the nearest port that sells
+ * it. Null when it isn't a build goal.
  */
 export function goalTarget(
   s: StoreLike,
@@ -77,7 +90,10 @@ export function goalTarget(
 ): { x: number; z: number; site?: string } | null {
   if (!GOAL_BUILDS[goalId]) return null;
   const missing = missingMats(s, goalId);
-  if (!missing.length) return { x: home.x, z: home.z };
+  if (!missing.length) {
+    const yard = goalYard(s, goalId).port;
+    return yard === 'driftholm' ? { x: home.x, z: home.z } : { x: SETTLEMENT_MAP[yard].x, z: SETTLEMENT_MAP[yard].z };
+  }
   const sources = SALVAGE_SITES.filter((site) => {
     const drops = [...site.loot.map((l) => l.id), ...(site.first ?? []).map((f) => f.id)];
     return missing.some((m) => drops.includes(m));
@@ -102,7 +118,10 @@ export function goalTarget(
       }
     }
   }
-  return best ? { x: best.x, z: best.z, site: best.id } : null;
+  if (best) return { x: best.x, z: best.z, site: best.id };
+  const ports = missing.flatMap(soldAt).map((p) => (p === 'driftholm' ? home : { x: SETTLEMENT_MAP[p].x, z: SETTLEMENT_MAP[p].z }));
+  ports.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+  return ports[0] ? { x: ports[0].x, z: ports[0].z } : null;
 }
 
 /**

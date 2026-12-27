@@ -1,5 +1,6 @@
 // Persistent player state. Saved to localStorage with schema versioning + backup slot.
 import { STRANGER_MAP, type Met } from '../data/strangers';
+import type { Bought } from '../data/market';
 import type { Edition } from './edition';
 import { earnedHonours } from '../data/achievements';
 import { CATALOG_ITEMS, ITEM_MAP, item, type Category } from '../data/items';
@@ -29,7 +30,7 @@ function readOwned(): boolean {
     return false;
   }
 }
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface Stack {
   id: string;
@@ -94,6 +95,7 @@ export interface SaveData {
   contracts: { active: { id: string; at: number; base: number }[]; done: string[] };
   standing: Partial<Record<'driftholm' | 'hollow' | 'helios', number>>;
   garden: Partial<Record<'driftholm' | 'hollow' | 'helios', number>>;
+  bought: Bought; // taken off the traders' shelves since the last trip (data/market.ts)
   beats: string[]; // character arc beats seen (data/arcs.ts, PR 2.3)
   met: Record<string, Met>; // strangers met at sea: what you chose, and on which trip (data/strangers.ts)
   // v6: push-your-luck trips (loop pass, game/trip.ts)
@@ -164,6 +166,7 @@ export function freshSave(): SaveData {
     contracts: { active: [], done: [] },
     standing: {},
     garden: {},
+    bought: { trip: 0, n: {} },
     beats: [],
     met: {},
     trip: { on: false, t: 0, hauls: 0, startGold: 0, marks: [] },
@@ -181,7 +184,7 @@ export function freshSave(): SaveData {
 /** A new dock board: three jobs dealt from a seed. */
 export function freshJobs(seedFrom: number) {
   const seed = (seedFrom % 100000) + 1;
-  return { board: dealBoard(seed, 0, 0), seed, serial: 3, done: 0 };
+  return { board: dealBoard(seed, 0, 0, ['harpoon', 'fish']), seed, serial: 3, done: 0 };
 }
 
 /** Any save, of any version, brought up to this one (exported for save codes: a restored code goes through it too). */
@@ -213,6 +216,7 @@ export function migrate(raw: any): SaveData {
   };
   merged.standing = { ...(raw.standing ?? {}) };
   merged.garden = { ...(raw.garden ?? {}) };
+  merged.bought = Number.isFinite(raw.bought?.trip) && raw.bought.n && typeof raw.bought.n === 'object' ? { trip: raw.bought.trip, n: { ...raw.bought.n } } : base.bought;
   merged.beats = Array.isArray(raw.beats) ? raw.beats.filter((x: unknown) => typeof x === 'string') : [];
   merged.met = Object.fromEntries(Object.entries(raw.met ?? {}).filter(([id, m]: [string, any]) => STRANGER_MAP[id] && typeof m?.c === 'string' && Number.isFinite(m.t))) as SaveData['met'];
   // v6: trips. An older save is mid-voyage with no trip clock: it starts fresh (on, at zero) if she is at sea.
@@ -244,8 +248,11 @@ export function migrate(raw: any): SaveData {
   merged.setsDone = Array.isArray(raw.setsDone) ? raw.setsDone.filter((x: unknown) => typeof x === 'string') : [];
   merged.shipName = typeof raw.shipName === 'string' ? raw.shipName.slice(0, 24) : '';
   merged.quest = liveStep(merged.quest); // the First Voyage was shortened: retired steps continue from their successor
-  // v5 put the Salt Brig into the Captain's Log before the Ironwake: older saves past that point move up one
-  if ((raw.version ?? 1) < 5 && (raw.goal | 0) >= GOALS.findIndex((g) => g.id === 'g_brig')) merged.goal = (raw.goal | 0) + 1;
+  // v5 put the Salt Barge into the Captain's Log before the Ironwake: older saves past that point move up one
+  // (one back from where it stands now: v10's goal, below, went in ahead of it)
+  if ((raw.version ?? 1) < 5 && (raw.goal | 0) >= GOALS.findIndex((g) => g.id === 'g_brig') - 1) merged.goal = (raw.goal | 0) + 1;
+  // v10 put a call at Rooftop Hollow before the Trimaran: the same again
+  if ((raw.version ?? 1) < 10 && (merged.goal | 0) >= GOALS.findIndex((g) => g.id === 'g_hollow')) merged.goal = (merged.goal | 0) + 1;
   merged.goal = Math.max(0, Math.min(GOALS.length - 1, merged.goal | 0));
   if (!Number.isFinite(merged.seaClock)) merged.seaClock = base.seaClock;
   if (!Number.isFinite(merged.seaWall)) merged.seaWall = base.seaWall;

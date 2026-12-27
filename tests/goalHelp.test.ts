@@ -50,10 +50,33 @@ describe('Captain’s Log help for build goals', () => {
     const wait: Record<string, number> = { sv_stump: 200, sv_hollow_sub: 40 };
     const t = goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, (s) => wait[s.id] ?? Infinity);
     expect(t?.site).toBe('sv_hollow_sub');
-    // nothing will ever refill for this boat: no marker, rather than a false lead
-    expect(goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toBeNull();
+    // nothing will ever refill for this boat: a trader sells it, so go there; no marker if nobody does
+    expect(goalTarget(store(0, {}), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toEqual(HOME); // Pip has scrap
+    expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, none, () => Infinity)).toBeNull(); // nobody sells wire
     // a ready site still wins over any refilling one
     expect(goalTarget(store(0, { scrap_metal: 4 }), 'g_engine', { x: 6, z: 168 }, HOME, all, () => 0)?.site).toBe('sv_stump');
+  });
+});
+
+describe('builds that need a port', () => {
+  const need = Object.fromEntries(goalNeeds(store(0, {}), 'g_trimaran')!.map((n) => [n.id, n.need]));
+
+  it('driftwood drops at no salvage site: the marker goes to the nearest port that sells it', () => {
+    expect(SALVAGE_SITES.some((s) => s.loot.some((l) => l.id === 'driftwood'))).toBe(false);
+    const short = store(1000, { ...need, driftwood: 0 });
+    expect(goalTarget(short, 'g_trimaran', { x: 6, z: 168 }, HOME, all)).toEqual(HOME);
+    const hollow = goalTarget(short, 'g_trimaran', { x: -220, z: -40 }, HOME, all)!;
+    expect(Math.hypot(hollow.x + 228, hollow.z + 48)).toBeLessThan(40);
+  });
+
+  it('the Salt Barge is Vik’s work: a finished list sends you to Rig Helios, unless Juno can build her', () => {
+    const barge = Object.fromEntries(goalNeeds(store(0, {}), 'g_brig')!.map((n) => [n.id, n.need]));
+    const ready = store(9999, barge);
+    expect(goalProgressText(ready, 'g_brig')).toMatch(/Rig Helios and see Vik/);
+    expect(goalTarget(ready, 'g_brig', { x: 0, z: 0 }, HOME, all)).not.toEqual(HOME);
+    const juno = { ...ready, data: { gold: 9999, flags: ['juno_diesel'] } };
+    expect(goalProgressText(juno, 'g_brig')).toMatch(/Driftholm and see Marlo/);
+    expect(goalTarget(juno, 'g_brig', { x: 0, z: 0 }, HOME, all)).toEqual(HOME);
   });
 });
 

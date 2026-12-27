@@ -7,6 +7,7 @@ import type { PortId } from './contracts';
 
 export type Craft = 'craft_car' | 'craft_swan' | 'craft_barriers';
 /** The cast with no name of their own (creative/3d-cast). */
+export type CrewId = 'juno' | 'tomas' | 'kai' | 'mara' | 'bram' | 'ines';
 export type Face = 'docker' | 'mender' | 'hawker' | 'sprat' | 'rustfang';
 
 export interface Price {
@@ -34,6 +35,8 @@ export interface Choice {
   /** how the Drift remembers it: kind (1) or hard (-1) */
   heart?: 1 | -1;
   out: Outcome[];
+  /** what changes if this one of your crew is aboard: they say so on the button, and it costs or comes to something else */
+  crew?: { id: CrewId; sub: string; cost?: Price; out?: Outcome[] };
 }
 export interface MeetCtx {
   trip: number; // trips finished so far
@@ -70,7 +73,8 @@ export const STRANGERS: Stranger[] = [
   { id: 'swan', craft: 'craft_swan', face: 'mender', hail: 'A swan. Somebody is pedalling it.', who: 'Bett Crick · Pedalling', title: 'The long way to the Hollow',
     text: '“Don’t laugh. I’m going to Rooftop Hollow to ask Hal Dunmore to marry me, and I’ve been going round in a circle since Tuesday.” The rudder is hanging off by one bolt.',
     choices: [
-      { id: 'fix', label: 'Fix her rudder', sub: 'You’ve done worse with less', cost: { time: AWHILE }, heart: 1, out: [{ text: 'It takes a hubcap and most of your patience. She sets off dead straight, not looking back, practising something under her breath.' }] },
+      { id: 'fix', label: 'Fix her rudder', sub: 'You’ve done worse with less', cost: { time: AWHILE }, heart: 1, out: [{ text: 'It takes a hubcap and most of your patience. She sets off dead straight, not looking back, practising something under her breath.' }],
+        crew: { id: 'juno', sub: 'Juno is already in the water with a spanner', cost: {}, out: [{ text: 'Juno has it done before you’ve found a hubcap. “Righty-tighty,” she tells Bett, very seriously. The swan sets off dead straight, and Juno watches it a good deal longer than the rudder needs.' }] } },
       { id: 'sell', label: 'Sell her a rudder', sub: 'She has a little money', heart: -1, out: [{ text: 'She counts it out in coins. All of them. “It was for the ring,” she says, “but he won’t mind.”', gold: 45 }] },
       { id: 'wish', label: 'Wish her luck', out: [{ text: '“Thank you!” she shouts, already turning left again.' }] },
     ] },
@@ -83,14 +87,16 @@ export const STRANGERS: Stranger[] = [
   { id: 'swan_empty', craft: 'craft_swan', face: null, after: { id: 'swan', c: ['wish', 'sell'] }, hail: 'You know that swan. Nobody is pedalling.', who: 'A swan, adrift', title: 'Still turning left',
     text: 'The pedals are going round on their own in the swell. There’s a flask, a blanket, and a page of writing, crossed out and started again nine times. No sign of her. The rail has a fresh scrape, about the height of another boat.',
     choices: [
-      { id: 'look', label: 'Search for her', cost: { time: LONG }, heart: 1, out: [{ text: 'You find her two swells over, furious, sitting on a fridge door. “I had it under control.” You take her in to the edge of the Hollow. Hal is already in the water.', standing: { port: 'hollow', n: 2 } }] },
+      { id: 'look', label: 'Search for her', cost: { time: LONG }, heart: 1, out: [{ text: 'You find her two swells over, furious, sitting on a fridge door. “I had it under control.” You take her in to the edge of the Hollow. Hal is already in the water.', standing: { port: 'hollow', n: 2 } }],
+        crew: { id: 'kai', sub: 'Kai has already seen her', cost: { time: 10 } } },
       { id: 'strip', label: 'Strip the swan', heart: -1, out: [{ text: 'Good plastic, some wire. You leave the page.', items: [{ id: 'plastic', n: 4 }, { id: 'wire', n: 3 }] }] },
       { id: 'leave', label: 'Leave it turning', out: [{ text: 'It goes on round, very slowly, as if it’s thinking it over.' }] },
     ] },
   { id: 'hal', craft: 'craft_car', face: 'docker', after: { id: 'swan_empty', c: ['strip', 'leave'] }, hail: 'A hatchback with a lamp on it, going very slowly', who: 'Hal Dunmore · Looking', title: '“Have you seen a swan?”',
     text: '“Big one. White. Somebody pedalling it, probably in a circle.” He’s asked this so often that he’s stopped waiting for the answer. “She was coming to ask me something. I’d already decided.”',
     choices: [
-      { id: 'tell', label: 'Show him where you left it', sub: 'And tell him that you left it', cost: { time: LONG }, heart: 1, out: [{ text: 'You tell him all of it. He doesn’t say anything about the part that’s yours. He turns the car round and goes, and he doesn’t slow down for the first swell, or the second.' }] },
+      { id: 'tell', label: 'Show him where you left it', sub: 'And tell him that you left it', cost: { time: LONG }, heart: 1, out: [{ text: 'You tell him all of it. He doesn’t say anything about the part that’s yours. He turns the car round and goes, and he doesn’t slow down for the first swell, or the second.' }],
+        crew: { id: 'mara', sub: 'Mara has worked out where it will have drifted to', cost: { time: 15 } } },
       { id: 'nothing', label: '“No. Sorry.”', heart: -1, out: [{ text: '“No,” he agrees. “Thanks for stopping, though. Most don’t.” He writes your boat down in a little book, under Asked.' }] },
     ] },
 
@@ -98,7 +104,8 @@ export const STRANGERS: Stranger[] = [
   { id: 'osric', craft: 'craft_car', face: 'docker', when: (c) => c.engine, hail: 'A hatchback, dead in the water', who: 'Osric Pell · Out of fuel', title: '“It said a quarter tank.”',
     text: '“It’s said a quarter tank for eleven years. I should have wondered.” The wipers are going. He can’t turn them off. “You couldn’t spare a drop?”',
     choices: [
-      { id: 'give', label: 'Fill him up', cost: { fuel: 12 }, heart: 1, out: [{ text: 'The engine catches. So does the radio, loudly. He drives off with one arm out of the window, waving until you can’t see him.' }] },
+      { id: 'give', label: 'Fill him up', cost: { fuel: 12 }, heart: 1, out: [{ text: 'The engine catches. So does the radio, loudly. He drives off with one arm out of the window, waving until you can’t see him.' }],
+        crew: { id: 'juno', sub: 'Juno says half of that will do, if she can look at the engine', cost: { fuel: 6 } } },
       { id: 'charge', label: 'Sell him a drop', cost: { fuel: 6 }, out: [{ text: '“That’s robbery,” he says, quite cheerfully, and pays.', gold: 35 }] },
       { id: 'radio', label: 'Trade: a drop for his radio', sub: 'It’s the only thing he likes', cost: { fuel: 6 }, heart: -1, out: [{ text: 'He unscrews it slowly. It’s very quiet when he’s done. “I’ll remember this,” he says, to the hole in the dash.', items: [{ id: 'transistor_radio', n: 1 }] }] },
       { id: 'no', label: 'You need it yourself', out: [{ text: '“Fair enough. Someone’ll be along.” He puts his feet up on the dash. The wipers go on.' }] },
@@ -116,15 +123,18 @@ export const STRANGERS: Stranger[] = [
       { id: 'sorry', label: 'Tell him you were wrong', sub: 'You were', heart: 1, out: [
         { w: 2, text: 'He thinks about that for a while. “Well,” he says at last. “Nobody’s ever said that to me.” He drives off to tell Rustfang you went north.' },
         { w: 1, text: '“You were,” he agrees, and leans on the horn.', raiders: true }] },
-      { id: 'call', label: 'Let them come', heart: -1, out: [{ text: 'He leans on the horn. Out past him, three engines answer.', raiders: true }] },
+      { id: 'call', label: 'Let them come', heart: -1, out: [{ text: 'He leans on the horn. Out past him, three engines answer.', raiders: true }],
+        crew: { id: 'ines', sub: 'Ines stands up', out: [{ text: 'That’s all she does. Osric looks at the shield, and at who is holding it. His hand comes off the horn. “Another time,” he says. Out past him, three engines go quiet, and then go home.' }] } },
     ] },
 
   // ── the deserter ──
   { id: 'vetch', craft: 'craft_barriers', face: 'rustfang', when: (c) => c.trip >= 3, hail: 'A raft with its lamp out. Rustfang colours, torn off', who: 'Vetch · Used to be Rustfang', title: '“I just want to stop.”',
     text: 'They’ve scraped the paint off one shoulder and half the other. “Six years. Yesterday they wanted me to burn a school boat, so I took this instead and went. They’re not far behind me.”',
     choices: [
-      { id: 'draw', label: 'Draw them off', sub: 'Rustfang will be after your hold instead', heart: 1, out: [{ text: 'You run your colours up where they’ll see them. Behind you, very quietly, a portable toilet slips away into the haze.', raiders: true }] },
-      { id: 'point', label: 'Point them to the Hollow', sub: 'They’ll have to explain the jacket', out: [{ text: '“They’ll never have me.” They might. Sal has had worse on that roof. You give them a name to ask for.', standing: { port: 'hollow', n: 1 } }] },
+      { id: 'draw', label: 'Draw them off', sub: 'Rustfang will be after your hold instead', heart: 1, out: [{ text: 'You run your colours up where they’ll see them. Behind you, very quietly, a portable toilet slips away into the haze.', raiders: true }],
+        crew: { id: 'ines', sub: 'Ines knows those colours. They know her', out: [{ text: 'Ines runs up your colours, then hangs her shield under them. Three wave runners come out of the haze, slow down, and have a short talk among themselves. They remember somewhere else to be. “I used to paint those,” she tells Vetch. “It washes off.”' }] } },
+      { id: 'point', label: 'Point them to the Hollow', sub: 'They’ll have to explain the jacket', out: [{ text: '“They’ll never have me.” They might. Sal has had worse on that roof. You give them a name to ask for.', standing: { port: 'hollow', n: 1 } }],
+        crew: { id: 'bram', sub: 'Rustfang took Bram’s boat. He hasn’t said anything yet', out: [{ text: 'Bram looks at Vetch for a long while. Then he takes off his coat, which would fit three of them, and puts it round their shoulders, over the colours. “Tell Sal that Bram sent you.” He doesn’t want to talk about it after. He’s humming, though.', standing: { port: 'hollow', n: 3 } }] } },
       { id: 'sell', label: 'Sell them back', heart: -1, out: [{ text: 'Rustfang pay well, and on the spot, and don’t say thank you. Vetch doesn’t say anything either. They look at you the whole time.', gold: 120 }] },
     ] },
   { id: 'vetch_back', craft: 'craft_barriers', face: 'rustfang', after: { id: 'vetch', c: ['draw', 'point'] }, hail: 'A raft, painted fresh. Badly', who: 'Vetch · School boat driver', title: 'New colours',
@@ -138,7 +148,8 @@ export const STRANGERS: Stranger[] = [
   { id: 'nib', craft: 'craft_swan', face: 'sprat', when: (c) => c.trip >= 2, hail: 'A very small captain', who: 'Nib · Aged nine, or eleven', title: '“I’ve gone to sea.”',
     text: '“I’ve got a boat and a map and I’m not going back.” The boat is a swan. The map is drawn in felt-tip and has a lot of skulls on it. There’s half a sandwich, and it isn’t a big half.',
     choices: [
-      { id: 'home', label: 'Tow them home', sub: 'They’ll be cross', cost: { time: LONG }, heart: 1, out: [{ text: 'They are furious the whole way, then asleep. Somebody on the pier picks them up without waking them and can’t speak to you for a minute.', standing: { port: 'driftholm', n: 3 } }] },
+      { id: 'home', label: 'Tow them home', sub: 'They’ll be cross', cost: { time: LONG }, heart: 1, out: [{ text: 'They are furious the whole way, then asleep. Somebody on the pier picks them up without waking them and can’t speak to you for a minute.', standing: { port: 'driftholm', n: 3 } }],
+        crew: { id: 'tomas', sub: 'Tomas has a way with captains this size', cost: { time: 15 }, out: [{ text: 'Tomas asks, one fisher to another, if the captain could possibly show him the way to Driftholm. He’s very lost. Nib tows you. It’s the proudest thing you’ve ever seen, and there’s somebody on the pier who can’t speak for a minute.', standing: { port: 'driftholm', n: 3 } }] } },
       { id: 'mate', label: 'Salute, captain to captain', sub: 'And share the good sandwiches', cost: { time: 10 }, heart: 1, out: [{ text: 'You eat together, very formally. Nib allows that the sea is “quite big” and that a captain might reasonably check in at home. They set off toward the pier in a dignified way.', standing: { port: 'driftholm', n: 1 } }] },
       { id: 'map', label: 'Buy the map', cost: { gold: 15 }, out: [
         { w: 2, text: 'Under the skulls, it’s a good map. Nib watches everything.', wreck: 'rare' },
@@ -158,7 +169,8 @@ export const STRANGERS: Stranger[] = [
       { id: 'pay', label: 'Pay for the good forecast', cost: { gold: 20 }, out: [{ text: '“Steer a hair south of where you want to go and it’ll miss you by an hour.” You do. It does, nearly.', time: 60 }] },
       { id: 'bet', label: 'Bet her she’s wrong', out: [
         { w: 1, text: 'You sit and watch the sky together. Nothing happens. She pays up with very bad grace.', gold: 40 },
-        { w: 1, text: 'You’re still laughing when the wind gets up. She holds out her hand without looking round.', gold: -25, time: -20 }] },
+        { w: 1, text: 'You’re still laughing when the wind gets up. She holds out her hand without looking round.', gold: -25, time: -20 }],
+        crew: { id: 'mara', sub: 'Mara has read the same glass, and is smiling', out: [{ text: '“It’s stuck,” says Mara. “It’s been stuck since spring.” She raps it once, hard, and the needle falls over. Mother Isobar pays up, and then asks her, rather quietly, how she did that.', gold: 40 }] } },
       { id: 'on', label: 'Trust your own nose', out: [{ text: '“They all say that.” She writes something in a long, long book.' }] },
     ] },
   { id: 'crates', craft: 'craft_car', face: 'hawker', again: 3, hail: 'A hatchback, riding very low at the back', who: 'Honest Tam · Sealed crates', title: '“No looking. That’s the fun.”',
@@ -180,7 +192,8 @@ export const STRANGERS: Stranger[] = [
     text: 'Half a caravan on a chain, and it’s winning. One brother is on the raft. The other is in the caravan and won’t come out. “Pull us clear and we’ll split it,” says the first. “He doesn’t get a say.”',
     choices: [
       { id: 'half', label: 'Pull, and take half', cost: { time: AWHILE }, out: [{ text: 'It comes up all at once. They argue about which half is yours. You leave with it while they’re busy.', gold: 30, items: [{ id: 'scrap_metal', n: 4 }, { id: 'electronics', n: 2 }] }] },
-      { id: 'free', label: 'Pull, and take nothing', sub: 'They look like they need it', cost: { time: AWHILE }, heart: 1, out: [{ text: 'The brother in the caravan opens the window. “That was decent,” he says, to you, and then, after a struggle, to his brother: “Wasn’t it.”', standing: { port: 'driftholm', n: 1 } }] },
+      { id: 'free', label: 'Pull, and take nothing', sub: 'They look like they need it', cost: { time: AWHILE }, heart: 1, out: [{ text: 'The brother in the caravan opens the window. “That was decent,” he says, to you, and then, after a struggle, to his brother: “Wasn’t it.”', standing: { port: 'driftholm', n: 1 } }],
+        crew: { id: 'bram', sub: 'Bram has already taken his boots off', cost: { time: 5 }, out: [{ text: 'Bram goes over the side, gets underneath it, and stands up. Both brothers stop arguing. Nobody says anything for some time. “It’s only half a caravan,” says Bram.', standing: { port: 'driftholm', n: 2 } }] } },
       { id: 'cut', label: 'Cut the chain, keep the caravan', heart: -1, out: [
         { w: 2, text: 'You let the brother out first. You’re not a monster. They stand on the raft, side by side, agreeing about you.', items: [{ id: 'scrap_metal', n: 6 }, { id: 'electronics', n: 3 }, { id: 'wire', n: 3 }] },
         { w: 1, text: 'The caravan swings round and has the last word with your hull.', hull: -18, items: [{ id: 'scrap_metal', n: 4 }] }] },
@@ -193,13 +206,15 @@ export const STRANGERS: Stranger[] = [
         { w: 2, text: 'The mug is a very good touch. Behind you, three engines start.', raiders: true }] },
       { id: 'circle', label: 'Go round it first', sub: 'Slowly', cost: { time: 25 }, out: [
         { w: 3, text: 'Nobody behind it, nobody under it. Just somebody who left in a hurry. You go through it at your leisure.', items: [{ id: 'canvas', n: 3 }, { id: 'engine_parts', n: 1 }, { id: 'sea_emerald', n: 1 }] },
-        { w: 2, text: 'Three wave runners, tucked in behind it, engines off. You see them first. They see you see them. Everyone waves, and you leave.' }] },
+        { w: 2, text: 'Three wave runners, tucked in behind it, engines off. You see them first. They see you see them. Everyone waves, and you leave.' }],
+        crew: { id: 'kai', sub: 'Kai can see round it from here', cost: {} } },
       { id: 'leave', label: 'Leave it be', out: [{ text: 'You look back once. The lights are off.' }] },
     ] },
   { id: 'clinic', craft: 'craft_barriers', face: 'hawker', again: 4, when: (c) => c.trip >= 1, hail: 'A raft flying a red cross on a bath towel', who: 'Dr Quill · Boats and people', title: 'The floating clinic',
     text: '“Boats, people, one gull. Same principle: stop the leak, then ask how it happened.” She looks past you at your hull and winces. “Do you want that seen to? I ask everyone. I don’t charge. I should.”',
     choices: [
-      { id: 'mend', label: 'Let her patch the hull', cost: { time: 20 }, out: [{ text: 'She works fast and tuts the whole way round. “Come back if it weeps.”', hull: 60 }] },
+      { id: 'mend', label: 'Let her patch the hull', cost: { time: 20 }, out: [{ text: 'She works fast and tuts the whole way round. “Come back if it weeps.”', hull: 60 }],
+        crew: { id: 'juno', sub: 'Juno holds the other end', cost: { time: 5 }, out: [{ text: 'They don’t speak. They hand each other things. It’s the fastest repair you’ve ever seen, and at the end Dr Quill looks at Juno the way people look at a boat they can’t afford. “If you ever get bored,” she says.', hull: 90 }] } },
       { id: 'give', label: 'Pay her what it’s worth', cost: { gold: 30, time: 20 }, heart: 1, out: [{ text: 'She stares at the money, then goes back round the hull and does it again, properly. “Take two of these. Not for you. For her.”', hull: 999, items: [{ id: 'hull_patch', n: 2 }] }] },
       { id: 'no', label: 'Leave her to the gull', out: [{ text: '“Next!” says Dr Quill. There is only the gull.' }] },
     ] },
@@ -285,6 +300,12 @@ export function rollOutcome(c: Choice, rng: () => number): Outcome {
   let r = rng() * c.out.reduce((a, o) => a + (o.w ?? 1), 0);
   for (const o of c.out) if ((r -= o.w ?? 1) < 0) return o;
   return c.out[c.out.length - 1];
+}
+
+/** The choice as it stands with this crew aboard: `who` is the one who changes it, if anybody does. */
+export function withCrew(c: Choice, aboard: string[]): Choice & { who?: CrewId } {
+  if (!c.crew || !aboard.includes(c.crew.id)) return c;
+  return { ...c, who: c.crew.id, sub: c.crew.sub, cost: c.crew.cost ?? c.cost, out: c.crew.out ?? c.out };
 }
 
 /** What a choice asks of you, for its button. */
