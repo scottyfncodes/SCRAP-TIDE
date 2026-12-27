@@ -12,7 +12,7 @@ characters in the game; the body generator before it (`creative/3d-characters/sc
 | **Tomas**, fisher | a stoop under a sou'wester, a long gaff | yellow oilskin, a cord of trawl floats | leans on the gaff, mends a line |
 | **Kai**, lookout | small, a pointed hood and a cape | an orange life-raft canopy, binoculars | sweeps the horizon, points |
 | **Mara**, navigator | the tallest aboard: a long coat, a white hard hat, rolled charts fanned over a shoulder | rig helmet, a coat of laminated charts, a marking board | takes a bearing, marks it down |
-| **Bram**, salvager | a barrel: the widest shoulders aboard | old diving dress, copper corselet, two fire extinguishers for air, a china cup | minds the cup, looks over the side |
+| **Bram**, salvager | a barrel: the widest shoulders aboard | old diving dress, copper corselet, two fire extinguishers for air, a china cup | hauls with one hand and never spills the cup |
 | **Ines**, defender | square armour, a spear and a round shield | road signs for a shield and a backplate, split tyre, cat's-eye studs | stands guard, checks the horizon |
 | **Marlo**, shipwright | a block in a long apron | welding mask, a long apron, a scrap of road sign on the shoulder | arms folded, sizing up your boat |
 | **Pip**, trader | round, a bowler and coat tails | brass scales, a waistcoat | weighs, tips the hat, bows |
