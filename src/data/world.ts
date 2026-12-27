@@ -207,7 +207,7 @@ export const ISLANDS: IslandDef[] = [
     landmarks: [{ type: 'boulder', x: -9, z: 11 }],
     caches: [],
     finds: [
-      { id: 'summit_wild', kind: 'plant', plant: 'flora_seedling', x: -4, z: 9, label: 'Kneel by the wild seedling', loot: [{ id: 'wild_seedling', n: 1 }],
+      { id: 'summit_wild', kind: 'plant', plant: 'wild', x: -4, z: 9, label: 'Kneel by the wild seedling', loot: [{ id: 'wild_seedling', n: 1 }],
         requiresFlag: 'queen_sunk', requiresText: 'The Iron Queen’s saw-boat circles the beach. Nobody is kneeling anywhere while she is afloat.' },
     ],
     blurb: 'Land. Real land, high and dry, with a tree on it that nobody planted.',

@@ -90,6 +90,25 @@ export const QUEEN = {
   escorts: [5, 2] as const,
 };
 
+/**
+ * Where the Queen comes through the wall: on the rim of the eye, the nearest way round from the boat that has open
+ * water (`open`) all the way to her, 45 to 110 m off. The Summit stands in the middle of the eye, and from the far side
+ * of it nobody saw her arrive.
+ */
+export function queenEntry(bx: number, bz: number, open: (x: number, z: number) => boolean): { x: number; z: number } {
+  const a0 = Math.atan2(bz - SUMMIT.z, bx - SUMMIT.x), r = SUMMIT.eyeR - 12;
+  const at = (off: number) => ({ x: SUMMIT.x + Math.cos(a0 + off) * r, z: SUMMIT.z + Math.sin(a0 + off) * r });
+  for (let off = 0.7; off < Math.PI; off += 0.15)
+    for (const s of [off, -off]) {
+      const p = at(s), d = Math.hypot(p.x - bx, p.z - bz);
+      if (d < 45 || d > 110) continue;
+      let clear = true;
+      for (let k = 0.1; k <= 1 && clear; k += 0.1) clear = open(bx + (p.x - bx) * k, bz + (p.z - bz) * k);
+      if (clear) return p;
+    }
+  return at(Math.PI);
+}
+
 /** A harpoon at the Queen: it bites only while she wallows after a charge. A perfect shot tears out two plates. */
 export function queenHit(hp: number, grade: 'perfect' | 'hit' | 'miss', exposed: boolean): { hp: number; bit: boolean } {
   if (grade === 'miss' || !exposed) return { hp, bit: false };

@@ -1,7 +1,7 @@
 // The Last Summit (the $10 pass, Phase 1): the postgame chapter's pure rules, its place in the Captain's Log, and
 // that a captain who finished the old Log carries straight on into it.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SUMMIT, eyeCalm, inEye, inEyewall, strikeOutcome, strikePoint, queenHit, chargeHits, QUEEN, STRIKE, EYEWALL_CHART } from '../src/data/summit';
+import { SUMMIT, eyeCalm, inEye, inEyewall, strikeOutcome, strikePoint, queenHit, chargeHits, queenEntry, QUEEN, STRIKE, EYEWALL_CHART } from '../src/data/summit';
 import { GOALS, MILESTONES, SUMMIT_GOALS, SUMMIT_SITES, TB_PAGES } from '../src/data/progress';
 import { ISLANDS } from '../src/data/world';
 import { heightAt } from '../src/world/terrain';
@@ -80,7 +80,26 @@ describe('the Iron Queen', () => {
   });
 });
 
+describe('the Iron Queen’s entrance', () => {
+  // the Summit is the only thing standing in the eye
+  const open = (x: number, z: number) => heightAt(x, z) < -2;
+  it('she comes in where the captain can see her, from any side of the island, with water between', () => {
+    for (let a = 0; a < 6.28; a += 0.4) {
+      const bx = SUMMIT.x + Math.cos(a) * (SUMMIT.eyeR - 22), bz = SUMMIT.z + Math.sin(a) * (SUMMIT.eyeR - 22);
+      const p = queenEntry(bx, bz, open), d = Math.hypot(p.x - bx, p.z - bz);
+      expect(inEye(p.x, p.z)).toBe(true);
+      expect(d).toBeGreaterThanOrEqual(45);
+      expect(d).toBeLessThanOrEqual(110);
+      for (let k = 0.1; k <= 1; k += 0.1) expect(open(bx + (p.x - bx) * k, bz + (p.z - bz) * k)).toBe(true);
+    }
+  });
+});
+
 describe('the Captain’s Log', () => {
+  it('the last line is the way home', () => {
+    expect(at('g_home')).toBe(at('g_summit') + 1);
+    expect(GOALS[at('g_home')].target).toEqual({ x: 6, z: 168 });
+  });
   it('the Summit chapter follows the Spire and ends the Log', () => {
     const ids = GOALS.map((g) => g.id);
     expect(ids.slice(at('g_spire') + 1, -1)).toEqual([...SUMMIT_GOALS]);

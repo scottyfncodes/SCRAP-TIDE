@@ -185,7 +185,7 @@ export class Strangers {
   update(dt: number) {
     const g = this.g, d = g.store.data, b = g.boat;
     this.atDock(dt);
-    if (this.at !== null && this.next && d.trip.on && !b.docked && g.mode === 'sail' && g.tripClock() && d.trip.t >= this.at) {
+    if (this.at !== null && this.next && d.trip.on && !b.docked && g.mode === 'sail' && g.tripRuns() && d.trip.t >= this.at) {
       // never on top of a wave, a race or a raid; and not with the squall already here
       if (g.events.active.length || g.raiders.danger) this.at = d.trip.t + 8;
       else if (d.trip.t > g.tripLen - 60) this.at = null;

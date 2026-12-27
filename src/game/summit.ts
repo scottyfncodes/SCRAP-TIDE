@@ -8,7 +8,7 @@
 // and she patches up; sink her and the Summit's beach is yours.
 import * as THREE from 'three';
 import type { Game } from './game';
-import { SUMMIT, STRIKE, QUEEN, inEye, inEyewall, strikeOutcome, strikePoint, queenHit, chargeHits } from '../data/summit';
+import { SUMMIT, STRIKE, QUEEN, inEye, inEyewall, strikeOutcome, strikePoint, queenEntry, queenHit, chargeHits } from '../data/summit';
 import { GOALS } from '../data/progress';
 import { jawboat } from '../world/jury';
 import { heightAt } from '../world/terrain';
@@ -44,6 +44,7 @@ export class Summit {
 
   update(dt: number) {
     const g = this.g, b = g.boat, d = g.store.data;
+    if (g.ui.modalOpen) return; // a card or a sheet is up: neither the sky nor the Queen hits a captain who is reading
     const atSea = g.started && g.mode === 'sail' && !b.docked;
     // the eye: first arrival
     if (atSea && inEye(b.x, b.z) && !d.flags.includes('summit_eye')) {
@@ -123,9 +124,8 @@ export class Summit {
     const g = this.g, b = g.boat;
     const obj = jawboat(7);
     obj.scale.setScalar(QUEEN_SCALE);
-    // she comes in from the far side of the eye
-    const a = Math.atan2(b.z - SUMMIT.z, b.x - SUMMIT.x) + Math.PI;
-    const x = SUMMIT.x + Math.cos(a) * (SUMMIT.eyeR - 12), z = SUMMIT.z + Math.sin(a) * (SUMMIT.eyeR - 12);
+    // she comes in through the wall a little way round the eye from you, with open water between: you see her come
+    const { x, z } = queenEntry(b.x, b.z, (px, pz) => heightAt(px, pz) < -3);
     const lane = new THREE.Mesh(new THREE.PlaneGeometry(QUEEN_SCALE * 2.6, 58).rotateX(-Math.PI / 2).translate(0, 0, 29), this.laneMat);
     lane.renderOrder = 3;
     g.scene.add(obj, lane);
@@ -134,12 +134,21 @@ export class Summit {
     setTimeout(() => audio.raiderHorn(), 700);
     g.haptic([80, 40, 80]);
     const d = g.store.data;
+    g.ui.stamp('THE IRON QUEEN', d.flags.includes('met_queen') ? 'Rustfang’s flagship is back' : 'Rustfang’s flagship, through the wall in your wake', '#ff7a5c');
     if (!d.flags.includes('met_queen')) {
       d.flags.push('met_queen');
-      g.ui.revealInfo('Rustfang’s flagship', 'The Iron Queen', `She followed your wake through the wall: a Jawboat three times the size, plated in road signs, with a saw you could drive a car through.<br><br><b>Turn out of her charges</b> (a horn, then a red lane on the water). After each charge she wallows broadside: <b>HARPOON her then</b>. Anything else glances off her plate.${g.store.stats.harpoon ? '' : '<br><br><b>You have no harpoon.</b> Rig Helios fits a Harpoon Turret.'}`, 'Bring her on');
-      g.store.commit();
-    } else g.ui.stamp('THE IRON QUEEN', 'Rustfang’s flagship is back', '#ff7a5c');
+      // a good look at her first, then how to fight her
+      this.brief = 2.8;
+    }
     g.ui.bossBar('The Iron Queen', 1);
+  }
+
+  /** seconds until she is explained (the first time only) */
+  private brief = 0;
+  private explain() {
+    const g = this.g;
+    g.ui.revealInfo('Rustfang’s flagship', 'The Iron Queen', `She followed your wake through the wall: a Jawboat three times the size, plated in road signs, with a saw you could drive a car through.<br><br><b>Turn out of her charges</b> (a horn, then a red lane on the water). After each charge she wallows broadside: <b>HARPOON her then</b>. Anything else glances off her plate.${g.store.stats.harpoon ? '' : '<br><br><b>You have no harpoon.</b> Rig Helios fits a Harpoon Turret.'}`, 'Bring her on');
+    g.store.commit();
   }
 
   private removeQueen() {
@@ -205,6 +214,7 @@ export class Summit {
 
   private updateQueen(dt: number, atSea: boolean) {
     const g = this.g, b = g.boat;
+    if (this.brief > 0 && this.queen && (this.brief -= dt) <= 0) this.explain();
     if (!this.queen) {
       if (atSea && this.queenDue() && Math.hypot(b.x - SUMMIT.x, b.z - SUMMIT.z) < SUMMIT.eyeR - 20) this.spawnQueen();
       return;
@@ -339,5 +349,6 @@ export class Summit {
     if (this.pending) this.g.scene.remove(this.pending.ring);
     this.pending = null;
     this.away = 0;
+    this.brief = 0;
   }
 }
