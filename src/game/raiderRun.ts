@@ -60,7 +60,7 @@ export class RaiderRun {
       const run = buildRaiderRunner(ang);
       const obj = run.obj;
       obj.scale.setScalar(1.2);
-      const r = this.eyes ? 110 : 70;
+      const r = g.summit?.queen ? 45 : this.eyes ? 110 : 70; // the Queen's own come in under her
       const rd: Rider = { x: b.x + Math.cos(ang) * r, z: b.z + Math.sin(ang) * r, ang, r, state: 'circle', t: 0, obj, loot: null, run, heading: ang, turn: 0 };
       obj.position.set(rd.x, 0, rd.z);
       g.scene.add(obj);
@@ -215,7 +215,8 @@ export class RaiderRun {
     const live = this.riders.filter((r) => r.state !== 'out' && !r.turned && !(r.loot && Math.hypot(r.x - b.x, r.z - b.z) > 90));
     const lost = `They got away with ${this.stolen} thing${this.stolen > 1 ? 's' : ''}`;
     if (!live.length) return this.finish(!this.stolen, this.stolen ? lost : this.out ? 'All raiders down!' : 'They thought better of it');
-    if (fast && live.every((r) => Math.hypot(r.x - b.x, r.z - b.z) > 90)) return this.finish(!this.stolen, this.stolen ? lost : 'Outran them!');
+    // (not in the first breath: with Kai aboard they are first seen further out than this, still on their way in)
+    if (fast && this.t > 8 && !g.summit?.queen && live.every((r) => Math.hypot(r.x - b.x, r.z - b.z) > 90)) return this.finish(!this.stolen, this.stolen ? lost : 'Outran them!');
     if (this.t > 50) return this.finish(this.stolen === 0, this.stolen ? lost : 'They gave up. Nothing taken!');
     return null;
   }

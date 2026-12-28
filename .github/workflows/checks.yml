@@ -22,7 +22,8 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # the gameplay run alone took 33 minutes on a slow hosted runner, and the two visual checks still follow it
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

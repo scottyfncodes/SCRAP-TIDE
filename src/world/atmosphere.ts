@@ -89,7 +89,7 @@ export class Atmosphere {
   stormAt(x: number, z: number) {
     let s = 0;
     for (const c of this.storms) s = Math.max(s, 1 - smoothstep(c.r * 0.45, c.r, Math.hypot(x - c.x, z - c.z)));
-    return Math.max(s, this.wallAt(x, z));
+    return Math.max(s * (1 - eyeCalm(x, z)), this.wallAt(x, z)); // no cell wanders into the eye
   }
   wallAt(x: number, z: number) {
     const c = WORLD.shallowsCenter;

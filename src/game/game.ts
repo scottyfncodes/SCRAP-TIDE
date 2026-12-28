@@ -59,7 +59,8 @@ import { Narrator } from './narration';
 import { pagePreviewVehicle } from '../state/preview';
 import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind } from './daily';
 import { Summit } from './summit';
-import { SUMMIT, EYEWALL_CHART } from '../data/summit';
+import { SUMMIT, EYEWALL_CHART, inEye } from '../data/summit';
+import { CHART_HOME, TIDEBREAKER_FOUND, endingScript, type EndingId } from '../data/endings';
 import { SUMMIT_SITES, TB_PAGES } from '../data/progress';
 import { HONOUR_MAP } from '../data/achievements';
 import { progressJobs, claimJobs, type JobEvent } from './dockJobs';
@@ -81,6 +82,8 @@ import { initRenderOpt, renderOptPlan, applyStartOpts, setOpt, optState, lightVa
 type Mode = 'sail' | 'foot';
 
 interface Pickup { id: string; obj: THREE.Object3D; x: number; z: number }
+/** An ending's camera: a slow turn round a point. */
+interface Shot { x: number; y: number; z: number; dist: number; pitch: number; yaw?: number }
 interface FindObj { def: ScriptedFind; isl: IslandDef; obj: THREE.Object3D; lid?: THREE.Object3D; x: number; z: number }
 
 function weighted<T extends { w: number }>(rng: () => number, list: T[]): T {
@@ -99,6 +102,10 @@ const HEAVE_SPEED = 3;
 const FOUNDER_S = 1.6;
 /** Degrees the lens opens at full speed. */
 const RUSH_FOV = 7;
+/** The hour the sun is up over the horizon and still gold (Atmosphere.time). */
+const DAWN = 0.275;
+/** Radians off the bow the camera holds the Iron Queen at: beside the mast, not behind it. */
+const FOE_SIDE = 0.2;
 /** World size of a wake puff on a wide screen (it was 0.7, shared with every other splash). */
 const WAKE_PUFF = 0.55;
 /** spray is salt-scum bone like the shader's foam, never paper white */
@@ -119,7 +126,6 @@ const BACKUP_AFTER: Record<string, string> = {
   g_ironwake: 'The Ironwake is yours',
   g_spire: 'The Stormwall is broken',
   g_eyewall: 'The way through is charted',
-  g_summit: 'The voyage is complete',
 };
 
 /** What each boat's reflection is made of (Ocean.setReflection): share of her length, height above the water, side colour. */
@@ -156,7 +162,7 @@ export class Game implements GameAPI {
   /** the Last Summit at sea: the eyewall's lightning and the Iron Queen (the $10 pass, Phase 1) */
   summit!: Summit;
   /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
-  private cine: { x: number; y: number; z: number; dist: number; pitch: number } | null = null;
+  private cine: Shot | null = null;
   private eyewallBolt = -10;
   /** the edge of the Drift has opened the unlock screen this session (the $10 pass, Phase 4) */
   private demoEdgeShown = false;
@@ -420,8 +426,10 @@ export class Game implements GameAPI {
         this.store.commit();
       }
       // a captain who broke the Stormwall before it had an ending gets it now, once, and the road to the Summit
-      const d = this.store.data, spireAt = GOALS.findIndex((g) => g.id === 'g_spire');
-      if (d.quest === 'free' && d.goal > spireAt && !d.flags.includes('ending_spire') && !this.store.sandbox) setTimeout(() => this.ending('spire', 0), 2500);
+      // (and one who closed the game on the pier, between tying up and the last scene, gets that)
+      const d = this.store.data, past = (id: string) => d.goal > GOALS.findIndex((g) => g.id === id);
+      const missed = past('g_home') && !d.flags.includes('ending_home') ? 'home' : past('g_spire') && !d.flags.includes('ending_spire') ? 'spire' : null;
+      if (d.quest === 'free' && missed && !this.store.sandbox) setTimeout(() => this.ending(missed, 0), 2500);
     }
     if (this.boat.docked && !pagePreviewVehicle()) setTimeout(() => this.ui.toast('Push the wheel to cast off from the pier', { life: 3.5 }), 1200);
     // ?vehicle=waverunner | balloon: start out at sea with it launched (sandboxed preview, nothing is saved)
@@ -714,6 +722,7 @@ export class Game implements GameAPI {
 
   /** Sell from the vault first, then the hold. Returns the gold; `quiet` leaves the sound and the toast to the caller. */
   sell(id: string, n: number, quiet = false) {
+    if (this.promised(id)) return 0;
     const s = this.store;
     let left = n;
     left -= s.removeFrom(s.data.vault, id, left);
@@ -869,6 +878,10 @@ export class Game implements GameAPI {
   /** Does the squall clock run? Not on the First Voyage: that trip teaches the hold and the dock first. */
   tripClock() {
     return this.store.data.quest === 'free';
+  }
+  /** ...and is it running now? No squall gets into the eye of the Stormwall, and nothing drifts in there to chase. */
+  tripRuns() {
+    return this.tripClock() && !inEye(this.boat.x, this.boat.z);
   }
   get tripLen() {
     return tripLength(this.store.stats);
@@ -1032,11 +1045,12 @@ export class Game implements GameAPI {
       return;
     }
     const L = this.tripLen;
-    if (this.tripClock() && this.mode === 'sail' && !this.ui.panelOpen && !b.busy) d.trip.t += dt * clockRate(this.atmo.night, this.store.stats.nightOk);
-    const lvl = this.tripClock() ? squallLevel(d.trip.t, L) : 0;
+    const runs = this.tripRuns();
+    if (runs && this.mode === 'sail' && !this.ui.panelOpen && !b.busy) d.trip.t += dt * clockRate(this.atmo.night, this.store.stats.nightOk);
+    const lvl = runs ? squallLevel(d.trip.t, L) : 0;
     this.atmo.squall = lvl;
     if (lvl > 0 && this.mode === 'sail') this.damage(squallDamage(lvl, d.trip.t, L) * dt, null);
-    const ph = this.tripClock() ? tripPhase(d.trip.t, L) : 'calm';
+    const ph = runs ? tripPhase(d.trip.t, L) : 'calm';
     if (ph !== this.tripSaid) {
       this.tripSaid = ph;
       if (ph === 'warn') {
@@ -1321,7 +1335,7 @@ export class Game implements GameAPI {
     const s = st.data;
     const sett = this.dockedSettlement();
     const port = sett?.id as PortId | undefined;
-    if (!port || (port !== 'driftholm' && port !== 'hollow') || !isLiving(id) || !st.consume(id, 1)) return;
+    if (!port || (port !== 'driftholm' && port !== 'hollow') || !isLiving(id) || this.promised(id) || !st.consume(id, 1)) return;
     const pts = GARDEN_POINTS[item(id).rarity];
     const stage0 = gardenStage(s.garden[port] ?? 0);
     s.garden[port] = (s.garden[port] ?? 0) + pts;
@@ -1397,6 +1411,12 @@ export class Game implements GameAPI {
     if (s.flags.includes('growth_hollow_deck')) {
       add(kit('tb_outpost_kit', 'pontoon', -246, 0, -38, 0.5, 1.2));
       add(kit('tb_outpost_kit', 'net_tower', -246, 0.6, -38, 0.5, 0.9));
+    }
+    // the tree off the Last Summit, on top of the water tank: the first thing you see of Driftholm from the sea
+    if (s.flags.includes('summit_tree')) {
+      const t = this.env.tankTop;
+      add(kit('tb_flora_kit', 'flora_sapling', t.x, t.y, t.z, 0.6, 2.2));
+      add(kit('tb_flora_kit', 'flora_moss', t.x + 0.9, t.y, t.z + 0.4, 0, 2));
     }
     // Pip's museum: a stall on its own pontoon by the pier, full of the things the sea gave back
     if (s.flags.includes('growth_museum')) {
@@ -1856,7 +1876,7 @@ export class Game implements GameAPI {
       this.damage((storm - 0.4) * 1.6 * wallMul * dt, null);
       if (!this.stormSaid) {
         this.stormSaid = true;
-        if (inWall && st.crossStorm && lee < 0.5) this.ui.toast('The Stormwall! A gale holds her back. Push through: the Spire’s lee is calmer.', { color: '#9aa9b4', life: 3.5 });
+        if (inWall && st.crossStorm && lee < 0.5) this.ui.toast(`The Stormwall! A gale holds her back. Push through: ${this.store.data.flags.includes('summit_home') ? 'it can’t follow you into the eye' : 'the Spire’s lee is calmer'}.`, { color: '#9aa9b4', life: 3.5 });
         else if (!this.crewBark('storm', {}, { prefer: 'lookout', force: true, cool: 40 })) this.ui.toast('Storm! Waves are battering the hull.', { color: '#9aa9b4', life: 3.5 });
         if (this.store.hasRole('lookout')) pack.say('kai_storm', 40);
         audio.discover(0);
@@ -1876,7 +1896,7 @@ export class Game implements GameAPI {
       if (ahead < 0.2) this.stormWarned = false;
       if (ahead > 0.5 && storm < 0.2) {
         // once a storm: said every 25 s beside the same one, it was a nag
-        if (!this.stormWarned && (this.msgCooldown.lookout_storm ?? 0) <= this.t) {
+        if (!this.stormWarned && !inEye(b.x, b.z) && (this.msgCooldown.lookout_storm ?? 0) <= this.t) {
           this.stormWarned = true;
           this.msgCooldown.lookout_storm = this.t + 25;
           this.ui.toast('Kai: “Storm ahead, Captain. Go round, or brace.”', { color: ROLE_INFO.lookout.color, life: 3.5 });
@@ -2474,9 +2494,14 @@ export class Game implements GameAPI {
     }
     return best;
   }
+  /** The Queen, if she is the shot: any time she wallows, otherwise only with none of her riders closer to hand. */
+  private aimAtQueen() {
+    const q = this.summit.queenInReach();
+    return q && (this.summit.queenExposed || !this.raiderRun.nearest(this.store.stats.harpoon * 1.4)) ? q : null;
+  }
   private harpoonShot() {
     if (this.harpoonBusy) return;
-    if (this.summit.queenInReach()) {
+    if (this.aimAtQueen()) {
       this.harpoonBusy = true;
       audio.ui();
       this.ui.harpoonRing('THE QUEEN').then((grade) => {
@@ -2582,6 +2607,11 @@ export class Game implements GameAPI {
     const g = GOALS[s.data.goal];
     if (!g) return;
     const d = s.data;
+    // the crane brings up the Tidebreaker, and there is somebody on the radio who has waited to hear it
+    if (d.firstHauls.includes('sv_tidebreaker') && !d.flags.includes('tb_found')) {
+      d.flags.push('tb_found');
+      if (!d.flags.includes('summit_land')) this.ui.revealInfo('Old Wren · on the radio', TIDEBREAKER_FOUND.title, TIDEBREAKER_FOUND.text, 'Look up', false, 'wren');
+    }
     const done: Record<string, () => boolean> = {
       g_salvage: () => d.firstHauls.includes('sv_stump') || d.hauls > 0,
       g_engine: () => s.has('engine_outboard'),
@@ -2601,6 +2631,7 @@ export class Game implements GameAPI {
       g_summit_wrecks: () => SUMMIT_SITES.every((id) => d.firstHauls.includes(id)),
       g_queen: () => d.flags.includes('queen_sunk'),
       g_summit: () => d.flags.includes('summit_land'),
+      g_home: () => this.boat.docked && this.boat.dockedAt === 'driftholm',
     };
     if (done[g.id]?.()) {
       const reward = s.completeGoal(g.id);
@@ -2610,22 +2641,29 @@ export class Game implements GameAPI {
       // the two big beats get a proper ending instead of a Log card
       if (g.id === 'g_spire') this.ending('spire', reward);
       else if (g.id === 'g_summit') this.ending('summit', reward);
+      else if (g.id === 'g_home') setTimeout(() => this.ending('home', reward), 1900); // once she is tied up and the hold is banked
       else {
+        if (g.id === 'g_chart_home') this.ui.revealInfo('Old Wren · Driftholm', CHART_HOME.title, CHART_HOME.text, 'I’ll find it', false, 'wren');
         const shown = demoLogDone(s.full, d.quest, next?.id) ? DEMO_LOG_DONE : next;
         this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${shown.text}</b><br>${shown.hint}`, 'Onward');
       }
       // after a milestone worth losing sleep over: back up (unless they did in the last half hour)
       const why = BACKUP_AFTER[g.id];
-      if (why && Date.now() - d.backupAt > 30 * 60_000) this.ui.backupPrompt(why);
+      if (why && this.backupDue()) this.ui.backupPrompt(why);
     }
   }
 
-  /** The Stormwall ending (the chart comes off the Spire) and the true ending (the Last Summit): letterboxed, the camera circles, Wren talks you home. */
-  private ending(which: 'spire' | 'summit', reward: number) {
+  /** Nobody has backed this save up in the last half hour. */
+  private backupDue() {
+    return Date.now() - this.store.data.backupAt > 30 * 60_000;
+  }
+
+  /**
+   * The big beats, letterboxed (data/endings.ts): the chart off the Spire, morning on the Last Summit, and the voyage's
+   * end, when the seedling comes home and is planted on Driftholm's water tank.
+   */
+  private ending(which: EndingId, reward: number) {
     const d = this.store.data;
-    const flag = `ending_${which}`;
-    if (!d.flags.includes(flag)) d.flags.push(flag);
-    this.store.commit();
     const hrs = d.stats.playSec / 3600;
     const time = hrs >= 1 ? `${Math.floor(hrs)}h ${Math.round((hrs % 1) * 60)}m` : `${Math.max(1, Math.round(d.stats.playSec / 60))}m`;
     const stats: [string, string][] = [
@@ -2637,41 +2675,70 @@ export class Game implements GameAPI {
     ];
     if (d.stats.playSec > 600) stats.push(['Time at sea', time]);
     const next = GOALS[d.goal];
-    const spire = which === 'spire';
-    const place = spire ? { x: -210, z: -1040 } : { x: SUMMIT.x, z: SUMMIT.z };
-    // the camera circles the place, if she is there; a captain replaying it at home (an old save) watches their own boat
-    const there = Math.hypot(this.boat.x - place.x, this.boat.z - place.z) < 400;
-    const at = there ? place : { x: this.boat.x, z: this.boat.z };
+    const b = this.boat, f = this.foot, tree = this.env.tankTop;
+    // the camera circles the place; a captain replaying the Spire's at home (an old save) watches their own boat
+    const own = { x: b.x, y: 3, z: b.z, dist: 26, pitch: 0.18 };
+    const shots: Record<EndingId, Shot[]> = {
+      spire: [Math.hypot(b.x + 210, b.z + 1040) < 400 ? { x: -210, y: 47, z: -1040, dist: 175, pitch: 0.02, yaw: 0 } : own],
+      summit: [{ x: f.x, y: groundAt(this.env.decks, f.x, f.z) + 2.2, z: f.z, dist: 15, pitch: 0.2 }],
+      home: [own, { x: tree.x, y: tree.y + 1, z: tree.z, dist: 24, pitch: 0.16 }],
+    };
+    const script = endingScript(which, { crew: d.crew, met: d.met, reward, next: next?.text });
     this.ui.ending({
-      kicker: spire ? 'The Stormwall is broken' : 'The Last Summit',
-      title: spire ? 'Past the edge of every chart' : 'Something is growing',
-      lines: spire
-        ? [
-            { who: null, name: 'The Meridian Spire', text: 'Sixty-one years of storm, and the old mast still stands. At the top, sealed in wax, a chart no one has seen since the water came.' },
-            { who: 'wren', name: 'Wren · on the radio', text: 'Captain? You’re breaking up. Tell me you’re holding what I think you’re holding.' },
-            { who: 'wren', name: 'Wren · on the radio', text: '“The Last Summit.” My father drew that mark. He said there was one hill the sea never took. Bring it home. Please.' },
-          ]
-        : [
-            { who: null, name: 'The Last Summit', text: 'Above the eye, the clouds part. The rock is warm. Between two stones, out of no soil anyone planted, a seedling has opened its first leaves.' },
-            { who: 'wren', name: 'Wren · on the radio', text: 'Captain. Say it again. Slowly.' },
-            { who: 'wren', name: 'Wren', text: 'Then the sea didn’t win. Bring it to Driftholm. We’ll plant it on the highest roof we have, and we’ll start again.' },
-          ],
-      epilogue: spire
-        ? [`You broke through the Stormwall and took the Summit chart from the Spire.${reward ? ` <b>+${reward} gold.</b>` : ''}`, `The Captain’s Log goes on: <b>${next?.text ?? ''}</b>`]
-        : [`Sixty-one years after the water, a green thing grew where no one planted it. You found it, and you brought it home.${reward ? ` <b>+${reward} gold.</b>` : ''}`, 'The sea is yours: every wreck still drifting, the Daily Tide, the Catalog, the raiders who never learn.'],
-      stats,
-      button: spire ? 'Sail home' : 'Keep sailing',
-      credits: !spire,
+      ...script,
+      lines: script.lines.map((l) => ({ ...l, onShow: l.cut ? () => this.plantSummitTree(shots[which][1]) : undefined })),
+      stats: which === 'summit' ? [] : stats,
+      credits: which === 'home',
       onStart: () => {
-        this.cine = there ? { x: at.x, y: spire ? 34 : 14, z: at.z, dist: spire ? 170 : 80, pitch: 0.22 } : { x: at.x, y: 3, z: at.z, dist: 26, pitch: 0.18 };
+        this.narr.cutShort(); // nobody talks over this
+        this.cut(shots[which][0]);
+        // the sun comes up on the last two, whatever hour it was
+        if (which !== 'spire') this.atmo.time = DAWN;
         audio.phrase('harbor');
       },
       onEnd: () => {
+        // seen only now: a captain who closes the game half-way through gets it again (start())
+        const flag = `ending_${which}`;
+        if (!d.flags.includes(flag)) d.flags.push(flag);
+        this.store.commit();
+        if (which === 'home') this.plantSummitTree(); // skipped before she got there
         this.cine = null;
+        this.camYaw = this.mode === 'sail' ? b.heading : f.heading;
         this.checkMilestones();
-        if (spire && next) this.ui.revealInfo('Captain’s Log', `Next: ${next.text}`, next.hint, 'Onward');
+        if (which !== 'home' && next) this.ui.revealInfo('Captain’s Log', `Next: ${next.text}`, next.hint, 'Onward');
+        else if (b.docked) this.ui.openPanel('harbor');
+        if (which === 'home' && this.backupDue()) this.ui.backupPrompt('The voyage is complete');
       },
     });
+  }
+  /** Cut the ending's camera to a shot: at once, not a flight across the map. */
+  private cut(s: Shot) {
+    this.cine = s;
+    if (s.yaw !== undefined) this.camYaw = s.yaw;
+    this.camera.position.set(s.x - Math.sin(this.camYaw) * Math.cos(s.pitch) * s.dist, s.y + Math.sin(s.pitch) * s.dist, s.z - Math.cos(this.camYaw) * Math.cos(s.pitch) * s.dist);
+  }
+  /** The Summit's seedling goes in on top of the water tank (buildGrowth), for good. */
+  private plantSummitTree(shot?: Shot) {
+    const s = this.store;
+    if (shot) this.cut(shot);
+    if (s.data.flags.includes('summit_tree')) return;
+    s.data.flags.push('summit_tree');
+    if (s.countOwned('wild_seedling') > 0) s.consume('wild_seedling', 1);
+    s.data.trophies = s.data.trophies.map((t) => (t === 'wild_seedling' && s.countOwned(t) === 0 ? null : t));
+    this.buildGrowth();
+    this.rebuildShip();
+    const t = this.env.tankTop;
+    this.sparkle.emit(new THREE.Vector3(t.x, t.y + 1.2, t.z), 60, LIVING_GREEN, 2.4, 4.2, 1.8, 2, 0.8);
+    audio.discover(4);
+    this.crewCheer(400);
+    s.commit();
+  }
+  /** The Summit's seedling is spoken for until it is planted: not for sale, and not for anybody else's garden. */
+  private promised(id: string) {
+    if (id !== 'wild_seedling' || this.store.data.flags.includes('summit_tree')) return false;
+    audio.clunk();
+    this.ui.toast('Not this one. This one’s going home to Driftholm.', { icon: id, color: LIVING_GREEN, life: 3 });
+    return true;
   }
 
   private updateHUD() {
@@ -2713,7 +2780,7 @@ export class Game implements GameAPI {
     const atSea = this.mode === 'sail' && !this.boat.docked;
     if (atSea) {
       const dock = this.nearestDock();
-      const clock = this.tripClock() && s.trip.on;
+      const clock = this.tripRuns() && s.trip.on;
       const L = this.tripLen;
       this.ui.setTrip({ show: true, hold: holdValue(s.cargo), dock: dock.d, dockAngle: dock.angle, left: clock ? tripLeft(s.trip.t, L) : null, frac: s.trip.t / L, phase: clock ? tripPhase(s.trip.t, L) : 'calm' });
     } else this.ui.setTrip({ show: this.mode === 'foot', hold: holdValue(s.cargo), dock: null, dockAngle: 0, left: null, frac: 0, phase: 'calm' });
@@ -2724,6 +2791,8 @@ export class Game implements GameAPI {
   private dock() {
     if (this.docking || this.boat.docked) return;
     this.docking = true;
+    // the last homecoming: the pier is the scene, not the shops (they open after it)
+    const last = this.store.data.quest === 'free' && GOALS[this.store.data.goal]?.id === 'g_home';
     void this.ui.fade(() => {
       this.dockPose();
       const { n } = this.bankHold('Driftholm');
@@ -2741,7 +2810,7 @@ export class Game implements GameAPI {
       setTimeout(() => this.crewBark('dock', { driftholm: true }, { specificOnly: true, cool: 120 }), 1400);
       setTimeout(() => this.voyageStarterOffer(), 700);
       this.demoEnd();
-      setTimeout(() => this.ui.openPanel('harbor'), 300);
+      if (!last) setTimeout(() => this.ui.openPanel('harbor'), 300);
     }).finally(() => (this.docking = false));
   }
 
@@ -3053,7 +3122,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
+    if (!this.cine) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
     this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3571,7 +3640,7 @@ export class Game implements GameAPI {
       }
       // the harpoon (loop pass Phase 1): a timing ring at a chasing raider, or a drifting cache out of hook reach
       const riderNear = this.raiderRun.nearest(st.harpoon * 1.4);
-      if (st.harpoon && !this.harpoonBusy && this.summit.queenInReach()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
+      if (st.harpoon && !this.harpoonBusy && this.aimAtQueen()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
       else if (st.harpoon && !this.harpoonBusy && (this.raiders.inRange() || riderNear || this.harpoonCache())) acts.push({ id: 'harpoon', icon: 'harpoon', label: this.raiders.inRange() || riderNear ? 'HARPOON RAIDER' : 'HARPOON CACHE', glow: true });
       const site = this.salvage.siteInReach();
       if (site && !b.anchored) {
@@ -3779,7 +3848,14 @@ export class Game implements GameAPI {
   private followYaw(dt: number) {
     if (!this.started || this.showcase || this.t - this.lastDrag <= 1.5) return;
     if (this.mode === 'sail') {
-      if (this.boat.speed > 0.8) this.camYaw += angleDiff(this.camYaw, this.boat.heading) * Math.min(1, dt * 0.9);
+      // the Iron Queen: the camera holds her past the bow, a little to one side of the mast, so her charge is something
+      // you see coming. The wheel is read against the camera, so pushing it sideways runs across her lane.
+      const foe = this.summit.queen;
+      if (foe) {
+        const want = angleDiff(this.camYaw, Math.atan2(foe.x - this.boat.x, foe.z - this.boat.z) + FOE_SIDE);
+        const most = (foe.state === 'charge' ? 0.5 : 1.5) * dt; // she goes by faster than anyone would turn their head
+        this.camYaw += clamp(want * (1 - Math.exp(-dt * 2.6)), -most, most);
+      } else if (this.boat.speed > 0.8) this.camYaw += angleDiff(this.camYaw, this.boat.heading) * Math.min(1, dt * 0.9);
     } else if (this.foot.speed > 0.5) {
       this.camYaw += angleDiff(this.camYaw, this.foot.heading) * Math.min(1, dt * 0.6);
     }
@@ -3820,9 +3896,11 @@ export class Game implements GameAPI {
       dist = c.dist;
       pitch = c.pitch;
     } else if (this.mode === 'sail') {
-      target.set(this.boat.x, 1.5, this.boat.z);
-      dist = this.camDist * this.zoom;
-      pitch = this.camPitch;
+      this.foeCam += ((this.summit.queen ? 1 : 0) - this.foeCam) * (1 - Math.exp(-dt * 1.6));
+      target.set(this.boat.x, 1.5 + this.foeCam * 2.5, this.boat.z);
+      dist = this.camDist * this.zoom * (1 + this.foeCam * 0.3);
+      pitch = this.camPitch + this.foeCam * 0.2; // over the deck, to where she is
+      if (this.foeCam > 0.5) pitch = pitchOver(this.env.colliders, target, this.camYaw, pitch, dist);
     } else {
       // on foot (art-direction pass): a lower, closer camera than at sea. The old 0.42 rad pitch at 10 m filled the
       // lower half of a portrait screen with bare sand; now the captain sits in the lower third and the look-at point
@@ -3860,8 +3938,8 @@ export class Game implements GameAPI {
     target.y += this.seaLift * 0.5;
     if (this.mode === 'sail') target.y += Math.max(0, rogueHeight(target.x, target.z, 20)) * 0.75; // look up as a rogue wave lifts her
     cy = Math.max(cy, heightAt(cx, cz) + 1.5, 1.2);
-    if (this.started && !this.showcase && this.mode === 'foot') {
-      // keep the captain in sight: if a dune or hillside rises into the line from the camera to the captain,
+    if (this.started && !this.showcase && (this.mode === 'foot' || this.foeCam > 0.5)) {
+      // keep the captain (or the boat, with the Queen across the island from her) in sight: if a dune or hillside rises into the line from the camera to the captain,
       // lift the camera just enough to see over it
       for (let i = 1; i <= 6; i++) {
         const k = i / 7;
@@ -3909,6 +3987,7 @@ export class Game implements GameAPI {
     }
   }
   private rush = 0;
+  private foeCam = 0;
   private winchCam = 0;
   private footLift = 0;
   private baseFov = 55;
@@ -4081,6 +4160,9 @@ export class Game implements GameAPI {
     // ashore, the marker shows the way back to the boat (where the captain landed), unless the quest has something to
     // find on this island: the bottle, or the X (the shovel's sense leads there, and a marker would mislead)
     if (this.mode === 'foot' && q !== 'find_bottle' && q !== 'dig_x') target = { x: this.foot.landX, z: this.foot.landZ, y: 1 };
+    // she is the only thing in the eye worth pointing at
+    const foe = this.summit.queen;
+    if (foe && this.mode === 'sail') target = { x: foe.x, z: foe.z, y: 11 };
     if (this.showcase || this.ui.panelOpen) target = null;
     this.wpTarget = target;
     if (target) {

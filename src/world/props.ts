@@ -348,3 +348,30 @@ export function deadScrub(rng: RNG, s = 1): THREE.BufferGeometry {
   parts.push(paint(xf(new THREE.IcosahedronGeometry(0.35 * s, 0), 0, 0.12 * s, 0, 0, 0, 0, [1.4, 0.4, 1.2]), '#5a5244', 0.1));
   return merge(parts);
 }
+
+// ── the Last Summit's own green: rooted in the hill, no pot, no planter, no cage ──
+const LEAF = ['#57e05f', '#3fbf55', '#74e06a'];
+
+/** A seedling growing straight out of the ground: a stem and a few open leaves, about 0.6 m. */
+export function wildSeedling(seed = 0): THREE.BufferGeometry {
+  const geos = [paint(xf(new THREE.CylinderGeometry(0.018, 0.035, 0.46, 5), 0, 0.23, 0, 0, 0, 0.08), '#6f8f3c', 0.05, 0.3)];
+  for (let i = 0; i < 5; i++) {
+    const a = seed * 1.7 + i * 2.4, y = 0.26 + i * 0.06, r = 0.17 - i * 0.018;
+    geos.push(paint(xf(new THREE.IcosahedronGeometry(1, 0), Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, 0.45, [r, 0.025, r * 0.5]), LEAF[i % 3], 0.05, 0.6));
+  }
+  return merge(geos);
+}
+
+/** The Summit's tree: short, thick and bent over by sixty years of the same wind. About 4 m. */
+export function wildTree(): THREE.BufferGeometry {
+  const geos: THREE.BufferGeometry[] = [];
+  const bend: [number, number, number][] = [[0, 0, 0.3], [0.12, 0.95, 0.24], [0.5, 1.8, 0.19], [1.15, 2.45, 0.13], [2.0, 2.85, 0.07]];
+  for (let i = 0; i < bend.length - 1; i++) {
+    const [x0, y0, r0] = bend[i], [x1, y1, r1] = bend[i + 1], len = Math.hypot(x1 - x0, y1 - y0);
+    geos.push(paint(xf(new THREE.CylinderGeometry(r1, r0, len * 1.06, 6), (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, -Math.atan2(x1 - x0, y1 - y0)), '#6b4c34', 0.08));
+  }
+  for (const [a, l] of [[0.4, 0.8], [2.5, 0.7], [4.4, 0.75]]) geos.push(paint(xf(new THREE.ConeGeometry(0.13, l, 5), Math.cos(a) * 0.34, 0.06, Math.sin(a) * 0.34, Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35), '#5a3f2b', 0.08)); // roots, holding on
+  const crown: [number, number, number, number][] = [[1.0, 2.95, 0.1, 0.85], [1.75, 3.15, -0.35, 0.8], [1.9, 2.9, 0.55, 0.7], [2.6, 3.0, 0, 0.62], [0.55, 2.55, -0.5, 0.5]];
+  crown.forEach(([x, y, z, r], i) => geos.push(paint(xf(new THREE.IcosahedronGeometry(1, 1), x, y, z, 0, i * 1.3, -0.12, [r * 1.25, r * 0.55, r]), LEAF[i % 3], 0.09, 0.5)));
+  return merge(geos);
+}

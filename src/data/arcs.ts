@@ -92,8 +92,8 @@ export const ARCS: ArcBeat[] = [
     text: 'Wren reads the journal page twice. “That’s him. He always crossed his sevens.”' }),
   B({ id: 'wren_2', who: 'wren', after: 'wren_1', when: (c) => c.port === 'driftholm' && c.mapsDone.includes('redfinch_map'), title: 'My hand on the left half',
     text: '“That’s my hand on the left half of his chart. I drew it for him. I was his navigator. The boat was named for me.” A long breath. “I didn’t go.”' }),
-  B({ id: 'wren_3', who: 'wren', after: 'wren_2', when: (c) => c.port === 'driftholm' && c.items('summit_chart') > 0, title: '“He made it.”',
-    text: 'Wren smooths the Chart of the Last Summit flat with both hands. It is in her handwriting, copied by his. “He made it. The stubborn fool made it.”' }),
+  B({ id: 'wren_bell', who: 'wren', when: (c) => c.port === 'driftholm' && c.flags.includes('summit_tree') && c.items('tidebreaker_bell') > 0, title: '“He made it.”',
+    text: 'Wren has the Tidebreaker’s bell on her table, among the charts. She hasn’t polished it. She rings it once, very quietly, to hear what it sounds like indoors. “He made it,” she tells you. “The stubborn old fool made it.”' }),
   // Odessa: colours worth fearing
   B({ id: 'odessa_1', who: 'odessa', when: (c) => c.port === 'driftholm' && c.discoveries >= 5, title: 'Damp',
     text: '“Still damp, darling. But less damp. I’m proud of you. Don’t tell anyone.”' }),

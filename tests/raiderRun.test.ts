@@ -8,7 +8,7 @@ const { RaiderRun } = await import('../src/game/raiderRun');
 const { eventPool, planEvents, dailyPlan } = await import('../src/game/daily');
 
 type Load = { id: string; n: number };
-function sea(o: { crew?: string[]; speed?: number; hold?: Load[] } = {}) {
+function sea(o: { crew?: string[]; speed?: number; hold?: Load[]; queen?: boolean } = {}) {
   const cargo: Load[] = o.hold ?? [{ id: 'gold_watch', n: 1 }, { id: 'wire', n: 9 }];
   const said: string[] = [];
   const add = (id: string, n: number) => {
@@ -18,6 +18,7 @@ function sea(o: { crew?: string[]; speed?: number; hold?: Load[] } = {}) {
     return n;
   };
   const g = {
+    summit: { queen: o.queen ? {} : null },
     boat: { x: 0, z: 0, speed: o.speed ?? 0 }, ship: { beam: 2 }, scene: new THREE.Scene(), renderT: 0,
     store: {
       data: { cargo, met: {}, raidersRepelled: 0, stats: { trips: 9 } }, commit() {}, addCargo: add,
@@ -55,6 +56,15 @@ describe('a raid', () => {
     const s = sea({ speed: 12 });
     s.play(80);
     expect(s.run.stolen).toBe(0);
+  });
+
+  it('with a lookout and a fast boat they still have to come: seen further out is not outrun', () => {
+    expect(sea({ crew: ['lookout'], speed: 12 }).play(6)).toBe(null);
+  });
+
+  it('nobody outruns the Iron Queen’s own riders while she is afloat', () => {
+    const s = sea({ crew: ['lookout'], speed: 12, queen: true });
+    expect(s.play(20)).toBe(null);
   });
 
   it('stop a rider with your things aboard and you get them back', () => {

@@ -1176,7 +1176,7 @@ export class UI {
     }
     if (!this.bossEl) {
       this.bossEl = el(`<div class="boss" role="status"><div class="b-name"></div><div class="b-bar"><i></i></div></div>`);
-      this.root.append(this.bossEl);
+      this.root.querySelector('.hud-left')!.append(this.bossEl);
     }
     this.bossEl.querySelector('.b-name')!.textContent = name;
     (this.bossEl.querySelector('.b-bar i') as HTMLElement).style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
@@ -1188,7 +1188,7 @@ export class UI {
    * while the radio says what it means; then a card with the epilogue and the voyage in numbers. Queued behind any
    * cards still open (the haul that brought the chart up). Tap to skip the radio.
    */
-  ending(o: { kicker: string; title: string; lines: { who: PortraitId | null; name: string; text: string }[]; epilogue: string[]; stats: [string, string][]; button: string; credits?: boolean; onStart: () => void; onEnd: () => void }) {
+  ending(o: { kicker: string; title: string; lines: { who: PortraitId | null; name: string; text: string; onShow?: () => void }[]; epilogue: string[]; stats: [string, string][]; button: string; credits?: boolean; onStart: () => void; onEnd: () => void }) {
     this.queueReveal(() => {
       o.onStart();
       this.setHUDVisible(false);
@@ -1200,7 +1200,7 @@ export class UI {
           <div class="end-logo">${wordmarkSVG()}</div>
           <h2 class="end-title">${o.title}</h2>
           ${o.epilogue.map((p) => `<p class="end-p">${p}</p>`).join('')}
-          <div class="statgrid end-stats">${o.stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+          ${o.stats.length ? `<div class="statgrid end-stats">${o.stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>` : ''}
           ${o.credits ? `<div class="end-credits"><span>Thank you for sailing.</span></div>` : ''}
           <button class="btn r-ok end-go">${o.button}</button>
         </div></div></div>`);
@@ -1216,14 +1216,21 @@ export class UI {
         audio.discover(4);
       };
       const next = () => {
+        if (!card.hidden) return; // skipped
         if (i >= o.lines.length) return showCard();
         const l = o.lines[i++];
+        clearTimeout(timer);
+        l.onShow?.();
         cap.innerHTML = `<div class="ec-line">${l.who ? `<div class="narr-face">${portraitSVG(l.who)}</div>` : ''}<div><div class="ec-who">${l.name}</div><div class="ec-text">${l.text}</div></div></div>`;
         timer = window.setTimeout(next, Math.max(3200, 1400 + l.text.length * 48));
       };
       node.querySelector('.end-skip')!.addEventListener('click', (e) => {
         e.stopPropagation();
         showCard();
+      });
+      // read it already? a tap anywhere moves on to the next line
+      node.addEventListener('click', () => {
+        if (i > 0 && card.hidden) next();
       });
       node.querySelector('.end-go')!.addEventListener('click', () => {
         this.setHUDVisible(true);

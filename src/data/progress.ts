@@ -121,11 +121,12 @@ export const GOALS: GoalDef[] = [
   { id: 'g_summit_wrecks', text: 'Salvage the Summit’s three wrecks', hint: 'The Tidebreaker, the Observatory Dome and the Seed Vault Door, in the calm eye. All heavy: bring the crane.', reward: 250, target: { x: 498, z: -858 } },
   { id: 'g_queen', text: 'Sink the Iron Queen', hint: 'Rustfang’s flagship followed your wake into the eye. Turn out of her charges, then HARPOON her while she wallows. Needs a Harpoon Turret (Rig Helios).', reward: 400, target: { x: 560, z: -876 } },
   { id: 'g_summit', text: 'Climb the Last Summit', hint: 'Land on the summit and climb. Something up there is growing on its own: take it aboard.', reward: 500, target: { x: 560, z: -876 } },
+  { id: 'g_home', text: 'Bring it home to Driftholm', hint: 'One seedling off the last hill in the world. Wren has the kettle on. Dock at the raft pier.', reward: 500, target: { x: 6, z: 168 } },
   { id: 'g_done', text: 'The Captain’s Log is complete', hint: 'The world drowned. You didn’t. The sea is yours: the Daily Tide, the Catalog, every wreck still out there.', reward: 0 },
 ];
 
 /** The Log goals of the Last Summit chapter, in order: the postgame (data/summit.ts). */
-export const SUMMIT_GOALS = ['g_chart_home', 'g_pages', 'g_eyewall', 'g_eye', 'g_summit_wrecks', 'g_queen', 'g_summit'] as const;
+export const SUMMIT_GOALS = ['g_chart_home', 'g_pages', 'g_eyewall', 'g_eye', 'g_summit_wrecks', 'g_queen', 'g_summit', 'g_home'] as const;
 /** The three Summit wrecks the Log counts. */
 /** the Tidebreaker's log pages: Wren draws the Eyewall Chart from them */
 export const TB_PAGES = ['tb_log_wind', 'tb_log_lightning', 'tb_log_way'] as const;

@@ -1,5 +1,6 @@
 // Lightweight particle bursts + interactive world objects (pickups, chests, bottles, crates).
 import * as THREE from 'three';
+import { wildSeedling } from '../world/props';
 import { paint, xf, merge, vcMat, canvasTex } from '../world/materials';
 import { item, LIVING_GREEN } from '../data/items';
 import { model, part, tintedPart } from '../world/assets';
@@ -375,8 +376,9 @@ const PLANT_SCALE: Record<string, number> = {
  */
 export function plantFindMesh(node: string): THREE.Object3D {
   const g = new THREE.Group();
-  const m = model('tb_flora_kit', node, { shadows: true });
-  const s = PLANT_SCALE[node] ?? 1.4;
+  // everything else alive in this world is in a pot. This one grew where it stands.
+  const m = node === 'wild' ? new THREE.Mesh(wildSeedling(), vcMat()) : model('tb_flora_kit', node, { shadows: true });
+  const s = PLANT_SCALE[node] ?? (node === 'wild' ? 1.9 : 1.4);
   if (m) {
     m.scale.setScalar(s);
     g.add(m);

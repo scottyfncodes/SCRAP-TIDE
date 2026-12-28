@@ -230,10 +230,11 @@ if (process.env.LIGHTS_CONTROL)
     if (C.lights_fragment_begin === before) throw new Error('LIGHTS_CONTROL: guard not found');
   });
 const sec = (ms) => page.waitForTimeout(ms);
-/** let game time pass: the headless renderer runs a few frames a second and the game caps each step */
+/** let game time pass: the headless renderer runs a few frames a second and the game caps each step. The limit is only
+ * for a game that has stopped: four game seconds took over three minutes on a slow hosted runner */
 const gameSeconds = async (s) => {
   const t0 = await page.evaluate(() => window.__game.renderT);
-  await page.waitForFunction((t) => window.__game.renderT >= t, t0 + s, { timeout: 180000, polling: 100 });
+  await page.waitForFunction((t) => window.__game.renderT >= t, t0 + s, { timeout: 600000, polling: 100 });
 };
 const fails = [];
 const rows = [];

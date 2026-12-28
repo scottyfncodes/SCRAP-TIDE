@@ -36,6 +36,8 @@ export class Environment {
   landmarkGreen?: THREE.Vector3;
   /** Driftholm's guarded greenhouse */
   gardenGlow?: THREE.Vector3;
+  /** the top of Driftholm's water tank, the highest roof in the harbour */
+  readonly tankTop = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene) {
     this.buildTerrain();
@@ -266,6 +268,7 @@ export class Environment {
     }
 
     if (isl.id === 'mossjaw') this.lastGarden(isl, geos, glows);
+    if (isl.id === 'summit') this.wildHill(isl, geos, glows);
     if (geos.length) {
       const m = new THREE.Mesh(merge(geos), vcMat());
       m.castShadow = true;
@@ -313,6 +316,31 @@ export class Environment {
     this.colliders.push({ x: lk.x, z: lk.z, r: 2.4 });
     put('rain_catcher', 'tb_outpost_kit', -12, 8, 0.3, 0.8, 0.8);
     this.colliders.push({ x: at(-12, 8).x, z: at(-12, 8).z, r: 2.2 });
+  }
+
+  /**
+   * The Last Summit: one bent tree, its seedlings, and the dry-stone wall Redfinch stacked on the weather side of them.
+   * Nobody planted any of it.
+   */
+  private wildHill(isl: IslandDef, geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[]) {
+    const put = (node: string, file: string, lx: number, lz: number, ry: number, sc: number, sink = 0.05) => {
+      const x = isl.x + lx, z = isl.z + lz, k = kitGeo(file, node, x, heightAt(x, z) - sink, z, ry, sc);
+      if (!k) return;
+      geos.push(k.geo);
+      if (k.glow) glows.push(k.glow);
+    };
+    const grow = (geo: THREE.BufferGeometry, lx: number, lz: number, ry: number, sc = 1) => geos.push(xf(geo, isl.x + lx, heightAt(isl.x + lx, isl.z + lz) - 0.06, isl.z + lz, 0, ry, 0, sc));
+    grow(P.wildTree(), -6.6, 7.2, -0.5, 1.15);
+    this.colliders.push({ x: isl.x - 6.6, z: isl.z + 7.2, r: 0.5 });
+    for (const [i, [lx, lz, sc]] of ([[-5.2, 8, 1.5], [-3.1, 7.9, 1.1], [-2.7, 9.8, 1.5], [-5.6, 9.4, 1], [-4.6, 6.7, 1.3], [-6.4, 8.6, 0.9], [-3.6, 6.6, 0.9]] as const).entries()) grow(P.wildSeedling(i), lx, lz, i, sc);
+    // the wall: a low arc of flat stones, two courses, the big one at the end
+    const rocks = ['rock_c', 'rock_d', 'rock_a'] as const;
+    for (let i = 0; i < 7; i++) {
+      const a = 2.5 + i * 0.27, lx = -4.6 + Math.cos(a) * 4.3, lz = 8.2 + Math.sin(a) * 4.3;
+      put(rocks[i % 3], 'tb_coast_kit', lx, lz, a * 2.3, i === 6 ? 0.85 : 0.52, 0.1);
+      if (i < 6) put(rocks[(i + 1) % 3], 'tb_coast_kit', lx + 0.25, lz + 0.1, a * 4.1, 0.4, -0.42);
+      this.colliders.push({ x: isl.x + lx, z: isl.z + lz, r: 0.7 });
+    }
   }
 
   private addWaterfall(x: number, y: number, z: number) {
@@ -491,6 +519,7 @@ export class Environment {
       const x = -26, z = shoreZ + 40;
       kit('tb_atoll_kit', 'water_tank', x, heightAt(x, z) - 0.95, z, 0.3, 1.0);
       this.colliders.push({ x, z, r: 4.6 });
+      this.tankTop.set(x, heightAt(x, z) - 0.95 + 13, z);
     }
     // the guarded garden: a greenhouse and a bed of green behind a scrap fence
     {

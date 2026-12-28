@@ -41,7 +41,7 @@ describe('plant finds', () => {
   it('exist on several islands, each with a flora-kit model and living loot', () => {
     expect(new Set(finds.map((f) => f.isl.id)).size).toBeGreaterThanOrEqual(4);
     for (const f of finds) {
-      expect(flora.has(f.plant!), `${f.id} → ${f.plant}`).toBe(true);
+      if (f.plant !== 'wild') expect(flora.has(f.plant!), `${f.id} → ${f.plant}`).toBe(true); // (the Summit's own grows wild: world/props.ts wildSeedling)
       expect(f.loot.some((l) => isLiving(l.id)), f.id).toBe(true);
     }
   });
