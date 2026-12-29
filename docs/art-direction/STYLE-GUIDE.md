@@ -351,6 +351,14 @@ Construction rules:
 7. **Budgets.** One skinned draw, at most 7,000 triangles, 400 KB and 25 bones a person. No two front outlines share more
    than 76 % (`tests/cast.test.ts`; the cast before this averaged 79 %). Otherwise as §2. Measured at matched frames on every vessel, and at Driftholm on foot.
 
+8. **The people of the Drift** (approved Dec 2026) are the exception to rules 1 and 5. The traders, the strangers met at
+   sea, the Butcher, Rustfang's helmsman and the Iron Queen begin as OpenGame characters and are recut into this language when
+   the game is built (`scripts/drift/cast.mjs`: flat plates, our palette, salvaged kit, eyes and brows as single shapes). They
+   answer P1 to P6 like anybody else. Moves may come from the same library, but nobody shares an Idle at the same pace with
+   somebody they are seen beside. Their files may be shipped in the game and never committed or passed on (the licence). The crew,
+   the captain, the shopkeepers and the folk of Driftholm stay designed: a database character is never a replacement for one.
+   See any of them beside who played the part before at `?audition=1`.
+
 ## 15. Islands: the drowned world tells its story (approved Dec 2026)
 
 The islands are the last high ground of a drowned civilisation. They should be as legible as the vessels. Terrain colour

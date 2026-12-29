@@ -6,6 +6,7 @@ import type { Game } from './game';
 import { RAIDER_ZONES, type RaiderZone } from '../data/world';
 import { item } from '../data/items';
 import { characterModel, RAIDER_FILE } from '../world/assets';
+import { driftPerson, loadDrift } from '../world/drift';
 import { Person } from '../player/person';
 import { buildRaiderRunner, mountRider, poseRaider, runnerReady, type RaiderRunner } from '../world/raiderRunner';
 import { batchCrew, releaseBoat } from '../world/crewBatch';
@@ -99,9 +100,9 @@ export class Raiders {
       const asleep = !!z.wake && !this.g.store.data.flags.includes(z.wake);
       const at = asleep ? station(z, i) : { x: z.x + Math.cos(a) * z.r * 0.5, z: z.z + Math.sin(a) * z.r * 0.5, heading: a };
       const r: Raider = { obj, x: at.x, z: at.z, heading: at.heading, speed: asleep ? 0 : 4, state: 'patrol', timer: 0, zone: z, ph: a, crew: [], attacking: false, run, turn: 0, hop: 0 };
-      this.crewUp(r);
       this.g.scene.add(obj);
       this.list.push(r);
+      this.muster(r);
     }
     this.spawned.add(z.id);
   }
@@ -122,8 +123,9 @@ export class Raiders {
     }
     if (r.crew.length) return;
     const spots = JAWBOAT_CREW;
-    for (const p0 of spots) {
-      const c = characterModel(RAIDER_FILE);
+    // the glaive in the bow, and at the outboard somebody it would be a mistake to board
+    for (const [i, p0] of spots.entries()) {
+      const c = i ? driftPerson('bruiser')?.c : characterModel(RAIDER_FILE);
       if (!c) return;
       const p = new Person(c, r.ph + p0.z);
       c.root.position.set(p0.x, p0.y, p0.z);
@@ -136,7 +138,13 @@ export class Raiders {
 
   /** Characters stream in after the title: give runners already on the water their riders. */
   onCharacters() {
-    for (const r of this.list) this.crewUp(r);
+    for (const r of this.list) this.muster(r);
+  }
+
+  /** Aboard with them, once everybody who should be is here. */
+  private muster(r: Raider) {
+    if (r.run) this.crewUp(r);
+    else loadDrift(['bruiser']).then(() => this.list.includes(r) && this.crewUp(r));
   }
 
   private despawn(z: RaiderZone) {
@@ -182,7 +190,7 @@ export class Raiders {
       const attack = r.state === 'chase' && dToP < 40;
       if (attack !== r.attacking && r.crew[0]) {
         r.attacking = attack;
-        r.crew[0].settle(attack ? 'Attack' : 'Idle', attack ? 9 : 5);
+        for (const p of r.crew) p.settle(attack ? 'Attack' : 'Idle', attack ? 9 : 5);
       }
       if (dToP < 260) for (const p of r.crew) p.update(dt, dToP < 120 ? { look: exposed && dToP < 90 ? this.prey : null, stand: true } : null);
       const h0 = r.heading;

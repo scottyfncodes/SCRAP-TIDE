@@ -6,42 +6,12 @@ import * as THREE from 'three';
 import { CAST_FILES, CREW_CAST, FOLK_FILES, formShade } from '../src/world/assets';
 import { CREW } from '../src/data/crew';
 import { CHARACTER_MAP } from '../src/data/characters';
-import { loadPerson, type Loaded } from './helpers/person';
+import { CELL, N, iou, loadPerson, outline, type Loaded } from './helpers/person';
 
 const all = new Map<string, Loaded>();
 beforeAll(async () => {
   for (const f of CAST_FILES) all.set(f, await loadPerson(f));
 });
-
-/** Front outline of a person as they stand in Idle, on a 5 cm grid 2.4 m wide and high. */
-const N = 48, CELL = 0.05;
-function outline(p: Loaded) {
-  p.mixer.clipAction(p.clips.find((c) => c.name === 'Idle')!).play();
-  p.mixer.setTime(0.2);
-  p.root.updateMatrixWorld(true);
-  p.mesh.skeleton.update();
-  const g = p.mesh.geometry, at = Array.from({ length: g.attributes.position.count }, (_, i) => p.mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(p.mesh.matrixWorld));
-  const mask = new Uint8Array(N * N);
-  const ix = g.index!;
-  for (let t = 0; t < ix.count; t += 3) {
-    const [a, b, c] = [at[ix.getX(t)], at[ix.getX(t + 1)], at[ix.getX(t + 2)]];
-    const area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
-    if (Math.abs(area) < 1e-9) continue;
-    const cell = (v: number, o: number) => Math.floor(v / CELL + o);
-    for (let i = Math.max(0, cell(Math.min(a.x, b.x, c.x), N / 2)); i <= Math.min(N - 1, cell(Math.max(a.x, b.x, c.x), N / 2)); i++)
-      for (let j = Math.max(0, cell(Math.min(a.y, b.y, c.y), 0)); j <= Math.min(N - 1, cell(Math.max(a.y, b.y, c.y), 0)); j++) {
-        const x = (i + 0.5 - N / 2) * CELL, y = (j + 0.5) * CELL;
-        const u = ((b.x - x) * (c.y - y) - (c.x - x) * (b.y - y)) / area, v = ((c.x - x) * (a.y - y) - (a.x - x) * (c.y - y)) / area;
-        if (u >= 0 && v >= 0 && u + v <= 1) mask[j * N + i] = 1;
-      }
-  }
-  return mask;
-}
-const iou = (a: Uint8Array, b: Uint8Array) => {
-  let i = 0, u = 0;
-  for (let k = 0; k < a.length; k++) (i += a[k] & b[k]), (u += a[k] | b[k]);
-  return i / u;
-};
 
 describe('the cast keeps the game\'s contract', () => {
   it.each([...CAST_FILES])('%s: one skinned draw, the 22 Mixamo bones and a few that swing, within budget', (f) => {
