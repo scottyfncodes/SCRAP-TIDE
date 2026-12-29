@@ -41,6 +41,8 @@ async function boot() {
   await game.init();
   meter?.mark('init');
   (window as any).__loadReport = loadReport;
+  // the cast beside whoever they replace (src/game/audition.ts): linked from nowhere, a chunk of its own
+  if (boot0.has('audition')) (await import('./game/audition')).openAudition(game);
   if (game.store.dev === 'perf') {
     // the device performance baseline (src/game/perfRun.ts): starts on its own once play has begun and the cast is in
     // &diag=1: the D10 diagnostic tour (src/game/perfDiag.ts, docs/perf/D10.md) instead of the baseline tour

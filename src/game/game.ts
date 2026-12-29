@@ -52,7 +52,9 @@ import { angleDiff, clamp, lerp, RNG, smoothstep } from '../core/noise';
 import { Wrecks, type Wreck } from './wrecks';
 import { SeaEvents } from './seaEvents';
 import { Strangers, strangerFor } from './strangers';
-import { osricAtSinking } from '../data/strangers';
+import { facesOf, osricAtSinking } from '../data/strangers';
+import { loadDrift } from '../world/drift';
+import { Traders } from '../world/ports';
 import { Vehicles } from './vehicles';
 import { RaiderRun } from './raiderRun';
 import { Narrator } from './narration';
@@ -238,6 +240,7 @@ export class Game implements GameAPI {
   private steerTime = 0;
   private shoreCache: { x: number; z: number } | null = null;
   /** Replaced ships, released after the next frame is drawn (rebuildShip). */
+  private traders!: Traders;
   private retired: THREE.Object3D[] = [];
   private shoreTimer = 0;
   private islandTimer = 0;
@@ -311,6 +314,7 @@ export class Game implements GameAPI {
     this.env = new Environment(this.scene);
     await this.progress(0.62, 'Drowning the cities…');
     this.drowned = new DrownedWorld(this.scene);
+    this.traders = new Traders(this.scene);
     this.drowned.sea = (x, z) => this.ocean.sample(x, z, this.renderT);
     this.ocean.hazardLines(this.drowned.hazards.list, this.scene);
     // measurement hooks (scripts/jury-shots.mjs, jury-measure.mjs, jury-profile.mjs): `?dev=measure` visits only
@@ -903,7 +907,7 @@ export class Game implements GameAPI {
     if (ev && this.store.sandbox && (this.events.pool as string[]).includes(ev)) setTimeout(() => this.events.trigger(ev as SeaEventKind), 2000);
     // ?meet=swan (likewise): run into that stranger
     const meet = typeof location !== 'undefined' ? strangerFor(new URLSearchParams(location.search).get('meet')) : null;
-    if (meet && this.store.sandbox) setTimeout(() => this.strangers.appear(meet), 2000);
+    if (meet && this.store.sandbox) setTimeout(() => loadDrift(facesOf(meet, d.met)).then(() => this.strangers.appear(meet)), 2000);
     if (daily) {
       d.daily.perfects = 0;
       d.daily.legendary = 0;
@@ -3110,6 +3114,7 @@ export class Game implements GameAPI {
     this.env.update(this.t, dt);
     this.drowned.focus.copy(focus);
     this.drowned.update(this.t, dt, this.atmo.night);
+    if (this.started) this.traders.update(dt, this.boat.x, this.boat.z);
     // wind you can see: faint streaks drifting downwind round the boat (fainter at night, stronger in a storm)
     this.windStreaks.update(this.t, pxz.x, pxz.z, WORLD.wind.dir, this.started ? (1 - this.atmo.night * 0.6) * (1 + this.atmo.storm * 0.8) : 0, this.camera.position);
     this.salvage.update(dt);
@@ -3861,7 +3866,11 @@ export class Game implements GameAPI {
     }
   }
 
+  /** Where the camera stands when it isn't on the captain (`?audition`, game/audition.ts). */
+  stage: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null = null;
+
   private updateCamera(dt: number) {
+    if (this.stage) return this.stage(this.camera, dt);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const target = new THREE.Vector3();
     let dist: number, pitch: number;

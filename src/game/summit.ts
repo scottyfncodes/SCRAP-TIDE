@@ -11,6 +11,9 @@ import type { Game } from './game';
 import { SUMMIT, STRIKE, QUEEN, inEye, inEyewall, strikeOutcome, strikePoint, queenEntry, queenHit, chargeHits } from '../data/summit';
 import { GOALS } from '../data/progress';
 import { jawboat } from '../world/jury';
+import { releaseBoat } from '../world/crewBatch';
+import { driftPerson, loadDrift } from '../world/drift';
+import { Person } from '../player/person';
 import { heightAt } from '../world/terrain';
 import { angleDiff, clamp } from '../core/noise';
 import { audio } from '../audio/audio';
@@ -20,6 +23,9 @@ type QueenState = 'stalk' | 'windup' | 'charge' | 'exposed' | 'sinking';
 
 /** She is a Jawboat built at this scale (world/jury.ts jawboat is a 7 m boat: she is about 19 m). */
 const QUEEN_SCALE = 2.7;
+/** The Queen: this many times life size, and where she stands (in the Jawboat's own metres: out on the jaw, over the saw). */
+const QUEEN_HEIGHT = 1.7;
+const QUEEN_STAND = [0, 1.16, 2.35] as const;
 
 export class Summit {
   // ── lightning ──
@@ -30,7 +36,8 @@ export class Summit {
   private warned = false;
 
   // ── the Iron Queen ──
-  queen: { obj: THREE.Object3D; x: number; z: number; heading: number; speed: number; hp: number; state: QueenState; t: number; next: number; lane: THREE.Mesh; hit: boolean; from: { x: number; z: number }; called: number[] } | null = null;
+  queen: { obj: THREE.Object3D; x: number; z: number; heading: number; speed: number; hp: number; state: QueenState; t: number; next: number; lane: THREE.Mesh; hit: boolean; from: { x: number; z: number }; called: number[]; herself: Person | null } | null = null;
+  private foe = new THREE.Vector3();
   private away = 0;
   private laneMat = new THREE.MeshBasicMaterial({ color: 0xff4a2a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 
@@ -121,6 +128,7 @@ export class Summit {
 
   // ───────── the Iron Queen ─────────
   private spawnQueen() {
+    loadDrift(['queen']).then(() => this.crownHer());
     const g = this.g, b = g.boat;
     const obj = jawboat(7);
     obj.scale.setScalar(QUEEN_SCALE);
@@ -129,7 +137,7 @@ export class Summit {
     const lane = new THREE.Mesh(new THREE.PlaneGeometry(QUEEN_SCALE * 2.6, 58).rotateX(-Math.PI / 2).translate(0, 0, 29), this.laneMat);
     lane.renderOrder = 3;
     g.scene.add(obj, lane);
-    this.queen = { obj, x, z, heading: Math.atan2(b.x - x, b.z - z), speed: 6, hp: QUEEN.hp, state: 'stalk', t: 0, next: QUEEN.stalk[1], lane, hit: false, from: { x, z }, called: [] };
+    this.queen = { obj, x, z, heading: Math.atan2(b.x - x, b.z - z), speed: 6, hp: QUEEN.hp, state: 'stalk', t: 0, next: QUEEN.stalk[1], lane, hit: false, from: { x, z }, called: [], herself: null };
     audio.raiderHorn();
     setTimeout(() => audio.raiderHorn(), 700);
     g.haptic([80, 40, 80]);
@@ -141,6 +149,17 @@ export class Summit {
       this.brief = 2.8;
     }
     g.ui.bossBar('The Iron Queen', 1);
+  }
+
+  /** The Queen herself, on her own foredeck: as big against her ship as she is in the stories. */
+  private crownHer() {
+    const q = this.queen, who = q && !q.herself && driftPerson('queen');
+    if (!who) return;
+    const p = new Person(who.c, 0.6), root = who.c.root;
+    root.scale.setScalar(QUEEN_HEIGHT / QUEEN_SCALE);
+    root.position.set(...QUEEN_STAND);
+    q.obj.add(root);
+    q.herself = p;
   }
 
   /** seconds until she is explained (the first time only) */
@@ -155,6 +174,7 @@ export class Summit {
     const q = this.queen;
     if (!q) return;
     this.g.scene.remove(q.obj, q.lane);
+    releaseBoat(q.obj); // her hull and her own skeleton are built per fight
     q.lane.geometry.dispose();
     this.queen = null;
     this.g.ui.bossBar(null, 0);
@@ -180,12 +200,14 @@ export class Summit {
     g.flip.burst('sparks', to, r.bit ? 4.5 : 2.4);
     pack.layer('harpoonFire', 0.6);
     if (!r.bit) {
+      q.herself?.act('Taunt');
       audio.clunk();
       g.ui.toast('Glanced off her plate! Wait until she wallows after a charge.', { color: '#c9b48a', life: 2.4 });
       return;
     }
     setTimeout(() => pack.layer('harpoonHit', 0.8), 200);
     q.hp = r.hp;
+    q.herself?.act('Hurt');
     g.hitStop(grade === 'perfect' ? 120 : 70);
     g.kick(grade === 'perfect' ? 0.25 : 0.14);
     g.haptic(grade === 'perfect' ? [40, 30, 90] : 50);
@@ -197,6 +219,7 @@ export class Summit {
     if (q.hp <= 0) {
       q.state = 'sinking';
       q.t = 0;
+      q.herself?.settle('Fall', 5);
       this.laneMat.opacity = 0;
       audio.raiderHorn();
       return;
@@ -231,6 +254,12 @@ export class Summit {
     q.t += dt;
 
     const dB = Math.hypot(b.x - q.x, b.z - q.z);
+    if (q.herself) {
+      // whatever her ship is doing, she is looking at you
+      const root = q.herself.c.root, at = clamp(angleDiff(q.heading, Math.atan2(b.x - q.x, b.z - q.z)), -2.2, 2.2);
+      root.rotation.y += angleDiff(root.rotation.y, at) * Math.min(1, dt * 2.4);
+      q.herself.update(dt, dB < 90 ? { look: this.foe.set(b.x, 2, b.z), stand: false } : null);
+    }
     let want = q.heading, sp = 0, turn = 1.1;
     let roll = 0;
     switch (q.state) {
@@ -243,6 +272,7 @@ export class Summit {
         if (q.t > q.next && dB < 70) {
           q.state = 'windup';
           q.t = 0;
+          q.herself?.act('Roar');
           audio.raiderHorn();
           g.haptic([30, 60, 30]);
         }

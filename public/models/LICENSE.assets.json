@@ -39,6 +39,108 @@
   "attribution": null,
   "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
  },
+ "tb_cast_drift_bett.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/wanjiku-kamau",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_brother.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/callum-mackinnon",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_bruiser.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/zdenek-prochazka",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_butcher.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/erbolat-sadykov",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_dace.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/hosteen-tsosie",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_hal.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/bramwell-cormick",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_isobar.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/ines-cabrera",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_nib.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/liesel-gruber",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_nori.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/inti-choque",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_osric.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/joris-vermeulen",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_post.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/folake-ogunleye",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_queen.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/brigid-kavanagh",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_quill.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/iryna-bondarenko",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_sal.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/solveig-bakke",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_tam.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/harlan-mcallister",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_vetch.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/tori-chavarria",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
+ "tb_cast_drift_vik.glb": {
+  "license": "LicenseRef-OpenGame-GCD",
+  "attribution": null,
+  "source": "https://opengame.io/gcd/mina-alder",
+  "note": "OpenGame Game Character Database, altered (scripts/drift). Free in games, no credit needed. Do not redistribute the file: it is made at build time and never committed."
+ },
  "tb_cast_hawker.glb": {
   "license": "LicenseRef-Project-Owned",
   "attribution": null,

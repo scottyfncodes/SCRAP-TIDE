@@ -55,9 +55,10 @@ export class Townsfolk {
   private hush = 0;
   private next: number;
   private eye = 0;
-  constructor(readonly id: string, c: Character, i: number) {
-    this.p = new Person(c, i * 1.3 + 0.4);
-    this.home = c.root.rotation.y;
+  /** `far`: how many times further off than on foot they notice and greet (a trader's visitors come by boat). `home`: which way they face. */
+  constructor(readonly id: string, c: Character, i: number, private far = 1, home = c.root.rotation.y) {
+    this.p = new Person(c, i * 1.3 + 0.4); // (reads the rest pose: before they are turned)
+    this.home = c.root.rotation.y = home;
     this.next = 6 + i * 2.7;
     // Old Wren's lantern is lit: the light the captains of Driftholm have always steered home by
     const lamp = c.root.getObjectByName('dangle_lantern');
@@ -77,8 +78,8 @@ export class Townsfolk {
     if (d > 170) return; // too far off to see
     this.hush -= dt;
     this.next -= dt;
-    const near = !!visitor && visitor.ashore && d < NOTICE;
-    if (near && d < GREET && this.hush <= 0 && !this.p.busy) {
+    const near = !!visitor && visitor.ashore && d < NOTICE * this.far;
+    if (near && d < GREET * this.far && this.hush <= 0 && !this.p.busy) {
       this.hush = 26;
       this.next = 14;
       this.p.act('Interact');

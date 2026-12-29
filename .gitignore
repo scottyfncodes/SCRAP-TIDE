@@ -12,3 +12,5 @@ creative/ocean/gitcraft-out/*.gif
 creative/ocean/gitcraft-out/*_tile.glb
 hud-check
 __pycache__
+# made at build time from OpenGame characters, whose licence forbids passing the files on (scripts/drift)
+public/models/tb_cast_drift_*.glb

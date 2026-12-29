@@ -4,7 +4,8 @@
 // for everyone.
 import * as THREE from 'three';
 import type { Game } from './game';
-import { SMALL_CRAFT, characterModel, model } from '../world/assets';
+import { SMALL_CRAFT, model } from '../world/assets';
+import { driftPerson, loadDrift } from '../world/drift';
 import { toonGradient } from '../world/materials';
 import { WORLD } from '../data/world';
 import { heroize } from '../world/hero';
@@ -13,14 +14,17 @@ import { Person } from '../player/person';
 import { angleDiff } from '../core/noise';
 import { audio } from '../audio/audio';
 import { item } from '../data/items';
-import { STRANGER_MAP, atTheHollow, canPay, pickStranger, priceText, rollOutcome, withCrew, type Choice, type Craft, type Outcome, type Stranger } from '../data/strangers';
+import { STRANGER_MAP, atTheHollow, canPay, facesOf, pickStranger, priceText, rollOutcome, withCrew, type Choice, type Craft, type Face, type Outcome, type Stranger } from '../data/strangers';
 
-/** Where somebody stands (the mender: sits) on each craft, in the model's own metres. */
+/** Where somebody stands on each craft, in the model's own metres. (The car: up on her bonnet, where you can see them.) */
 const STAND: Record<Craft, [number, number, number]> = {
-  craft_car: [-0.35, 0.48, -2.1],
+  craft_car: [0.48, 1.07, 1.6],
   craft_swan: [0.3, 0.8, -0.05],
   craft_barriers: [-0.35, 0.62, 0.75],
 };
+/** Bett is at the pedals (scripts/drift: her Pedal clip), when it is really her; and where more than one comes to see you. */
+const PEDALS: [number, number, number] = [0.3, 0.68, -0.62];
+const CROWD: [number, number, number][] = [[-0.4, 0.62, 1.25], [0.45, 0.6, 0.95], [-0.5, 0.6, 0.3], [0.45, 0.6, 0.0]];
 /** Hal's pontoon at Rooftop Hollow, where he can see the open water. `deck`: how high he stands on it. */
 const DOCK_END = { x: -210, z: -34, ry: 0.5, deck: 0.9 };
 /** Near enough to talk. */
@@ -34,10 +38,15 @@ const PUFFS = 22;
 const SMOKE_TOP = 21;
 const m4 = new THREE.Matrix4();
 
+interface Rider {
+  p: Person;
+  /** at the pedals: they look round and wave, but stay put */
+  seated: boolean;
+}
 interface Aboard {
   who: Stranger;
   obj: THREE.Group;
-  person: Person | null;
+  people: Rider[];
   smoke: THREE.InstancedMesh;
   x: number;
   z: number;
@@ -50,6 +59,11 @@ interface Aboard {
   talking: boolean;
 }
 
+/** A wave, from the pedals or on their feet, if they aren't in the middle of something. */
+const greet = ({ p, seated }: Rider) => !p.busy && p.act(seated && p.has('PedalWave') ? 'PedalWave' : 'Interact');
+/** What you did for them, or to them. (The stand-ins have only the one gesture.) */
+const feel = (r: Rider, heart: 1 | -1) => (r.seated ? heart === 1 && greet(r) : r.p.act(heart === 1 ? 'Glad' : 'Sore', 2) || (heart === 1 && greet(r)));
+
 export class Strangers {
   now: Aboard | null = null;
   /** trip seconds at which this trip's stranger comes into sight (null: nobody left to meet) */
@@ -61,6 +75,8 @@ export class Strangers {
   /** Bett and Hal at the end of the Hollow's dock (atTheHollow), shown while you are near enough to see them */
   private dock: { how: string; obj: THREE.Group; people: Person[] } | null = null;
 
+  private dockFolk: 'asked' | 'here' | null = null;
+
   constructor(private g: Game) {}
 
   private atDock(dt: number) {
@@ -69,7 +85,9 @@ export class Strangers {
     if (this.dock) this.dock.obj.visible = near;
     if (!near) return;
     const how = atTheHollow(g.store.data.met);
-    if (how !== (this.dock?.how ?? null)) {
+    if (how && !this.dockFolk) loadDrift(['hal', 'bett']).then(() => (this.dockFolk = 'here'));
+    if (how) this.dockFolk ??= 'asked';
+    if (this.dockFolk !== 'asked' && how !== (this.dock?.how ?? null)) {
       if (this.dock) {
         g.scene.remove(this.dock.obj);
         releaseBoat(this.dock.obj);
@@ -103,16 +121,18 @@ export class Strangers {
     const glow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, opacity: 0.22, depthWrite: false }));
     glow.position.copy(glass.position);
     obj.add(post, arm, glass, lid, base, glow);
-    const stand = (face: string, x: number, ry: number, seed: number) => {
-      const c = characterModel(`tb_cast_${face}`);
+    const stand = (face: Face, x: number, ry: number, seed: number) => {
+      const c = driftPerson(face)?.c;
       if (!c) return;
       people.push(new Person(c, seed));
       c.root.position.set(x, DOCK_END.deck, 0.9);
       c.root.rotation.y = ry;
       obj.add(c.root);
     };
-    if (how !== 'lamp') stand('docker', 0.1, 0, 2.3);
-    if (how === 'together') stand('mender', -0.9, 0.2, 4.1);
+    if (how !== 'lamp') stand('hal', 0.1, 0, 2.3);
+    if (how === 'waiting') people[0]?.settle('Low'); // still looking for her
+    if (how === 'together') stand('bett', -0.9, 0.2, 4.1);
+    heroize(obj);
     this.g.scene.add(obj);
     return { how, obj, people };
   }
@@ -122,6 +142,7 @@ export class Strangers {
     const d = this.g.store.data;
     this.next = daily ? null : pickStranger({ trip: d.stats.trips, met: d.met, engine: this.g.store.stats.engine > 0 }, Math.random);
     this.at = this.next && Math.random() < 0.85 ? 18 + Math.random() * 55 : null;
+    if (this.next && this.at !== null) loadDrift(facesOf(this.next, d.met)); // on their way before they come into sight
   }
 
   clear() {
@@ -160,13 +181,17 @@ export class Strangers {
     const hull = model(SMALL_CRAFT, who.craft, { shadows: true });
     if (!hull) return false;
     obj.add(hull);
-    const c = who.face && characterModel(`tb_cast_${who.face}`);
-    let person: Person | null = null;
-    if (c) {
-      person = new Person(c, 1.7); // reads the rest pose: before she is placed
-      c.root.position.set(...STAND[who.craft]);
-      obj.add(c.root);
-    }
+    const people: Rider[] = [], faces = facesOf(who, g.store.data.met);
+    faces.forEach((face, i) => {
+      const them = driftPerson(face);
+      if (!them) return;
+      const p = new Person(them.c, 1.7 + i * 2.3), pedals = them.own && who.craft === 'craft_swan' && p.has('Pedal'); // reads the rest pose: before they are placed
+      them.c.root.position.set(...(pedals ? PEDALS : faces.length > 1 ? CROWD[i] : STAND[who.craft]));
+      if (pedals) p.settle('Pedal', 60);
+      if (who.id === 'hal') p.settle('Low');
+      people.push({ p, seated: pedals || (!them.own && face === 'bett') });
+      obj.add(them.c.root);
+    });
     heroize(obj);
     const smoke = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(1, 1),
@@ -174,7 +199,7 @@ export class Strangers {
     smoke.frustumCulled = false; // the puffs are far from the mesh's own origin
     g.scene.add(obj, smoke);
     const yaw = Math.atan2(g.boat.x - spot.x, g.boat.z - spot.z) + 0.7;
-    this.now = { who, obj, person, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false, talking: false };
+    this.now = { who, obj, people, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false, talking: false };
     this.place(0);
     g.ui.stamp('SOMEBODY OUT THERE', who.hail, FLARE);
     audio.discover(1);
@@ -233,20 +258,22 @@ export class Strangers {
     const s = g.ocean.sample(n.x, n.z, g.renderT);
     n.obj.position.set(n.x, s.y, n.z);
     n.obj.rotation.set(-s.dz * 0.4, n.yaw, s.dx * 0.4, 'YXZ');
-    if (!n.person) return;
-    // they turn to face you, and wave until you come over
-    const root = n.person.c.root;
-    const to = new THREE.Vector3(g.boat.x, 1.6, g.boat.z);
-    if (n.who.face !== 'mender') {
-      const want = Math.atan2(to.x - n.x, to.z - n.z) - n.yaw - root.rotation.y;
-      root.rotation.y += Math.atan2(Math.sin(want), Math.cos(want)) * Math.min(1, dt * 3);
-    }
+    if (!n.people.length) return;
+    // they turn to face you, and wave until you come over (one of them, if there are several)
+    const to = new THREE.Vector3(g.boat.x, 1.6, g.boat.z), near = Math.hypot(to.x - n.x, to.z - n.z) < 60;
     n.wave -= dt;
-    if (!n.done && n.wave <= 0 && !n.person.busy) {
+    if (!n.done && n.wave <= 0) {
       n.wave = 3.5 + Math.random() * 3;
-      n.person.act('Interact');
+      greet(n.people[Math.floor(Math.random() * n.people.length)]);
     }
-    n.person.update(dt, Math.hypot(to.x - n.x, to.z - n.z) < 60 ? { look: to, stand: n.who.face !== 'mender' } : null);
+    for (const { p, seated } of n.people) {
+      const root = p.c.root;
+      if (!seated) {
+        const want = Math.atan2(to.x - n.x, to.z - n.z) - n.yaw - root.rotation.y;
+        root.rotation.y += Math.atan2(Math.sin(want), Math.cos(want)) * Math.min(1, dt * 3);
+      }
+      p.update(dt, near ? { look: to, stand: !seated } : null);
+    }
   }
 
   hail() {
@@ -255,7 +282,7 @@ export class Strangers {
     n.talking = g.boat.busy = true; // hove to, and the squall holds its breath while you talk
     // look at them first: the view comes round (update) till they stand clear of your own boat, they wave, then they say what they want
     this.look = 1.6;
-    n.person?.act('Interact');
+    if (n.people[0]) greet(n.people[0]);
     audio.discover(1);
     g.ui.holdCards(1500);
     const opts = n.who.choices.map((o) => withCrew(o, d.crew)).map((c) => ({
@@ -278,6 +305,8 @@ export class Strangers {
     d.fuel -= c.cost?.fuel ?? 0;
     d.trip.t += c.cost?.time ?? 0;
     d.met[n.who.id] = { c: c.id, t: d.stats.trips };
+    // and it shows on them, for as long as you can still see their face
+    for (const r of n.people) c.heart ? feel(r, c.heart) : greet(r);
     const o = rollOutcome(c, Math.random);
     const got = this.apply(o);
     g.store.commit();

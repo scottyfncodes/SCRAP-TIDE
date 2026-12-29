@@ -1,8 +1,9 @@
 // The rival scavenger's boat: the Butcher (creative/3d-reforged/scavenger), a butcher's delivery van on two rows of oil
-// drums under the shop's own awning, with a Driftholm dockhand at the tiller. Until the model arrives (or if it never
+// drums under the shop's own awning, with the Butcher at the tiller (or, until he has arrived, a Driftholm dockhand). Until the model arrives (or if it never
 // does) a plain hull stands in.
 import * as THREE from 'three';
-import { model, characterModel, type Character } from './assets';
+import { model, type Character } from './assets';
+import { driftPerson, loadDrift } from './drift';
 import { heroize } from './hero';
 import { HelmPoser, helmTargets, newTargets, type HelmStation } from '../player/helm';
 import { Life } from '../player/life';
@@ -34,15 +35,18 @@ export function buildRival(): RivalBoat {
   }
   obj.add(van);
   const r: RivalBoat = { obj, mate: null, poser: null, life: null };
-  const mate = characterModel('tb_cast_docker');
-  const poser = mate && new HelmPoser(mate.root); // bind pose, before any clip plays
-  const life = mate && new Life(mate.root);
-  if (mate && poser?.ok) {
+  // he comes aboard once he has been fetched, which is well before you can make him out
+  loadDrift(['butcher']).then(() => {
+    const mate = driftPerson('butcher')?.c;
+    if (!mate) return;
+    const poser = new HelmPoser(mate.root), life = new Life(mate.root); // bind pose, before any clip plays
+    if (!poser.ok) return;
     mate.root.position.copy(VAN_HELM.seat);
+    heroize(mate.root);
     obj.add(mate.root);
     mate.actions.Idle?.play();
     Object.assign(r, { mate, poser, life });
-  }
+  });
   // she moves: her wear has to ride along with her, not slide over her (the hero materials pin it to the model)
   heroize(obj);
   return r;
