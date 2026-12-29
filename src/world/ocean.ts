@@ -366,8 +366,9 @@ void main() {
   float cs = caustic(p, t) * (1.0 - smoothstep(0.5, 6.0, depth));
   col += cs * vec3(0.08, 0.16, 0.14) * (1.0 - uNight * 0.8);
 
-  // oil slicks: slow-drifting patches that flatten the chop and shimmer with a thin-film sheen
-  float oilN = noise(p * 0.016 + vec2(t * 0.004, -t * 0.003)) * 0.75 + noise(p * 0.06 - t * 0.01) * 0.25;
+  // oil slicks: windrows drawn out down the prevailing wind (WORLD.wind), slow-drifting, that flatten the chop
+  vec2 op = vec2(dot(p, vec2(-0.37, -0.93)) * 0.42, dot(p, vec2(0.93, -0.37)));
+  float oilN = noise(op * 0.022 + vec2(t * 0.004, -t * 0.003)) * 0.72 + noise(op * 0.09 - t * 0.01) * 0.28;
   float oil = smoothstep(0.68, 0.76, oilN) * smoothstep(1.0, 4.0, depth);
   col *= uAmbient;
   N = normalize(mix(N, Nflat, oil * 0.8));
@@ -397,10 +398,13 @@ void main() {
   // subsurface: Sea Glass light through the back of the crests
   float sss = pow(max(0.0, dot(V, -uSunDir) + 0.3), 2.0) * max(0.0, vWave) * (1.0 - uNight);
   col += vec3(0.02, 0.20, 0.21) * sss * 0.85;
-  // the slick itself: a tarry darkening with an iridescent film that shifts with view angle
-  float film = noise(p * 0.21 + t * 0.02) * 2.0 + dot(N, V) * 3.0;
-  vec3 sheen = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + film));
-  col = mix(col, col * 0.3 + mix(vec3(0.05, 0.04, 0.035), sheen * vec3(0.07, 0.06, 0.075), 0.55) * (1.0 - uNight * 0.7) * uAmbient, oil * 0.85);
+  // the slick itself: tar where it lies thick, and only where it thins out at the edge the film's colours, in narrow
+  // bands that follow its outline (brass, rose, sea glass), closer together the thinner it gets. A film coloured all
+  // over read as purple blotches in the water, not as oil on it.
+  float film = (oilN - 0.68) * 38.0 + noise(p * 0.55 + t * 0.03) * 0.9 + dot(N, V) * 1.4;
+  vec3 sheen = vec3(0.118, 0.110, 0.088) + vec3(0.072, 0.050, 0.055) * cos(6.2831 * (film + vec3(0.0, 0.13, 0.38)));
+  float rim = smoothstep(0.69, 0.725, oilN) * (1.0 - smoothstep(0.735, 0.80, oilN)) * (0.45 + 0.55 * smoothstep(0.35, 0.65, noise(p * 0.9 - t * 0.04)));
+  col = mix(col, col * 0.34 + vec3(0.020, 0.018, 0.015) * uAmbient + sheen * rim * (1.0 - uNight * 0.8) * uAmbient, oil * 0.85);
 
   // reflections
   // a rough sea never mirrors the last degree of sky: its facets lean toward you, so the far water keeps its own blue

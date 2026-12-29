@@ -117,6 +117,7 @@ export function groundMat() {
           float gd = distance(cameraPosition, vWxPos);
           gNear = 1.0 - smoothstep(14.0, 70.0, gd);
           gSteep = smoothstep(0.86, 0.66, vWxNrm.y);
+          gSteep *= 1.0 - 0.8 * smoothstep(0.02, 0.12, diffuseColor.g - diffuseColor.r); // turf holds on where stone would show (the Last Summit)
           vec4 g1 = textureLod(uNoise, gp * 0.031, gl - 5.01), g2 = textureLod(uNoise, gp * 0.143 + 0.37, gl - 2.81);
           // wind ripples: crests a hand apart, bent by the ground, only where sand can lie
           float flatK = (1.0 - gSteep) * smoothstep(0.75, 1.3, vWxPos.y);

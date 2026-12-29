@@ -357,6 +357,9 @@ Construction rules:
    answer P1 to P6 like anybody else. Moves may come from the same library, but nobody shares an Idle at the same pace with
    somebody they are seen beside. Their files may be shipped in the game and never committed or passed on (the licence). The crew,
    the captain, the shopkeepers and the folk of Driftholm stay designed: a database character is never a replacement for one.
+   They wear what the rest of the cast wears: planes as broad (about 3,600 triangles), bilge to the shin and a salt line above
+   it, shoulders the sun has had, head and hands a little large, and at least one patch sewn on from something else
+   (`cast.mjs` `sewn`). Nobody out here is spotless.
    See any of them beside who played the part before at `?audition=1`.
 
 ## 15. Islands: the drowned world tells its story (approved Dec 2026)
@@ -378,6 +381,17 @@ infrastructure, vegetation clusters where water collects. Living green stays the
 Budget: compositions merge into the island's existing static batch (one lit, one glow and one sway draw per island,
 `environment.ts`), so they cost triangles, not draw calls. Each island's budget is measured on foot and from the sea.
 Colliders never block a dig spot, cache, find or the path to them, and a test holds that clearance.
+
+The two hills the voyage climbs to must be the most striking land in the game (`src/world/highGround.ts`, terraces in
+`data/world.ts`):
+
+- **Canopy Rise is a hanging garden.** Three steps held up by walls of planks, tin and van sides, the low beds salted dead
+  and the high ones gone wild over the walls, a great lamplit stair facing home, and the last tree over all of it with old
+  sails rigged to keep the spray off.
+- **The Last Summit is a mountaintop with a chairlift.** Broken ledges and a tor; the only green ground in the world; the
+  wild tree; and the lift that brought people up for the view, going down its cable into the sea.
+
+Every way up stays open to walk (`tests/highGround.test.ts`).
 
 ## 16. Sea events and effects (approved Dec 2026)
 

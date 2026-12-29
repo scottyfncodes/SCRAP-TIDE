@@ -3,12 +3,12 @@
 // The five item rarities stay as they are (saves, icons and the catalog use them); on top of them every find has
 // one of four display tiers: Junk, Common, Rare, Legendary. Tier colours keep to the BEAUTIFUL RUIN palette, and
 // green stays reserved for living things.
-import { item, ITEM_MAP } from './items';
+import { item, ITEM_MAP, SUN_GOLD } from './items';
 
 export type Tier = 'junk' | 'common' | 'rare' | 'legendary';
 export const TIERS: Tier[] = ['junk', 'common', 'rare', 'legendary'];
 export const TIER_LABEL: Record<Tier, string> = { junk: 'Junk', common: 'Common', rare: 'Rare', legendary: 'Legendary' };
-export const TIER_COLOR: Record<Tier, string> = { junk: '#8d877a', common: '#b98a4e', rare: '#4f9ad8', legendary: '#f0c445' };
+export const TIER_COLOR: Record<Tier, string> = { junk: '#8d877a', common: '#b98a4e', rare: '#4f9ad8', legendary: SUN_GOLD };
 
 /** The display tier of an item: bulk materials and beach shells are Junk; epic and legendary finds are Legendary. */
 export function tierOf(id: string): Tier {

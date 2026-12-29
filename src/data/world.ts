@@ -65,6 +65,13 @@ export interface IslandDef {
   caches: Cache[];
   finds: ScriptedFind[];
   blurb: string;
+  /**
+   * The hill stands in steps between these heights: level treads, steep risers `step` m apart. `ways` are the bearings
+   * (atan2(z, x) from the middle) where it is a plain slope instead, `half` rad either side: the ways up.
+   */
+  terraces?: { from: number; to: number; step: number; ways: readonly number[]; half: number };
+  /** grass nobody planted, round this spot (metres from the middle): the one green ground in the world */
+  meadow?: { x: number; z: number; r: number };
 }
 
 export type RegionId = 'shallows' | 'emerald' | 'stormwall';
@@ -177,6 +184,7 @@ export const ISLANDS: IslandDef[] = [
   },
   {
     id: 'mossjaw', name: 'Canopy Rise', region: 'emerald', x: -330, z: -320, r: 58, peak: 22, seed: 77, style: 'jungle',
+    terraces: { from: 2.6, to: 15.2, step: 4.2, ways: [1.0, 2.75, 3.9, 5.75], half: 0.1 },
     palms: 9, rocks: 12, foliage: 10, shells: 6,
     landmarks: [
       { type: 'arch', x: -8, z: 10, rot: 0.3 },
@@ -202,8 +210,9 @@ export const ISLANDS: IslandDef[] = [
   // the Last Summit (the $10 pass, Phase 1; data/summit.ts SUMMIT): the last mountaintop above the water, in the calm
   // eye inside the Stormwall. Bare rock, a wild tree nobody planted, and something growing on its own.
   {
-    id: 'summit', name: 'The Last Summit', region: 'stormwall', x: 560, z: -876, r: 26, peak: 20, seed: 91, style: 'rocky',
-    palms: 0, rocks: 14, foliage: 0, shells: 4,
+    id: 'summit', name: 'The Last Summit', region: 'stormwall', x: 560, z: -876, r: 26, peak: 25, seed: 91, style: 'rocky',
+    terraces: { from: 3, to: 23, step: 5, ways: [1.2, 2.6, 4.4], half: 0.12 }, meadow: { x: -4, z: 5, r: 14 },
+    palms: 0, rocks: 5, foliage: 0, shells: 4,
     landmarks: [{ type: 'boulder', x: -9, z: 11 }],
     caches: [],
     finds: [

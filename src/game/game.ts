@@ -32,7 +32,7 @@ import { goalTarget, spares } from './goalHelp';
 import { clearLanding, pitchOver } from './followCam';
 import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, crabMesh, plantFindMesh } from './fx';
 import { ISLANDS, ISLAND_MAP, WORLD, TREASURE_MAPS, TREASURE_MAP_MAP, FRAGMENT_MAP, BEACH_POOL, DIG_POOL, REGIONS, SETTLEMENTS, SETTLEMENT_MAP, dockReach, SALVAGE_SITES, CASTAWAYS, POIS, STRUCTURES, RAIDER_ZONES, OUTPOSTS, SEA_MARKS, STORMWALL, stormwallLee, CACHE_POOL, type IslandDef, type ScriptedFind, type SettlementDef } from '../data/world';
-import { item, RARITY_ORDER, LIVING_GREEN, isLiving, CATALOG_ITEMS } from '../data/items';
+import { item, RARITY_ORDER, LIVING_GREEN, isLiving, CATALOG_ITEMS, SUN_GOLD } from '../data/items';
 import { UPGRADE_MAP, VESSELS, COSMETIC_MAP, type VesselId } from '../data/ship';
 import { steerStep, STEER_SPIN_UP } from './steering';
 import { RECIPE_MAP } from '../data/crafting';
@@ -701,7 +701,7 @@ export class Game implements GameAPI {
     }
     if (!n) return;
     audio.coins(14);
-    this.ui.toast(`Sold ${n} finds for ${gold}g`, { icon: 'silver_piece', color: '#f4c542' });
+    this.ui.toast(`Sold ${n} finds for ${gold}g`, { icon: 'silver_piece', color: SUN_GOLD });
   }
 
   /** What the trader in this port gives for `n` of a find: Salvage Log sets add to every sale, and so does their taste. */
@@ -741,7 +741,7 @@ export class Game implements GameAPI {
     if (!s.data.flags.includes('sold')) s.data.flags.push('sold');
     if (!quiet) {
       audio.coins(Math.min(14, 3 + sold));
-      this.ui.toast(`Sold ${item(id).name}${sold > 1 ? ` ×${sold}` : ''} for ${gold}g`, { icon: id, color: '#f4c542' });
+      this.ui.toast(`Sold ${item(id).name}${sold > 1 ? ` ×${sold}` : ''} for ${gold}g`, { icon: id, color: SUN_GOLD });
     }
     this.haptic(15);
     s.advanceQuest('sell');
@@ -773,7 +773,7 @@ export class Game implements GameAPI {
     this.haptic(30);
     this.rebuildShip();
     this.showcase = true;
-    this.sparkle.emit(new THREE.Vector3(this.boat.x, 2, this.boat.z), 50, '#ffd25e', 4, 5, 1.4, 4, 2);
+    this.sparkle.emit(new THREE.Vector3(this.boat.x, 2, this.boat.z), 50, SUN_GOLD, 4, 5, 1.4, 4, 2);
     this.ui.toast(`${u.name} installed!`, { color: '#4f9a95', life: 3 });
     const stageNow = refitStage(s.data.upgrades.length);
     if (stageNow.min === s.data.upgrades.length && stageNow.min > 0) {
@@ -937,7 +937,7 @@ export class Game implements GameAPI {
     this.ui.closePanel();
     this.boat.docked = false;
     this.tripStart();
-    this.ui.stamp('DAILY TIDE', `${d.daily.active} · same sea for everyone`, '#f0c445');
+    this.ui.stamp('DAILY TIDE', `${d.daily.active} · same sea for everyone`, SUN_GOLD);
     audio.squallWarn();
     this.store.commit();
   }
@@ -978,7 +978,7 @@ export class Game implements GameAPI {
   jobEvent(e: JobEvent) {
     const fin = progressJobs(this.store.data.jobs.board, e);
     for (const j of fin) {
-      this.ui.toast(`Dock job done! ${j.reward}g waiting at the next dock`, { color: '#d6a62a', life: 3 });
+      this.ui.toast(`Dock job done! ${j.reward}g waiting at the next dock`, { color: SUN_GOLD, life: 3 });
       audio.perfect();
     }
     if (fin.length) this.store.commit();
@@ -995,7 +995,7 @@ export class Game implements GameAPI {
     d.gold += r.paid;
     d.stats.goldEarned += r.paid;
     setTimeout(() => {
-      this.ui.stamp(`+${r.paid}g`, `${r.claimed.length} dock job${r.claimed.length > 1 ? 's' : ''} paid · new jobs posted`, '#d6a62a');
+      this.ui.stamp(`+${r.paid}g`, `${r.claimed.length} dock job${r.claimed.length > 1 ? 's' : ''} paid · new jobs posted`, SUN_GOLD);
       audio.coins(10);
     }, 2300);
   }
@@ -1038,7 +1038,7 @@ export class Game implements GameAPI {
       audio.bank(value);
       this.haptic([30, 40, 60]);
       setTimeout(() => this.ui.stamp('BANKED', `${n} item${n > 1 ? 's' : ''} · worth ${value}g · ${where}`), 500);
-      this.sparkle.emit(new THREE.Vector3(this.boat.x, 2, this.boat.z), 36, '#f0c445', 3, 4, 1.2, 4, 1);
+      this.sparkle.emit(new THREE.Vector3(this.boat.x, 2, this.boat.z), 36, SUN_GOLD, 3, 4, 1.2, 4, 1);
     }
     return { n, value };
   }
@@ -1216,7 +1216,7 @@ export class Game implements GameAPI {
       const mode = opts.reveal ?? 'toast';
       if (isNew && mode === 'card') this.ui.revealItem(id, got, true);
       else if (isNew && mode === 'toast') {
-        this.ui.toast(isLiving(id) ? `Something alive: ${d.name}!` : `New discovery: ${d.name}!`, { icon: id, color: isLiving(id) ? LIVING_GREEN : '#f0c445', life: 3.2 });
+        this.ui.toast(isLiving(id) ? `Something alive: ${d.name}!` : `New discovery: ${d.name}!`, { icon: id, color: isLiving(id) ? LIVING_GREEN : SUN_GOLD, life: 3.2 });
         if (isLiving(id)) setTimeout(() => this.crewBark('green', {}, { cool: 60 }), 2200);
         if (!s.data.flags.includes('catalog_hint')) {
           // the First Voyage no longer has a "look at your Catalog" step: teach it here, once
@@ -1259,7 +1259,7 @@ export class Game implements GameAPI {
     const pick = (id: string) => () => {
       s.data.flags.push(`welcome_${id}`);
       s.commit();
-      this.ui.toast(`Marlo will fit the ${UPGRADE_MAP[id].name} at half the gold. Sell to Pip, then see him.`, { color: '#d6a62a', life: 4 });
+      this.ui.toast(`Marlo will fit the ${UPGRADE_MAP[id].name} at half the gold. Sell to Pip, then see him.`, { color: SUN_GOLD, life: 4 });
     };
     const opt = (id: string, sub: string) => ({ label: `${UPGRADE_MAP[id].name} · ${Math.ceil(UPGRADE_MAP[id].cost.gold / 2)}g`, sub, pick: pick(id) });
     this.ui.revealChoice('Marlo Keelhart · Shipwright', 'One part, at a welcome price', '“Came back in one piece. That earns you a discount on one thing. One. Choose.”', [
@@ -1290,7 +1290,7 @@ export class Game implements GameAPI {
     if (s.contracts.active.length >= MAX_ACTIVE) return this.ui.toast(`You can carry ${MAX_ACTIVE} jobs at once. Finish one first.`, { color: '#ff6b4a' });
     s.contracts.active.push({ id, at: this.store.seaNow(), base: s.raidersRepelled });
     audio.ui();
-    this.ui.toast(`Job taken: ${c.title}`, { color: '#d6a62a', life: 2.5 });
+    this.ui.toast(`Job taken: ${c.title}`, { color: SUN_GOLD, life: 2.5 });
     this.updateSide(true);
     this.store.commit();
   }
@@ -1499,14 +1499,14 @@ export class Game implements GameAPI {
           d.flags.push('ledger_confront');
           st.consume('dace_ledger', 1);
           st.commit();
-          this.ui.toast('The rig goes quiet, then loud. By dusk the Meridian skiffs are gone.', { color: '#d6a62a', life: 4.5 });
+          this.ui.toast('The rig goes quiet, then loud. By dusk the Meridian skiffs are gone.', { color: SUN_GOLD, life: 4.5 });
         } },
         { label: 'Hand it back', sub: 'Dace owes you for life: 15% off everything at Rig Helios, and his trust.', pick: () => {
           d.flags.push('ledger_secret');
           st.consume('dace_ledger', 1);
           d.standing.helios = (d.standing.helios ?? 0) + 3;
           st.commit();
-          this.ui.toast('Dace pockets the ledger. “Rustfang excepted,” he says, and almost smiles.', { color: '#d6a62a', life: 4.5 });
+          this.ui.toast('Dace pockets the ledger. “Rustfang excepted,” he says, and almost smiles.', { color: SUN_GOLD, life: 4.5 });
         } },
       ]);
     } else if (b.effect === 'vik_choice') {
@@ -1537,7 +1537,7 @@ export class Game implements GameAPI {
       s.commit();
       this.rebuildShip();
       this.crewCheer(200);
-      this.ui.toast(`The ${name}. It suits her.`, { color: '#d6a62a', life: 3 });
+      this.ui.toast(`The ${name}. It suits her.`, { color: SUN_GOLD, life: 3 });
       if (this.ui.panelOpen) this.ui.openPanel('ship');
     });
   }
@@ -2314,7 +2314,7 @@ export class Game implements GameAPI {
     }
     if (!used) return audio.deny();
     audio.splash();
-    this.ui.toast(`Poured ${used} fuel can${used > 1 ? 's' : ''} into the tank`, { icon: 'fuel_can', color: '#f2b825' });
+    this.ui.toast(`Poured ${used} fuel can${used > 1 ? 's' : ''} into the tank`, { icon: 'fuel_can', color: SUN_GOLD });
     s.commit();
   }
 
@@ -2329,7 +2329,7 @@ export class Game implements GameAPI {
     s.data.gold -= paid;
     s.data.fuel += n;
     audio.coins(4);
-    this.ui.toast(`Filled ${n} fuel for ${paid}g`, { color: '#f2b825' });
+    this.ui.toast(`Filled ${n} fuel for ${paid}g`, { color: SUN_GOLD });
     s.commit();
   }
 
@@ -2928,7 +2928,7 @@ export class Game implements GameAPI {
         lid.rotation.x = -1.9 * (1 - Math.pow(1 - k, 3));
         return k < 1;
       });
-      this.sparkle.emit(pos, 40, '#ffd25e', 3, 4, 1.2, 5, 0.6);
+      this.sparkle.emit(pos, 40, SUN_GOLD, 3, 4, 1.2, 5, 0.6);
       audio.chestOpen();
     }
     // loot: story finds always come aboard
@@ -2997,7 +2997,7 @@ export class Game implements GameAPI {
         if (Math.hypot(isl.x + c.x - fx, isl.z + c.z - fz) < 2.6) {
           s.data.cachesFound.push(c.id);
           audio.clunk();
-          this.sparkle.emit(new THREE.Vector3(fx, y + 0.5, fz), 30, '#ffd25e', 2, 4, 1, 6, 0.4);
+          this.sparkle.emit(new THREE.Vector3(fx, y + 0.5, fz), 30, SUN_GOLD, 2, 4, 1, 6, 0.4);
           setTimeout(() => {
             for (const l of c.loot) this.gain(l.id, l.n, isl.name, { force: true, reveal: 'card' });
             s.commit();
@@ -3075,7 +3075,7 @@ export class Game implements GameAPI {
       const p = Math.min(1, k / 0.6);
       c.lid.rotation.x = -1.9 * (1 - Math.pow(1 - p, 3));
       c.glow.intensity = 6 * p;
-      if (Math.random() < 0.6) this.sparkle.emit(new THREE.Vector3(x, y + 0.8, z), 3, '#ffd25e', 1.5, 5, 1.2, 4, 0.5);
+      if (Math.random() < 0.6) this.sparkle.emit(new THREE.Vector3(x, y + 0.8, z), 3, SUN_GOLD, 1.5, 5, 1.2, 4, 0.5);
       if (k > 2.4) {
         c.glow.intensity = 2;
         if (this.captain.pose === 'cheer') this.captain.pose = 'idle';
@@ -3446,7 +3446,7 @@ export class Game implements GameAPI {
             audio.splash(true);
             this.foam.emit(new THREE.Vector3(nx, 0.3, nz), 30, '#ffffff', 3, 4, 1, 9, 1);
           } else if (why === 'demo') {
-            this.say('demo', 'The free demo ends at the edge of the Drift. The open sea is the full game.', 6, { color: '#f0c445' });
+            this.say('demo', 'The free demo ends at the edge of the Drift. The open sea is the full game.', 6, { color: SUN_GOLD });
             audio.splash(true);
             // the funnel: once a session, the edge of the Drift opens the unlock screen
             if (!this.demoEdgeShown) {
@@ -4089,7 +4089,7 @@ export class Game implements GameAPI {
       s.advanceQuest(q);
       changed = true;
       if (s.data.quest === 'free' && !s.data.flags.includes('voyage_finale')) setTimeout(() => this.voyageFinale(), 1200);
-      if (s.data.quest === 'bank_haul') setTimeout(() => this.ui.toast('It only counts once you dock. Bank it at the pier!', { color: '#f0c445', life: 3.5 }), 1800);
+      if (s.data.quest === 'bank_haul') setTimeout(() => this.ui.toast('It only counts once you dock. Bank it at the pier!', { color: SUN_GOLD, life: 3.5 }), 1800);
     }
     if (changed) s.commit();
   }

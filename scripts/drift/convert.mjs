@@ -204,35 +204,10 @@ export async function cut(ch, r) {
       if (d < best && inside(row.where, i)) (best = d), (label[i] = palette.indexOf(row.to));
     }
   }
-  // tidy: a vertex goes with most of its neighbours, a few times over; ink lines and stitching go, plates stay
   const near = neighbours(ch.index, n);
-  for (let it = 0; it < (r.tidy ?? 8); it++) {
-    const next = label.slice(), tally = new Float32Array(palette.length);
-    for (let i = 0; i < n; i++) {
-      tally.fill(0);
-      tally[label[i]] += 1.5;
-      for (let k = near.start[i]; k < near.start[i + 1]; k++) tally[label[near.list[k]]]++;
-      let b = label[i];
-      for (let c = 0; c < tally.length; c++) if (tally[c] > tally[b]) b = c;
-      next[i] = b;
-    }
-    label = next;
-  }
-  // and no crumbs: a patch smaller than a coin joins whatever it lies on (every colour edge costs triangles)
-  for (let again = 0; again < 2; again++) {
-    const seen = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      if (seen[i]) continue;
-      const patch = [i], round = new Map();
-      seen[i] = 1;
-      for (let q = 0; q < patch.length; q++) for (let k = near.start[patch[q]]; k < near.start[patch[q] + 1]; k++) {
-        const o = near.list[k];
-        if (label[o] !== label[i]) round.set(label[o], (round.get(label[o]) ?? 0) + 1);
-        else if (!seen[o]) (seen[o] = 1), patch.push(o);
-      }
-      if (patch.length < (r.crumb ?? 0.0022) * n && round.size) { const to = [...round].reduce((a, b) => (b[1] > a[1] ? b : a))[0]; patch.forEach((v) => (label[v] = to)); }
-    }
-  }
+  label = settle(label, near, palette.length, r.tidy ?? 8, (r.crumb ?? 0.0022) * n);
+  label = worn(ch, mended(ch, label, palette, held, r), palette, held, r);
+  label = settle(label, near, palette.length, 4, 0.0015 * n);
   // what light the painter put in, relative to its own cloth, smoothed: a little of it is kept, plate by plate
   const mean = palette.map(() => [0, 0]);
   for (let i = 0; i < n; i++) (mean[label[i]][0] += L[i][0]), mean[label[i]][1]++;
@@ -275,9 +250,81 @@ export async function cut(ch, r) {
   for (let i = 0; i < n; i++) attr.set(lin[label[i]], i * 3);
   const w = r.edge ?? 1.6;
   const less = (tris) => ({ index: MeshoptSimplifier.simplifyWithAttributes(ch.index, fat, 3, attr, 3, [w, w, w], null, tris * 3, 0.3, ['Prune'])[0], pos, label, shade, palette, less });
-  return less(r.tris ?? 5000);
+  return less(r.tris ?? PLANES);
+}
+/**
+ * Edges between colours made fit to cut along: a vertex goes with most of its neighbours, a few times over (ink lines and
+ * stitching go, plates stay), and then no crumbs: a patch of fewer than `coin` vertices joins whatever it lies on, because every
+ * colour edge costs triangles.
+ */
+function settle(label, near, colours, times, coin) {
+  const n = label.length;
+  for (let it = 0; it < times; it++) {
+    const next = label.slice(), tally = new Float32Array(colours);
+    for (let i = 0; i < n; i++) {
+      tally.fill(0);
+      tally[label[i]] += 1.5;
+      for (let k = near.start[i]; k < near.start[i + 1]; k++) tally[label[near.list[k]]]++;
+      let b = label[i];
+      for (let c = 0; c < tally.length; c++) if (tally[c] > tally[b]) b = c;
+      next[i] = b;
+    }
+    label = next;
+  }
+  for (let again = 0; again < 2; again++) {
+    const seen = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      if (seen[i]) continue;
+      const patch = [i], round = new Map();
+      seen[i] = 1;
+      for (let q = 0; q < patch.length; q++) for (let k = near.start[patch[q]]; k < near.start[patch[q] + 1]; k++) {
+        const o = near.list[k];
+        if (label[o] !== label[i]) round.set(label[o], (round.get(label[o]) ?? 0) + 1);
+        else if (!seen[o]) (seen[o] = 1), patch.push(o);
+      }
+      if (patch.length < coin && round.size) { const to = [...round].reduce((a, b) => (b[1] > a[1] ? b : a))[0]; patch.forEach((v) => (label[v] = to)); }
+    }
+  }
+  return label;
+}
+
+/** The bare skin in a recipe: the first colour of the hands. */
+const skinOf = (r) => new Set(Object.entries(r.paint).flatMap(([re, rows]) => (/Hand/.test(re) ? [rows[0][1]] : [])));
+/** What has been let in where the cloth gave out: `r.sewn` rows of [colour, joint, [x, y] from it, [half width, half height], front 1 or back -1]. */
+function mended(ch, label, palette, held, r) {
+  const skin = skinOf(r);
+  for (const [hex, bone, [dx, dy], [w, h], side = 1] of r.sewn ?? []) {
+    const l = palette.includes(hex) ? palette.indexOf(hex) : palette.push(hex) - 1, limb = /Leg/.test(bone) ? new RegExp(`${/^Left/.test(bone) ? 'Left' : 'Right'}.*Leg`) : /Spine|Hips|UpLeg/, at = ch.at[bone];
+    for (let i = 0; i < label.length; i++) if (limb.test(held[i]) && !skin.has(palette[label[i]]) && Math.abs(ch.pos[i * 3] - at[0] - dx) < w && Math.abs(ch.pos[i * 3 + 1] - at[1] - dy) < h && (ch.pos[i * 3 + 2] - at[2]) * side > 0.02) label[i] = l;
+  }
+  return label;
+}
+
+const mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+/**
+ * What years on the water do to clothes: nobody out here owns anything clean. In whole areas with an edge to them, as the rest
+ * of the cast wears its colours: dark to the shin with bilge, a pale tide mark above it, and shoulders the sun has been at.
+ * Skin (the first colour of the hands), and hands and heads, are left alone.
+ */
+function worn(ch, label, palette, held, r) {
+  const n = label.length, skin = skinOf(r), made = new Map(), N = new Float32Array(n * 3), P = ch.pos;
+  for (let t = 0; t < ch.index.length; t += 3) {
+    const v = [0, 1, 2].map((k) => ch.index[t + k]), [a, b, c] = v.map((i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), f = M.cross(M.sub(b, a), M.sub(c, a));
+    for (const i of v) for (let k = 0; k < 3; k++) N[i * 3 + k] += f[k];
+  }
+  const as = (l, to, k) => { const key = `${l}${to}`; if (!made.has(key)) made.set(key, palette.push(mix(palette[l], to, k)) - 1); return made.get(key); };
+  const wet = ch.at.LeftLeg[1] * 0.66;
+  return label.map((l, i) => {
+    if (skin.has(palette[l]) || /Head|Neck|Hand/.test(held[i])) return l;
+    const [x, y, z] = P.subarray(i * 3, i * 3 + 3), edge = wet + 0.022 * Math.sin(x * 31 + 1) + 0.018 * Math.sin(z * 37);
+    if (/Leg|Foot|Toe/.test(held[i])) return y < edge ? as(l, '#3a3029', 0.42) : y < edge + 0.05 ? as(l, '#ddd2b8', 0.4) : l;
+    const up = N[i * 3 + 1] / (Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1);
+    return up > 0.5 && y > ch.at.Spine2[1] && !/ForeArm/.test(held[i]) ? as(l, '#e6dcc4', 0.3) : l;
+  });
 }
 const CARE = { Head: 0.9, Hand: 0.25 };
+/** How many planes a body is cut in: few enough that a sleeve is five or six of them, like the people cut for the game by hand. */
+export const PLANES = 3600;
 
 function neighbours(index, n) {
   const start = new Uint32Array(n + 1);
@@ -298,11 +345,24 @@ function crumbs({ index, pos }) {
   return (t) => size.get(find(key(index[t]))) < 12;
 }
 
+/** Bigger heads, hands and boots than life, as everybody in Driftholm has: they are read from a boat's length away. */
+const HEAVY = { Head: 1.09, Hand: 1.14, Foot: 1.08, ToeBase: 1.08 };
+function heavy(ch, p, w) {
+  const out = [...p];
+  for (const [b, x] of w) {
+    const name = BONES[b].slice(10), k = HEAVY[name.replace(/^(Left|Right)/, '')];
+    if (!k) continue;
+    const from = ch.at[name === 'Head' ? 'Neck' : name.replace('ToeBase', 'Foot')];
+    for (let a = 0; a < 3; a++) out[a] += (p[a] - from[a]) * (k - 1) * x * (/Foot|Toe/.test(name) && a === 1 ? 0 : 1); // (soles stay on the deck)
+  }
+  return out;
+}
+
 /**
  * Flat-coloured plates from a cut body plus kit pieces ({ tris: [[p, p, p, hex]...], bone }). A plate is lit as one plane
  * where it turns by less than `crease` (cos) and breaks hard where it turns by more, or where the colour changes.
  */
-export function plates(ch, body, kit = [], { light = 0.5, crease = 0.86 } = {}) {
+export function plates(ch, body, kit = [], { light = 0.34, crease = 0.93 } = {}) {
   const F = [], lin = body.palette.map(linear), pos = body.pos;
   const face = (p, ids, col, w) => {
     const c = M.cross(M.sub(p[1], p[0]), M.sub(p[2], p[0])), l = Math.hypot(...c);
@@ -340,7 +400,7 @@ export function plates(ch, body, kit = [], { light = 0.5, crease = 0.86 } = {}) 
   });
   const n = V.length, out = { index, position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3), joints: new Uint8Array(n * 4), weights: new Float32Array(n * 4) };
   V.forEach((v, i) => {
-    out.position.set(v.p, i * 3);
+    out.position.set(heavy(ch, v.p, v.w), i * 3);
     out.normal.set(v.nrm, i * 3);
     out.color.set(v.col, i * 3);
     const w = [...v.w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = w.reduce((s, x) => s + x[1], 0);

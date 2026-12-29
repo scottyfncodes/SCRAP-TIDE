@@ -6,6 +6,7 @@
 // wrecks are worked. She stalks, lines up (a horn and a red lane on the water), charges, then wallows broadside: the
 // only time a harpoon bites. At 5 and 2 plates left she calls her riders (the raider sea event). Leave the eye for long
 // and she patches up; sink her and the Summit's beach is yours.
+import { SUN_GOLD } from '../data/items';
 import * as THREE from 'three';
 import type { Game } from './game';
 import { SUMMIT, STRIKE, QUEEN, inEye, inEyewall, strikeOutcome, strikePoint, queenEntry, queenHit, chargeHits } from '../data/summit';
@@ -56,7 +57,7 @@ export class Summit {
     // the eye: first arrival
     if (atSea && inEye(b.x, b.z) && !d.flags.includes('summit_eye')) {
       d.flags.push('summit_eye');
-      g.ui.stamp('THE EYE', 'Calm water inside the Stormwall', '#f0c445');
+      g.ui.stamp('THE EYE', 'Calm water inside the Stormwall', SUN_GOLD);
       audio.discover(4);
       g.haptic([40, 40, 90]);
       setTimeout(() => g.crewBark('region', { stormwall: true }, { specificOnly: true, force: true }), 2600);
@@ -212,8 +213,8 @@ export class Summit {
     g.kick(grade === 'perfect' ? 0.25 : 0.14);
     g.haptic(grade === 'perfect' ? [40, 30, 90] : 50);
     g.foam.emit(to.clone().setY(0.4), 30, '#ffffff', 3, 4, 1, 8, 1);
-    if (q.hp > 0) g.ui.stamp(grade === 'perfect' ? 'PERFECT! TWO PLATES' : 'HARPOONED!', `${q.hp} plate${q.hp === 1 ? '' : 's'} left`, '#f0c445');
-    else g.ui.stamp('SHE’S GOING DOWN!', 'The Iron Queen is sinking', '#f0c445');
+    if (q.hp > 0) g.ui.stamp(grade === 'perfect' ? 'PERFECT! TWO PLATES' : 'HARPOONED!', `${q.hp} plate${q.hp === 1 ? '' : 's'} left`, SUN_GOLD);
+    else g.ui.stamp('SHE’S GOING DOWN!', 'The Iron Queen is sinking', SUN_GOLD);
     g.ui.bossBar('The Iron Queen', q.hp / QUEEN.hp);
     g.store.data.raidersRepelled++;
     if (q.hp <= 0) {
@@ -312,7 +313,7 @@ export class Summit {
         if (q.t > QUEEN.charge || out) {
           q.state = 'exposed';
           q.t = 0;
-          g.ui.stamp('SHE’S WALLOWING!', g.store.stats.harpoon ? 'HARPOON HER NOW' : 'You need a harpoon to hurt her', '#f0c445');
+          g.ui.stamp('SHE’S WALLOWING!', g.store.stats.harpoon ? 'HARPOON HER NOW' : 'You need a harpoon to hurt her', SUN_GOLD);
         }
         break;
       }
@@ -365,7 +366,7 @@ export class Summit {
     if (!d.flags.includes('queen_sunk')) d.flags.push('queen_sunk');
     const loot = [{ id: 'queen_mask', n: 1 }, { id: 'alloy_plate', n: 4 }, { id: 'engine_parts', n: 3 }, { id: 'gold_bar', n: 2 }];
     for (const l of loot) g.gain(l.id, l.n, 'the Iron Queen', { force: true, reveal: 'none' });
-    g.ui.stamp('THE QUEEN IS SUNK', 'Rustfang’s flagship is on the bottom', '#f0c445');
+    g.ui.stamp('THE QUEEN IS SUNK', 'Rustfang’s flagship is on the bottom', SUN_GOLD);
     g.crewCheer(600);
     pack.sting('discovery', 0.9);
     g.ui.revealChest('The Iron Queen', loot, 'Sunk in the eye of the Stormwall. The Summit’s beach is yours.', 'legendary');

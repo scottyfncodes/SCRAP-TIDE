@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Game } from './game';
 import { buildRaiderRunner, poseRaider, mountRider, type RaiderRunner } from '../world/raiderRunner';
 import { angleDiff, clamp } from '../core/noise';
-import { item } from '../data/items';
+import { item, SUN_GOLD } from '../data/items';
 import { raiderSteal } from './vehicles';
 import { vetchInRaid } from '../data/strangers';
 import { audio } from '../audio/audio';
@@ -109,7 +109,7 @@ export class RaiderRun {
       this.stolen--;
       s.commit();
     }
-    this.g.ui.toast(back ? `${how}! You got your ${item(r.loot!.id).name} back.` : `${how}! One raider down.`, { icon: back ? r.loot!.id : undefined, color: '#f0c445', life: 2.5 });
+    this.g.ui.toast(back ? `${how}! You got your ${item(r.loot!.id).name} back.` : `${how}! One raider down.`, { icon: back ? r.loot!.id : undefined, color: SUN_GOLD, life: 2.5 });
     r.loot = null;
   }
 
@@ -128,7 +128,7 @@ export class RaiderRun {
       if (r) {
         r.turned = true;
         r.state = 'flee';
-        if (!g.crewBark('repelled', {}, { prefer: 'defender', force: true })) g.ui.toast('One of them sees Ines, and turns for home.', { color: '#f0c445', life: 3 });
+        if (!g.crewBark('repelled', {}, { prefer: 'defender', force: true })) g.ui.toast('One of them sees Ines, and turns for home.', { color: SUN_GOLD, life: 3 });
       }
     }
     // somebody you helped is still on their channel
@@ -138,7 +138,7 @@ export class RaiderRun {
       if (r) {
         r.turned = true;
         r.state = 'flee';
-        g.ui.toast('On Rustfang’s own channel: “Harbour guard! Everybody out!” One of them turns for home. You know that voice.', { color: '#f0c445', life: 5 });
+        g.ui.toast('On Rustfang’s own channel: “Harbour guard! Everybody out!” One of them turns for home. You know that voice.', { color: SUN_GOLD, life: 5 });
         audio.discover(1);
       }
     }
@@ -222,7 +222,7 @@ export class RaiderRun {
   }
 
   private finish(won: boolean, msg: string): 'won' | 'lost' {
-    this.g.ui.stamp(won ? 'RAIDERS BEATEN' : 'RAIDERS GONE', msg, won ? '#f0c445' : '#c9b48a');
+    this.g.ui.stamp(won ? 'RAIDERS BEATEN' : 'RAIDERS GONE', msg, won ? SUN_GOLD : '#c9b48a');
     for (const r of this.riders) if (r.state !== 'out') r.state = 'flee';
     setTimeout(() => this.clear(), 4000);
     this.active = false;

@@ -5,7 +5,7 @@ import { ARCS } from '../data/arcs';
 import { openRumours, canReach } from '../game/leads';
 import { SHIP_NAMES, REFIT_STAGES, RENOWN, refitStage, renownTitle } from '../data/renown';
 import { CONTRACT_MAP, boardFor, contractReady, contractProgress, standingRank, gardenStage, freshFood, GARDENS, GARDEN_POINTS, MAX_ACTIVE, type PortId } from '../data/contracts';
-import { ITEMS, CATALOG_ITEMS, ITEM_MAP, RARITY_COLOR, RARITY_LABEL, RARITY_ORDER, CATEGORY_LABEL, LIVING_GREEN, isLiving, item, type Category } from '../data/items';
+import { ITEMS, CATALOG_ITEMS, ITEM_MAP, RARITY_COLOR, RARITY_INK, RARITY_LABEL, RARITY_ORDER, CATEGORY_LABEL, LIVING_GREEN, isLiving, item, SUN_GOLD, type Category } from '../data/items';
 import { UPGRADES, VESSELS, COSMETICS, COSMETIC_MAP, SLOT_LABEL, SLOT_ORDER, UPGRADE_MAP, paintSwatch, type Cost } from '../data/ship';
 import { RECIPES } from '../data/crafting';
 import { CREW, CREW_MAP, ROLE_INFO } from '../data/crew';
@@ -627,7 +627,7 @@ export class UI {
     audio.discover(sc.sunk ? 0 : 4);
     this.queueReveal(() => {
       const row = (k: string, v: string) => `<tr><td>${k}</td><td>${v}</td></tr>`;
-      const node = el(`<div class="reveal daily-end${sc.sunk ? ' loss' : ''}"><div class="reveal-card" style="--rc:#f0c445"><div class="rays"></div>
+      const node = el(`<div class="reveal daily-end${sc.sunk ? ' loss' : ''}"><div class="reveal-card" style="--rc:${SUN_GOLD}"><div class="rays"></div>
         <div class="r-kicker">Daily Tide · ${date}</div>
         <div class="r-name">${sc.sunk ? 'Swamped' : `${sc.total} points`}${best ? ' <span class="best">new best</span>' : ''}</div>
         <table class="d-score">${row('Hold banked', `${sc.banked}g`)}${row('Perfect pulls', `${sc.perfects} × 10`)}${row('Sea events beaten', `${sc.events} × 25`)}${row('Legendary finds', `${sc.legendary} × 50`)}${sc.sunk ? row('Swamped', 'score 0') : ''}<tr class="tot"><td>Total</td><td>${sc.total}</td></tr></table>
@@ -653,12 +653,12 @@ export class UI {
   /** The balloon spotted something: a short ping toast (loop pass Phase 4). */
   markPing(kind: string) {
     const label: Record<string, string> = { wreck: 'Wreck', wreck_rare: 'Rare wreck', wreck_legendary: 'LEGENDARY wreck', storm: 'Storm edge', wave: 'Rogue wave', rival: 'Rival' };
-    this.toast(`Marked: ${label[kind] ?? kind}`, { color: kind === 'wreck_legendary' ? '#f0c445' : kind === 'wreck_rare' ? '#4f9ad8' : '#d9cfb4', life: 1.6 });
+    this.toast(`Marked: ${label[kind] ?? kind}`, { color: kind === 'wreck_legendary' ? SUN_GOLD : kind === 'wreck_rare' ? '#4f9ad8' : '#d9cfb4', life: 1.6 });
     audio.ui();
   }
 
   /** A big, short banner in the middle of the screen (banking a hold, a perfect haul). */
-  stamp(title: string, sub = '', color = '#f0c445') {
+  stamp(title: string, sub = '', color = SUN_GOLD) {
     const n = el(`<div class="stamp" style="--sc:${color}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`);
     this.hud.querySelector('.stamp')?.remove(); // one at a time: the newest news takes the place, never prints over the last
     this.hud.append(n);
@@ -755,7 +755,7 @@ export class UI {
       }
     }
     const cos = Math.cos(camYaw), sin = Math.sin(camYaw);
-    const col: Record<string, string> = { site: '#e8b83a', site_done: 'rgba(232,184,58,.32)', town: '#9fd0c8', cache: '#d9c8a0', raider: '#ff5a2a', castaway: '#f2ede0', stranger: '#ff8a4a', plant: LIVING_GREEN, wreck: '#d9cfb4', wreck_rare: '#4f9ad8', wreck_legendary: '#f0c445', boat: '#ffffff', mark: '#ffffff', mark_storm: '#9aa9b4', mark_wave: '#e9fbf6', mark_rival: '#ff7a5c' };
+    const col: Record<string, string> = { site: SUN_GOLD, site_done: 'rgba(229,198,94,.32)', town: '#9fd0c8', cache: '#d9c8a0', raider: '#ff5a2a', castaway: '#f2ede0', stranger: '#ff8a4a', plant: LIVING_GREEN, wreck: '#d9cfb4', wreck_rare: '#4f9ad8', wreck_legendary: SUN_GOLD, boat: '#ffffff', mark: '#ffffff', mark_storm: '#9aa9b4', mark_wave: '#e9fbf6', mark_rival: '#ff7a5c' };
     for (const b of blips) {
       // world → screen: camera forward is up
       const fx = b.x * sin + b.z * cos; // forward component
@@ -860,7 +860,7 @@ export class UI {
         o.onPull?.(grade, pull / o.pulls);
         this.game.haptic(grade === 'perfect' ? [20, 30, 40] : ok ? 25 : [10, 30, 10]);
         msg.textContent = grade === 'perfect' ? 'PERFECT! Bonus loot!' : ok ? ['Got a bite of steel!', 'It’s coming up!', 'Heavy… heavy… YES!'][hits - 1] ?? 'Hauled!' : 'Slipped, but it’s still on the hook';
-        msg.style.color = grade === 'perfect' ? '#f0c445' : ok ? '#a5e3c8' : '#f0a27a';
+        msg.style.color = grade === 'perfect' ? SUN_GOLD : ok ? '#a5e3c8' : '#f0a27a';
         wrap.querySelector('.winch')!.classList.remove('w-pop');
         void (wrap.querySelector('.winch') as HTMLElement).offsetWidth;
         if (grade === 'perfect') wrap.querySelector('.winch')!.classList.add('w-pop');
@@ -959,23 +959,45 @@ export class UI {
     const c = el(`<div class="narr${this.modalOpen ? ' over' : ''}" style="--life:${life.toFixed(2)}s" role="status" aria-live="polite"><div class="narr-face">${portraitSVG(who.portrait)}</div><div class="narr-body"><div class="narr-who">${who.name} <span>${who.tag}</span><i></i><i></i><i></i></div><div class="narr-text">${text}</div></div></div>`);
     this.root.append(c);
     this.captionEl = c;
+    this.seatCaption();
     setTimeout(() => {
-      c.remove();
-      if (this.captionEl === c) this.captionEl = null;
+      if (this.captionEl === c) this.captionOff();
+      else c.remove();
     }, life * 1000 + 450);
   }
   captionOff() {
     this.captionEl?.remove();
     this.captionEl = null;
+    this.seatCaption();
   }
   private captionEl: HTMLElement | null = null;
   /** A card or sheet opened or closed while someone was talking: the radio moves clear of it, or back. */
   private seatCaption() {
     this.captionEl?.classList.toggle('over', this.modalOpen);
+    this.captionEl?.classList.remove('docked', 'foot');
+    this.radioWatch?.disconnect();
+    this.root.querySelectorAll('.radio').forEach((e) => e.classList.remove('radio'));
+    if (!this.captionEl || !this.modalOpen) return;
+    // the radio hangs in the open strip above a card or sheet; one tall enough to reach it makes room instead, so the
+    // radio never lies over a title. Watched, because a panel fills in (and changes tab) after it opens. Offsets, not
+    // on-screen boxes: the card is still sliding in.
+    const caption = this.captionEl, wrap = this.revealOpen ? this.root.querySelector<HTMLElement>('.reveal') : this.sheet;
+    const card = wrap?.querySelector<HTMLElement>('.reveal-card, .sheet');
+    if (!wrap || !card) return;
+    this.radioWatch = new ResizeObserver(() => {
+      if (card.offsetTop >= caption.offsetTop + caption.offsetHeight + 6) return;
+      this.radioWatch!.disconnect();
+      wrap.style.setProperty('--radio', `${caption.offsetHeight + 8}px`);
+      wrap.classList.add('radio');
+      caption.classList.add('docked');
+      if (card.classList.contains('sheet')) caption.classList.add('foot');
+    });
+    this.radioWatch.observe(card);
   }
+  private radioWatch: ResizeObserver | null = null;
 
   toast(text: string, opts: { icon?: string; color?: string; life?: number } = {}) {
-    const t = el(`<div class="toast" style="--c:${opts.color ?? '#f4c542'};--life:${opts.life ?? 2.6}s">${opts.icon ? iconSVG(opts.icon, { size: 28 }) : ''}<span>${text}</span></div>`);
+    const t = el(`<div class="toast" style="--c:${opts.color ?? SUN_GOLD};--life:${opts.life ?? 2.6}s">${opts.icon ? iconSVG(opts.icon, { size: 28 }) : ''}<span>${text}</span></div>`);
     this.toastsEl.append(t);
     while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
     setTimeout(() => t.remove(), (opts.life ?? 2.6) * 1000 + 500);
@@ -992,7 +1014,7 @@ export class UI {
   /** An honour from the Salvage Log: a gold toast with a medal (the $10 pass, Phase 3). */
   honour(name: string) {
     audio.discover(2);
-    const t = el(`<div class="toast honour-toast" style="--c:#f0c445;--life:3.6s">${glyph('medal')}<span><small>Honour earned</small><b>${name}</b></span></div>`);
+    const t = el(`<div class="toast honour-toast" style="--c:${SUN_GOLD};--life:3.6s">${glyph('medal')}<span><small>Honour earned</small><b>${name}</b></span></div>`);
     this.toastsEl.append(t);
     while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
     setTimeout(() => t.remove(), 4100);
@@ -1020,7 +1042,6 @@ export class UI {
       return;
     }
     this.revealOpen = true;
-    this.seatCaption();
     const node = make();
     const close = () => {
       node.remove();
@@ -1032,6 +1053,7 @@ export class UI {
       close();
     });
     this.root.append(node);
+    this.seatCaption();
   }
 
   revealItem(id: string, n: number, isNew: boolean) {
@@ -1047,7 +1069,7 @@ export class UI {
         <div class="r-kicker">${alive ? 'Living green' : isNew ? 'New Discovery!' : 'Found'}</div>
         <div class="r-icon">${iconSVG(id, { size: 120 })}</div>
         <div class="r-name">${d.name}${n > 1 ? ` ×${n}` : ''}</div>
-        <span class="r-rarity" style="background:${rc}">${RARITY_LABEL[d.rarity]} · ${CATEGORY_LABEL[d.category]}</span>
+        <span class="r-rarity" style="background:${rc};color:${RARITY_INK[d.rarity]}">${RARITY_LABEL[d.rarity]} · ${CATEGORY_LABEL[d.category]}</span>
         <div class="r-desc">${d.desc}</div>
         <button class="btn r-ok" style="min-width:160px">${isNew ? 'Add to Catalog' : 'Stow it'}</button></div></div>`)
     );
@@ -1057,7 +1079,7 @@ export class UI {
     // loot pass Phase 2: rarest first; each chip flips in with its tier colour; Rare and Legendary get a stamp
     const sorted = [...loot].sort((a, b) => tierRank(tierOf(b.id)) - tierRank(tierOf(a.id)));
     const hi = best === 'rare' || best === 'legendary';
-    const rc = hi ? TIER_COLOR[best] : '#ffd25e';
+    const rc = hi ? TIER_COLOR[best] : SUN_GOLD;
     if (hi) setTimeout(() => audio.discover(best === 'legendary' ? 5 : 3), 350);
     this.queueReveal(() =>
       el(`<div class="reveal tier-${best}"><div class="reveal-card" style="--rc:${rc}"><div class="rays"></div>
@@ -1080,7 +1102,7 @@ export class UI {
         <div class="r-kicker">Found growing on ${where}</div>
         <div class="r-icon">${iconSVG(main.id, { size: 120 })}</div>
         <div class="r-name">${d.name}</div>
-        <span class="r-rarity" style="background:${RARITY_COLOR[d.rarity]}">${RARITY_LABEL[d.rarity]} · Living green</span>
+        <span class="r-rarity" style="background:${RARITY_COLOR[d.rarity]};color:${RARITY_INK[d.rarity]}">${RARITY_LABEL[d.rarity]} · Living green</span>
         <div class="r-desc">${d.desc}</div>
         ${loot.length > 1 ? `<div class="r-loot">${loot.map((l, i) => `<div class="lchip" style="--c:${isLiving(l.id) ? LIVING_GREEN : RARITY_COLOR[item(l.id).rarity]};animation-delay:${0.15 + i * 0.12}s">${iconSVG(l.id, { size: 30 })}${item(l.id).name}${l.n > 1 ? ` ×${l.n}` : ''}</div>`).join('')}</div>` : ''}
         <div class="r-note">${rarer >= 3 ? 'Every settlement on the water will want this. Keep it out of the salt and away from raiders.' : rarer >= 2 ? 'A healthy green plant. People will stop you on the dock to look at it.' : 'Small, but alive. Out here that counts for a lot.'}</div>
@@ -1123,7 +1145,7 @@ export class UI {
   revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; face?: CrewId; disabled?: boolean; pick: () => void }[]) {
     options = [...options].sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled)); // what you can't pay for goes last
     this.queueReveal(() => {
-      const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:#d6a62a"><div class="rays"></div>
+      const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:${SUN_GOLD}"><div class="rays"></div>
         <div class="r-kicker">${kicker}</div><div class="r-name">${title}</div><div class="r-desc">${body}</div>
         <div class="choices">${options.map((o, i) => `<button class="btn ${i ? 'ghost' : ''} choice${o.face ? ' by-crew' : ''}" data-i="${i}"${o.disabled ? ' disabled' : ''}>${o.face ? `<span class="crew-face">${portraitSVG(o.face)}</span>` : ''}${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
         <button class="r-ok" hidden></button></div></div>`);
@@ -1140,7 +1162,7 @@ export class UI {
   promptShipName(current: string, onName: (name: string) => void) {
     this.queueReveal(() => {
       const picks = [...SHIP_NAMES].sort(() => Math.random() - 0.5).slice(0, 4);
-      const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:#d6a62a"><div class="rays"></div>
+      const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:${SUN_GOLD}"><div class="rays"></div>
         <div class="r-kicker">Every boat on the water has a name</div><div class="r-name">Name her</div>
         <div class="r-desc">Paint it on the stern. Marlo will call her by it, and so will everyone else.</div>
         <input class="ship-name" maxlength="24" autocomplete="off" spellcheck="false" placeholder="${picks[0]}" value="${current.replace(/"/g, '')}">
@@ -1413,7 +1435,7 @@ export class UI {
     }[why];
     this.closePanel();
     this.queueReveal(() => {
-      const node = el(`<div class="reveal unlock"><div class="reveal-card" style="--rc:#f0c445"><div class="rays"></div>
+      const node = el(`<div class="reveal unlock"><div class="reveal-card" style="--rc:${SUN_GOLD}"><div class="rays"></div>
         <div class="r-kicker">SCRAP TIDE · free demo</div>
         <div class="r-name">The sea goes on</div>
         <div class="r-desc">${lead}</div>
@@ -1498,7 +1520,7 @@ export class UI {
     const go = () => {
       if (this.root.querySelector('.title-screen')) return void setTimeout(go, 400);
       audio.discover(4);
-      this.stamp('FULL GAME UNLOCKED', 'The whole sea is yours', '#f0c445');
+      this.stamp('FULL GAME UNLOCKED', 'The whole sea is yours', SUN_GOLD);
       this.game.fullUnlocked();
     };
     go();
@@ -1508,7 +1530,7 @@ export class UI {
   titleNote(text: string) {
     const t = this.root.querySelector('.title-screen .ts-demo');
     if (t) t.textContent = text;
-    else this.toast(text, { color: '#f0c445', life: 5 });
+    else this.toast(text, { color: SUN_GOLD, life: 5 });
   }
 
   // ───────── title ─────────
@@ -1993,7 +2015,7 @@ export class UI {
           // a paint's swatch is what it looks like on this vessel (unpainted: the skiff's found colours, the Ironwake's steel)
           const [c0, c1] = slot === 'paint' ? paintSwatch(c.id, s.data.vessel) : c.colors;
           const bg = c.id === 'flag_none' ? 'repeating-linear-gradient(45deg,#ddd 0 6px,#fff 6px 12px)' : `linear-gradient(135deg, ${c0} 0 55%, ${c1} 55%)`;
-          const sw = el(`<button class="swatch ${on ? 'on' : ''} ${!owned && !(shop && c.cost) ? 'locked' : ''}"><div class="sw" style="background:${bg}"></div>${c.name}<div style="color:${RARITY_COLOR[c.rarity]};font-weight:900">${how}</div></button>`);
+          const sw = el(`<button class="swatch ${on ? 'on' : ''} ${!owned && !(shop && c.cost) ? 'locked' : ''}"><div class="sw" style="background:${bg};border-bottom:3px solid ${RARITY_COLOR[c.rarity]}"></div>${c.name}<div class="sw-how">${how}</div></button>`);
           sw.addEventListener('click', () => {
             if (owned) this.game.equip(slot, c.id);
             else if (shop && c.cost) this.game.buyCosmetic(c.id);
@@ -2196,7 +2218,7 @@ export class UI {
         const disc = s.data.discoveries[selected];
         const isl = disc ? disc.where : '';
         body.append(el(`<div class="detail" style="--c:${RARITY_COLOR[d.rarity]}"><div class="d-icon">${iconSVG(d.id, { size: 84 })}</div><div style="flex:1"><h3>${d.name}</h3>
-          <span class="rar" style="background:${TIER_COLOR[tierOf(d.id)]};color:#14110d">${TIER_LABEL[tierOf(d.id)]}</span> <span class="rar" style="background:${RARITY_COLOR[d.rarity]}">${RARITY_LABEL[d.rarity]}</span>${SETS.filter((st) => st.items.includes(d.id)).map((st) => ` <span class="rar" style="background:#2b2f36">⚑ ${st.name}</span>`).join('')}
+          <span class="rar" style="background:${TIER_COLOR[tierOf(d.id)]};color:#14110d">${TIER_LABEL[tierOf(d.id)]}</span> <span class="rar" style="background:${RARITY_COLOR[d.rarity]};color:${RARITY_INK[d.rarity]}">${RARITY_LABEL[d.rarity]}</span>${SETS.filter((st) => st.items.includes(d.id)).map((st) => ` <span class="rar" style="background:#2b2f36">⚑ ${st.name}</span>`).join('')}
           <p>${d.desc}</p><div class="meta"><span>${glyph('pin')}${isl}</span><span>${glyph('calendar')}${new Date(disc.first).toLocaleDateString()}</span><span>Found ×${disc.count}</span><span>Owned ×${s.countOwned(d.id)}</span><span>${CATEGORY_LABEL[d.category]}</span><span>Value ${d.value}g</span>${d.displayable ? `<span>${glyph('display')}Displayable</span>` : ''}</div></div></div>`));
       }
       const groups = tab === 'all' ? cats : [tab as Category];

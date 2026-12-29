@@ -350,7 +350,7 @@ export function deadScrub(rng: RNG, s = 1): THREE.BufferGeometry {
 }
 
 // ── the Last Summit's own green: rooted in the hill, no pot, no planter, no cage ──
-const LEAF = ['#57e05f', '#3fbf55', '#74e06a'];
+export const LEAF = ['#57e05f', '#3fbf55', '#74e06a'];
 
 /** A seedling growing straight out of the ground: a stem and a few open leaves, about 0.6 m. */
 export function wildSeedling(seed = 0): THREE.BufferGeometry {
