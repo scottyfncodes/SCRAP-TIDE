@@ -6,12 +6,19 @@ import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materi
 import * as P from './props';
 import { kitGeo, glowMat, model, characterModel, SMALL_CRAFT } from './assets';
 import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfolk';
-import { RNG, fbm } from '../core/noise';
+import { RNG, fbm, smoothstep } from '../core/noise';
 import { Shanty } from './shanty';
+import { hangingGarden, summitCrag, LAST_TREE, LOW_BEDS, type Works } from './highGround';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
 import { measuring } from '../state/dev';
 import { heroize, inkWorld } from './hero';
 import { harborDecks, harborShoreZ, PIER_DECK_Y, PIER_FINGERS, type Deck } from './decks';
+
+/**
+ * How far along its finger berth `i` lies (even ones to port). The innermost on the starboard finger is left open: it is
+ * straight behind your own mooring, and whatever was tied up there stood between the camera and a docked boat.
+ */
+export const berthX = (i: number, dir: number) => dir * (5 + ((i >> 1) + (i % 2)) * 5.5);
 
 export interface Collider { x: number; z: number; r: number }
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
@@ -47,10 +54,10 @@ export class Environment {
 
   // ───────── terrain ─────────
   private buildTerrain() {
-    const patches: { x: number; z: number; half: number; step: number; style: IslandDef['style'] }[] = [];
+    const patches: { x: number; z: number; half: number; step: number; style: IslandDef['style']; isl?: IslandDef }[] = [];
     for (const isl of ISLANDS) {
       if (isl.id === 'gull') continue;
-      patches.push({ x: isl.x, z: isl.z, half: isl.r * 2.55, step: isl.r > 80 ? 2.6 : isl.r > 45 ? 1.7 : 1.25, style: isl.style });
+      patches.push({ x: isl.x, z: isl.z, half: isl.r * 2.55, step: isl.r > 80 ? 2.6 : isl.r > 45 ? 1.7 : 1.25, style: isl.style, isl });
     }
     const R = WORLD.reef;
     patches.push({ x: R.x, z: R.z, half: R.r + 16, step: 1.35, style: 'sandbar' });
@@ -70,7 +77,7 @@ export class Environment {
         const hx = heightAt(x + 1, z) - h;
         const hz = heightAt(x, z + 1) - h;
         const slope = Math.hypot(hx, hz);
-        terrainColor(c, x, z, h, slope, p.style);
+        terrainColor(c, x, z, h, slope, p.style, p.isl);
         cols[i * 3] = c.r;
         cols[i * 3 + 1] = c.g;
         cols[i * 3 + 2] = c.b;
@@ -95,6 +102,8 @@ export class Environment {
     for (const l of isl.landmarks) exclude.push({ x: isl.x + l.x, z: isl.z + l.z, r: l.type === 'wreck' ? 14 : l.type === 'lighthouse' ? 6 : l.type === 'cave' ? 7 : 5 });
     for (const f of isl.finds) exclude.push({ x: isl.x + f.x, z: isl.z + f.z, r: 3 });
     for (const m of TREASURE_MAPS) if (m.island === isl.id) exclude.push({ x: isl.x + m.x, z: isl.z + m.z, r: 4 });
+    if (isl.id === 'mossjaw') for (const b of LOW_BEDS) exclude.push({ x: isl.x + b.x, z: isl.z + b.z, r: 3.2 });
+    for (const w of isl.terraces?.ways ?? []) for (let d = 8; d < isl.r * 1.1; d += 3) exclude.push({ x: isl.x + Math.cos(w) * d, z: isl.z + Math.sin(w) * d, r: 3 }); // the ways up stay open
     if (isl.style === 'harbor') exclude.push({ x: 0, z: 222, r: 85 }); // town area handled separately
 
     const free = (x: number, z: number, r: number) => {
@@ -267,8 +276,14 @@ export class Environment {
       }
     }
 
-    if (isl.id === 'mossjaw') this.lastGarden(isl, geos, glows);
-    if (isl.id === 'summit') this.wildHill(isl, geos, glows);
+    if (isl.id === 'mossjaw') {
+      this.lastGarden(isl, geos, glows);
+      this.keep(hangingGarden(isl), geos, glows, sway);
+    }
+    if (isl.id === 'summit') {
+      this.wildHill(isl, geos, glows);
+      this.keep(summitCrag(isl), geos, glows, sway);
+    }
     if (geos.length) {
       const m = new THREE.Mesh(merge(geos), vcMat());
       m.castShadow = true;
@@ -284,6 +299,13 @@ export class Environment {
     }
   }
 
+  private keep(g: Works, geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[], sway: THREE.BufferGeometry[]) {
+    geos.push(...g.geos);
+    glows.push(...g.glows);
+    sway.push(...g.sway);
+    this.colliders.push(...g.colliders);
+  }
+
   /** Canopy Rise: the exceptional settlement. The last tree, a greenhouse, guarded beds, scrap walls and a lookout. */
   private lastGarden(isl: IslandDef, geos: THREE.BufferGeometry[], glows: THREE.BufferGeometry[]) {
     const at = (lx: number, lz: number) => ({ x: isl.x + lx, z: isl.z + lz, y: heightAt(isl.x + lx, isl.z + lz) });
@@ -296,21 +318,17 @@ export class Environment {
       }
       return p;
     };
-    const tree = put('last_tree', 'tb_flora_kit', 12, 6, 0.4, 1.25, 0.4);
+    const tree = put('last_tree', 'tb_flora_kit', LAST_TREE.x, LAST_TREE.z, 0.4, 1.25, 0.4);
     this.colliders.push({ x: tree.x, z: tree.z, r: 3.6 });
-    this.landmarkGreen = new THREE.Vector3(tree.x, tree.y + 9, tree.z);
+    this.landmarkGreen = new THREE.Vector3(tree.x, tree.y + 13, tree.z);
     const gh = put('greenhouse', 'tb_flora_kit', -20, -6, 0, 1, 0.1);
     for (const dx of [-2.4, 0, 2.4]) this.colliders.push({ x: gh.x + dx, z: gh.z, r: 2.3 });
-    for (const [lx, lz] of [[22, 14], [22, 21]] as const) {
-      const g = put('garden_plot', 'tb_flora_kit', lx, lz, 0, 1, 0.15);
-      this.colliders.push({ x: g.x - 1.6, z: g.z, r: 2 }, { x: g.x + 1.6, z: g.z, r: 2 });
-    }
-    // the scrap ring that kept everyone else out
-    const cx = 12, cz = 6, R = 24;
-    for (const a of [0.15, 1.35, 4.9, 5.75]) {
-      const lx = cx + Math.cos(a) * R, lz = cz + Math.sin(a) * R;
-      const w = put(a > 4 ? 'atoll_wall_burnt' : 'atoll_wall', 'tb_atoll_kit', lx, lz, -a - Math.PI / 2, 0.55, 0.75);
-      for (const t of [-3.4, 0, 3.4]) this.colliders.push({ x: w.x - Math.sin(a) * t, z: w.z + Math.cos(a) * t, r: 1.4 });
+    // on the hill's shoulder the ground falls away under it: a plinth of old sleepers
+    geos.push(paint(xf(new THREE.BoxGeometry(7.6, 2.4, 4.3), gh.x, gh.y - 1.15, gh.z), '#5f4d3b', 0.1));
+    // the guarded beds, on the lowest step, either side of the great stair: where the soil was easiest to carry to
+    for (const b of LOW_BEDS) {
+      const g = put('garden_plot', 'tb_flora_kit', b.x, b.z, b.ry, 0.8, 0.15);
+      for (const s of [-1.3, 1.3]) this.colliders.push({ x: g.x + Math.cos(b.ry) * s, z: g.z - Math.sin(b.ry) * s, r: 1.7 });
     }
     const lk = put('watchtower', 'tb_atoll_kit', 30, -2, 0.6, 0.85, 0.9);
     this.colliders.push({ x: lk.x, z: lk.z, r: 2.4 });
@@ -330,7 +348,7 @@ export class Environment {
       if (k.glow) glows.push(k.glow);
     };
     const grow = (geo: THREE.BufferGeometry, lx: number, lz: number, ry: number, sc = 1) => geos.push(xf(geo, isl.x + lx, heightAt(isl.x + lx, isl.z + lz) - 0.06, isl.z + lz, 0, ry, 0, sc));
-    grow(P.wildTree(), -6.6, 7.2, -0.5, 1.15);
+    grow(P.wildTree(), -6.6, 7.2, -0.5, 2.1);
     this.colliders.push({ x: isl.x - 6.6, z: isl.z + 7.2, r: 0.5 });
     for (const [i, [lx, lz, sc]] of ([[-5.2, 8, 1.5], [-3.1, 7.9, 1.1], [-2.7, 9.8, 1.5], [-5.6, 9.4, 1], [-4.6, 6.7, 1.3], [-6.4, 8.6, 0.9], [-3.6, 6.6, 0.9]] as const).entries()) grow(P.wildSeedling(i), lx, lz, i, sc);
     // the wall: a low arc of flat stones, two courses, the big one at the end
@@ -559,7 +577,7 @@ export class Environment {
     // scavenger boats tied up along the fingers: a hatchback on drums, a swan pedalo, a raft of road barriers
     for (let i = 0; i < 5; i++) {
       const f = fingers[i % 2];
-      const x = f.dir * (5 + (i >> 1) * 5.5);
+      const x = berthX(i, f.dir);
       let z = f.z + (i % 2 ? -4 : 4) * (i > 2 ? -1 : 1);
       // the berth nearest the water is the Butcher's: the van you will race to a wreck one day, bow out, headlight on
       const van = i === 1 ? model('tb_butcher_van', 'butcher_van') : null;
@@ -734,7 +752,7 @@ export class Environment {
   }
 }
 
-function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: number, style: IslandDef['style']) {
+function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: number, style: IslandDef['style'], isl?: IslandDef) {
   const n = fbm(x * 0.08, z * 0.08, 2, 3);
   if (h < -0.2) {
     // silted seabed: grey mud fading to murky teal-black in deeper water
@@ -752,9 +770,9 @@ function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: nu
   // salt-bleached grey sand, dead khaki scrub, the odd sickly green hollow, scorched rock
   const sand = new THREE.Color(style === 'harbor' ? '#bfa673' : '#d2b57c');
   // no living green on open ground: dead khaki scrub, packed mud, salt crust. Canopy Rise ('jungle') is dark terraced soil.
-  const grassBase = style === 'jungle' ? '#5f4c30' : style === 'rocky' ? '#9c8250' : style === 'harbor' ? '#a18550' : '#ad9054';
+  const grassBase = style === 'jungle' ? '#5f4c30' : isl?.meadow ? '#938a72' : style === 'rocky' ? '#9c8250' : style === 'harbor' ? '#a18550' : '#ad9054';
   const grass = new THREE.Color(grassBase);
-  const rockC = new THREE.Color(style === 'jungle' ? '#575b50' : '#85735f');
+  const rockC = new THREE.Color(style === 'jungle' ? '#575b50' : isl?.meadow ? '#8c8a80' : '#85735f');
   const grassLine = style === 'sandbar' ? 99 : style === 'rocky' ? 2.2 : 1.6;
   const gt = Math.min(1, Math.max(0, (h - grassLine) / 0.9 + (n - 0.5) * 0.8));
   c.copy(sand).lerp(grass, gt);
@@ -769,4 +787,10 @@ function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: nu
   const junk = fbm(x * 0.13 - 17, z * 0.13 + 4, 2, 11);
   if (junk > 0.64) c.lerp(new THREE.Color(style === 'jungle' ? '#3f3428' : '#5a3220'), Math.min(1, (junk - 0.64) * 4) * (style === 'jungle' ? 0.3 : 0.5));
   c.multiplyScalar(0.9 + n * 0.16);
+  if (isl?.meadow) {
+    // the Last Summit's own grass, thick round the tree and gone in tongues down the ledges
+    const m = isl.meadow, d = Math.hypot(x - isl.x - m.x, z - isl.z - m.z) + (fbm(x * 0.16, z * 0.16, 3, 21) - 0.5) * m.r * 1.1;
+    const green = smoothstep(m.r, m.r * 0.72, d) * (1 - smoothstep(1.4, 2.4, slope));
+    if (green > 0) c.lerp(new THREE.Color(n > 0.52 ? '#679f4c' : '#528a40'), green);
+  }
 }

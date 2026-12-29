@@ -18,7 +18,7 @@ import { glyph, type Glyph } from '../ui/glyphs';
 import * as THREE from 'three';
 import type { Game } from './game';
 import { runnerStats } from '../data/ship';
-import { item } from '../data/items';
+import { item, SUN_GOLD } from '../data/items';
 import { sceneModel, loadModelFiles, modelRequested } from '../world/assets';
 import { releaseDetached } from '../world/lifecycle';
 import { heightAt, swellFactor } from '../world/terrain';
@@ -373,7 +373,7 @@ export class Vehicles {
     this.setHold({ icon: 'flame', label: 'HOLD TO BURN', on: () => (this.burning = true), off: () => (this.burning = false) });
     if (!g.store.data.flags.includes('balloon_tip')) {
       g.store.data.flags.push('balloon_tip');
-      g.ui.toast('Hold BURN to climb, let go to sink. Everything you see from up high goes on your radar.', { color: '#f0c445', life: 4.5 });
+      g.ui.toast('Hold BURN to climb, let go to sink. Everything you see from up high goes on your radar.', { color: SUN_GOLD, life: 4.5 });
     }
   }
 
@@ -395,7 +395,7 @@ export class Vehicles {
     pack.loopGain('tb_balloon_wind', 0);
     g.camYaw = g.boat.heading;
     this.setHold(null);
-    if (this.marks.length) g.ui.toast(`${this.marks.length} mark${this.marks.length > 1 ? 's' : ''} on your radar`, { color: '#f0c445', life: 2.5 });
+    if (this.marks.length) g.ui.toast(`${this.marks.length} mark${this.marks.length > 1 ? 's' : ''} on your radar`, { color: SUN_GOLD, life: 2.5 });
   }
 
   /** The hold button (burner, boost) under the right thumb. */
@@ -533,7 +533,7 @@ export class Vehicles {
     if (!g.store.full && swellFactor(nx, nz) > 0.55) {
       // the free demo is the Drift: the Runner turns back at its edge like the boat does
       this.rSpeed = 0;
-      g.say('demo', 'The free demo ends at the edge of the Drift.', 5, { color: '#f0c445' });
+      g.say('demo', 'The free demo ends at the edge of the Drift.', 5, { color: SUN_GOLD });
     } else if (ground > -0.25 || hitObj) {
       if (isCrash(this.rSpeed, hitObj ? 'object' : 'land')) this.crash(hitObj ? 'Hit a wreck at full tilt' : 'Ran aground at speed');
       else this.rSpeed = 0;
@@ -684,7 +684,7 @@ export class Vehicles {
     g.haptic([40, 40, 80]);
     audio.winch(true);
     setTimeout(() => audio.winch(false), 1200);
-    g.ui.stamp('WINCH LIFT!', 'Fly her back to the boat', '#f0c445');
+    g.ui.stamp('WINCH LIFT!', 'Fly her back to the boat', SUN_GOLD);
   }
   private deliverLift() {
     const g = this.g;

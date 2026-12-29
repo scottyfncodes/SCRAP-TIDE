@@ -14,7 +14,40 @@ function islandWarp(isl: IslandDef, ang: number) {
   return 1 + (n - 0.5) * 2 * amt;
 }
 
+/** How much of a way up is here: 1 on it, 0 away from it. */
+export function onWay(isl: IslandDef, ang: number): number {
+  let k = 0;
+  for (const w of isl.terraces?.ways ?? []) {
+    const d = Math.abs(((ang - w + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+    k = Math.max(k, 1 - smoothstep(isl.terraces!.half, isl.terraces!.half * 1.7, d));
+  }
+  return k;
+}
+
+/** the share of each step that is level ground, before its riser */
+const TREAD = 0.68;
+/** The hill in steps (`terraces`): the same height as the slope at the foot and the head of every riser. */
+function stepped(isl: IslandDef, h: number, ang: number): number {
+  const T = isl.terraces;
+  if (!T || h <= T.from || h >= T.to) return h;
+  const k = (h - T.from) / T.step, i = Math.floor(k), f = k - i;
+  const s = T.from + (i + 0.1 * f + 0.9 * smoothstep(TREAD, 1, f)) * T.step;
+  return s + (h - s) * onWay(isl, ang);
+}
+
+/** Where riser `i` stands on this bearing: metres from the middle to its face, or null if the hill never gets that high. */
+export function riserAt(isl: IslandDef, i: number, ang: number): number | null {
+  const T = isl.terraces!, want = T.from + (i + (1 + TREAD) / 2) * T.step;
+  for (let d = isl.r * 1.3; d > 3; d -= 0.4) if (slopeHeight(isl, isl.x + Math.cos(ang) * d, isl.z + Math.sin(ang) * d) > want) return d;
+  return null;
+}
+
 export function islandHeight(isl: IslandDef, x: number, z: number): number {
+  const h = slopeHeight(isl, x, z);
+  return isl.terraces ? stepped(isl, h, Math.atan2(z - isl.z, x - isl.x)) : h;
+}
+
+function slopeHeight(isl: IslandDef, x: number, z: number): number {
   const dx = x - isl.x;
   const dz = z - isl.z;
   const d = Math.hypot(dx, dz);

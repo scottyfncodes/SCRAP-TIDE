@@ -15,7 +15,7 @@ Personality: resourceful, rugged, adventurous, slightly irreverent, unmistakably
 | Sea Glass | `#168D9C` | Shallows and crest glow, "ready / good" states, progress, the tide in the wordmark |
 | Bleached Sand | `#D7B87B` | Journal pages, horizon haze, letter faces, rag pennants |
 | Oxide Rust | `#A04D30` | Labels, warnings that aren't emergencies, sunsets (not the wordmark: its shadow is the deep abyss plate) |
-| Sun Gold | `#E5C65E` | Primary actions, waypoint, compass, the wordmark's tide-stain, golden-hour sunlight |
+| Sun Gold | `#E5C65E` | Primary actions, waypoint, compass, the wordmark's tide-stain, golden-hour sunlight, Legendary. The only gold: `SUN_GOLD` in code, `--sun-gold` in CSS |
 | Living green | `#57E05F` | Plants and only plants (unchanged from the Waterworld pass) |
 
 World assets may also use five **sun-faded plastic accents** (approved Nov 2026) on small salvage, within a ~10 %

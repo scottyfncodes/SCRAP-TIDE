@@ -25,6 +25,9 @@ export interface ItemDef {
   displayable?: boolean; // can be mounted as a ship trophy
 }
 
+/** Sun Gold (docs/brand): the one gold the interface and the reward moments use. */
+export const SUN_GOLD = '#e5c65e';
+
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 // Survivor-paint rarity scale. Green is deliberately absent: in this world green means *alive* (LIVING_GREEN).
 export const RARITY_COLOR: Record<Rarity, string> = {
@@ -32,8 +35,10 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   uncommon: '#4f9a95',
   rare: '#d08a34',
   epic: '#c0503a',
-  legendary: '#f0c445',
+  legendary: SUN_GOLD,
 };
+/** The lettering that reads on each rarity's plate (at least 4.5:1): dark ink on the pale paints, white on the red. */
+export const RARITY_INK: Record<Rarity, string> = { common: '#14110d', uncommon: '#14110d', rare: '#14110d', epic: '#ffffff', legendary: '#14110d' };
 /** The one saturated colour in the world: living plants, and only living plants. */
 export const LIVING_GREEN = '#57e05f';
 export const RARITY_LABEL: Record<Rarity, string> = {

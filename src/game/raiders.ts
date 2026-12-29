@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { Game } from './game';
 import { RAIDER_ZONES, type RaiderZone } from '../data/world';
-import { item } from '../data/items';
+import { item, SUN_GOLD } from '../data/items';
 import { characterModel, RAIDER_FILE } from '../world/assets';
 import { driftPerson, loadDrift } from '../world/drift';
 import { Person } from '../player/person';
@@ -344,7 +344,7 @@ export class Raiders {
       g.haptic([30, 30, 70]);
       g.ui.stamp('PERFECT SHOT!', 'Tore the loot off his runner');
       const n = g.gain(Math.random() < 0.5 ? 'engine_parts' : 'alloy_plate', 1, 'a Rustfang runner', { reveal: 'none' }) + g.gain('scrap_metal', 2, 'Rustfang flotsam', { reveal: 'none' });
-      if (n) g.ui.toast(`+${n} salvage torn off the raider`, { icon: 'scrap_metal', color: '#f0c445', life: 2.5 });
+      if (n) g.ui.toast(`+${n} salvage torn off the raider`, { icon: 'scrap_metal', color: SUN_GOLD, life: 2.5 });
     } else if (Math.random() < 0.5) {
       const n = g.gain('scrap_metal', 1 + Math.floor(Math.random() * 2), 'Rustfang flotsam', { reveal: 'none' });
       if (n) g.ui.toast(`+${n} Scrap Metal from the raider’s plating`, { icon: 'scrap_metal', color: '#c9b48a', life: 2 });

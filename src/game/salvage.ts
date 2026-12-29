@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Game } from './game';
 import { SALVAGE_SITES, CACHE_POOL, FRAGMENT_MAP, TREASURE_MAP_MAP, type SalvageSiteDef, type LootRoll, type RegionId } from '../data/world';
-import { item } from '../data/items';
+import { item, SUN_GOLD } from '../data/items';
 import { audio } from '../audio/audio';
 import { pack } from '../audio/pack';
 import { haulRolls, perfectBonus } from './haul';
@@ -294,7 +294,7 @@ export class Salvage {
     const p = new THREE.Vector3(g.boat.x, 0.5, g.boat.z);
     g.foam.emit(p, big ? 46 : 32, '#ffffff', 3, 5, 1.2, 8, 1);
     g.flip.burst('splash', p.clone().setY(1.2), big ? 5.5 : 4.5);
-    g.sparkle.emit(p.clone().setY(1.5), big ? 44 : 28, '#ffd25e', 3, 4, 1.2, 5, 0.6);
+    g.sparkle.emit(p.clone().setY(1.5), big ? 44 : 28, SUN_GOLD, 3, 4, 1.2, 5, 0.6);
     g.dirt.emit(p.clone().setY(1.0), big ? 22 : 12, '#6b4a33', 2.4, 4, 1.1, 7, 0.35); // rust flakes and weed off the lift
     audio.haulUp(big);
     g.haptic(big ? [40, 30, 90] : 45);
@@ -361,7 +361,7 @@ export class Salvage {
   haulLifted(site: SalvageSiteDef, tier: string) {
     void tier;
     this.finish({ ...site, rolls: site.rolls + 1 }, 3, 1);
-    this.g.ui.stamp('LANDED ON DECK', 'The winch did what the crane couldn’t', '#f0c445');
+    this.g.ui.stamp('LANDED ON DECK', 'The winch did what the crane couldn’t', SUN_GOLD);
   }
 
   /** A floating supply cache was hooked aboard. */

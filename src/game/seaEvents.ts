@@ -9,6 +9,7 @@
 //  raiders          (Phase 4) Rustfang wave runners circle and snatch from the hold.
 //
 // Pure decisions (dodge, steal, creature hit) are exported for the tests; the class drives the scene.
+import { SUN_GOLD } from '../data/items';
 import * as THREE from 'three';
 import type { Game } from './game';
 import { rogue } from '../world/ocean';
@@ -121,7 +122,7 @@ export class SeaEvents {
         const body = creatureMesh();
         g.scene.add(body);
         a.data = { wreck: w, body, ang: 0, r: 26, hits: 0 };
-        g.ui.stamp('SOMETHING BIG…', 'A legendary wreck, and it is guarded', '#f0c445');
+        g.ui.stamp('SOMETHING BIG…', 'A legendary wreck, and it is guarded', SUN_GOLD);
         audio.thunder(0.6);
         break;
       }
@@ -157,7 +158,7 @@ export class SeaEvents {
       this.beaten++;
       this.g.jobEvent?.({ kind: 'event' } as any);
     }
-    if (msg) this.g.ui.toast(msg, { color: won ? '#f0c445' : '#c9b48a', life: 3 });
+    if (msg) this.g.ui.toast(msg, { color: won ? SUN_GOLD : '#c9b48a', life: 3 });
     this.cleanup(a);
   }
   private cleanup(a: Active) {
@@ -177,7 +178,7 @@ export class SeaEvents {
   /** A wreck was hauled: you won its event. */
   wreckHauled(id: string) {
     for (const a of this.active) if (!a.done && a.data.wreck?.site.id === id) {
-      if (a.kind === 'rival') this.g.ui.stamp('BEAT THEM TO IT!', '+25 Daily Tide points', '#f0c445');
+      if (a.kind === 'rival') this.g.ui.stamp('BEAT THEM TO IT!', '+25 Daily Tide points', SUN_GOLD);
       this.finish(a, true);
     }
   }

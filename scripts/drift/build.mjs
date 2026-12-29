@@ -58,11 +58,11 @@ function sized(p, k) {
 }
 
 async function make(ids) {
-  const [{ readGlb, writeGlb }, { clip, cut, plates, readCharacter, restingFingers }, { kitOf }] = await Promise.all(['glb', 'convert', 'kit'].map((f) => import(`./${f}.mjs`)));
+  const [{ readGlb, writeGlb }, { clip, cut, plates, PLANES, readCharacter, restingFingers }, { kitOf }] = await Promise.all(['glb', 'convert', 'kit'].map((f) => import(`./${f}.mjs`)));
   const anim = readGlb(await fetched('a', ANIMATIONS)), fingers = restingFingers(anim);
   for (const id of ids) {
     const r = CAST[id], ch = readCharacter(await fetched('p', r.from), fingers), body = await cut(ch, r);
-    const mesh = within(BUDGET, 5000, (n) => { const b = body.less(n); return plates(ch, b, kitOf(ch, b, r), r); });
+    const mesh = within(BUDGET, r.tris ?? PLANES, (n) => { const b = body.less(n); return plates(ch, b, kitOf(ch, b, r), r); });
     const clips = Object.entries(r.moves).map(([name, [src, o]]) => clip(anim, src, name, { scale: ch.scale, nodes: ch.nodes, ...o }));
     writeFileSync(made(id), await writeGlb(sized({ name: id, mesh, nodes: ch.nodes, inverseBind: ch.inverseBind, clips }, r.scale ?? 1)));
   }

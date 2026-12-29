@@ -57,7 +57,7 @@ export class RNG {
   int(a: number, b: number) {
     return Math.floor(this.range(a, b + 1));
   }
-  pick<T>(arr: T[]): T {
+  pick<T>(arr: readonly T[]): T {
     return arr[Math.floor(this.next() * arr.length)];
   }
 }

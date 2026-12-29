@@ -113,6 +113,9 @@ export function leanDomeFrag(src: string): string {
 }
 export const DOME_FRAG = domeFrag;
 
+/** the ruined horizon draws after the dome (-10) and before every cloud in front of it (the Stormwall is -1) */
+export const SKYLINE_ORDER = -2;
+
 export class Sky {
   group = new THREE.Group();
   private dome: THREE.Mesh;
@@ -167,7 +170,11 @@ export class Sky {
     const ruins = ruinedHorizon(rng);
     this.flarePos = ruins.flares;
     this.skylineU = { uHorizon: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uNight: { value: 0 }, uStorm: { value: 0 } };
-    this.group.add(new THREE.Mesh(ruins.geo, new THREE.ShaderMaterial({ uniforms: this.skylineU, vertexShader: RUINS_VERT, fragmentShader: RUINS_FRAG, fog: false, transparent: true, side: THREE.DoubleSide })));
+    const skyline = new THREE.Mesh(ruins.geo, new THREE.ShaderMaterial({ uniforms: this.skylineU, vertexShader: RUINS_VERT, fragmentShader: RUINS_FRAG, fog: false, transparent: true, side: THREE.DoubleSide }));
+    // farther off than any weather, so drawn before it: the storm cells and the Stormwall veil the old cities. (Drawn after,
+    // haze-coloured towers stood in front of dark cloud as near-white cutouts.)
+    skyline.renderOrder = SKYLINE_ORDER;
+    this.group.add(skyline);
     // gas flares: unlit sprites that flicker on the horizon, brightest at night
     const flareTex = (() => {
       const c = document.createElement('canvas');
@@ -185,6 +192,7 @@ export class Sky {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffffff }));
       sp.position.copy(p);
       sp.scale.set(38, 60, 1);
+      sp.renderOrder = SKYLINE_ORDER + 0.5;
       this.flares.push(sp);
       this.group.add(sp);
     }
