@@ -5,7 +5,7 @@ import { heightAt } from './terrain';
 import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
 import { kitGeo, glowMat, model, characterModel, SMALL_CRAFT } from './assets';
-import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfolk';
+import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot, type Seat } from './townsfolk';
 import { RNG, fbm, smoothstep } from '../core/noise';
 import { Shanty } from './shanty';
 import { hangingGarden, summitCrag, LAST_TREE, LOW_BEDS, type Works } from './highGround';
@@ -612,7 +612,7 @@ export class Environment {
       const who = DOCKSIDERS[i];
       rng.range(-1.5, 1.5);
       rng.range(0, Math.PI * 2); // (the island's dressing is drawn from one seeded run: keep its place in it)
-      const spot = clearSpot(who.x, pierStart - 8 - i * 9, who.r, this.deckColliders);
+      const spot = who.z !== undefined ? { x: who.x, z: who.z } : clearSpot(who.x, pierStart - 8 - i * 9, who.r, this.deckColliders);
       npc.position.set(spot.x, deckY + 0.1, spot.z);
       this.deckColliders.push({ x: spot.x + Math.sin(who.yaw) * who.reach, z: spot.z + Math.cos(who.yaw) * who.reach, r: who.r });
       npc.rotation.y = who.yaw;
@@ -730,6 +730,15 @@ export class Environment {
     return best ? best.p.eyes(this.eyes) : null;
   }
   private eyes = new THREE.Vector3();
+
+  /** Something good just happened to one of them. */
+  delight(id: string) {
+    const p = this.folk.find((f) => f.id === id)?.p;
+    if (p && !p.act('Glad', 2)) p.act('Interact', 2);
+  }
+  seat(id: string, on: Seat | null) {
+    this.folk.find((f) => f.id === id)?.sitOn(on);
+  }
 
   /** Swap the stand-in townsfolk for the people themselves once they have streamed in. */
   upgradeNpcs() {

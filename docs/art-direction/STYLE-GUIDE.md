@@ -37,6 +37,7 @@ gameplay distance on a phone, in noon, dusk, night and storm, not in a close-up 
 | Vertex colours | the GLB kits (`public/models`, MeshCraft `three-web-toon` profile) and `props.ts` | Base colour per face, with MeshCraft's per-face light/dark bake. No textures. |
 | Light ramp | `LIGHT_RAMP` → `toonGradient()` in `materials.ts` | How sunlight falls across faces. Soft and lifted: flat-shaded faces still read as facets, but no face turns into a dark band. |
 | Wear | `WEAR` → `weather()` in `materials.ts` | World-space grime, rust streaks, the tide line (algae below, salt crust above) and sun-bleached tops. Matte, never black. |
+| Broken paint | `BREAK` → `WX_BREAK` in `materials.ts` | Paint that has come off, with an edge to it: rust under painted metal, grey boards under painted timber, spalled concrete, rust running down from it, most near the water. **The player's boat gets all of it** (she keeps her colour, not a clean coat). Never on skin, cloth or the ground. If the world looks too clean, this is the knob; more grime only makes it dim. |
 | Form shading | `FORM_SHADE` / `CHARACTER_FORM` → `formShade()` in `assets.ts` | Ambient occlusion baked into the vertex colours at load: contact shadow at the base, darker under overhangs, a lift on top faces, and black openings raised to a deep navy. Zero runtime cost. |
 | Hero light | `hero.ts` | The player's boat, crew and captain: a sun-coloured rim on sunward edges and a soft falloff on shadow-side edges. |
 | Outline | `OUTLINE` → `heroize(root, width)`, `inkWorld(root)` | **Off**, for heroes and for the world. A last resort, opt-in, thin and sea-toned (see §7). |
@@ -96,6 +97,9 @@ Crates, barrels, ropes, nets, machinery, docks, debris, vegetation, navigation g
 - Simplify moderately. A barrel has hoops, a crate has battens, and that is enough. Avoid micro-detail that turns into
   noise at 390 px wide.
 - Surface variation and wear come from `weather()`. Don't paint grime into the vertex colours as well.
+- **Wear has an edge and a cause.** A soft tint reads as dirty light; a flake with an edge reads as forty years afloat.
+
+  ![Before on top, after below: the boat, Driftholm, the Sunken Tower](paint-that-breaks.jpg)
 - Give objects personality through construction: a lamp welded from pipe, a bollard from a cable reel.
 - Living plants are the one saturated green (`#57E05F` family). Nothing else uses that hue.
 

@@ -28,10 +28,12 @@ export const STEP_LINES: Record<string, VoiceId> = {
 const STEP_IDS = new Set<VoiceId>(Object.values(STEP_LINES));
 /** The story lines: told in a quiet moment, never ahead of an instruction. */
 const LORE = new Set<VoiceId>(['wren_intro']);
+/** What the first haul means: said to the captain watching it come aboard, not to the card that lists it. */
+const AFTER_CARD = new Set<VoiceId>(['wren_chair', STEP_LINES.bank_haul]);
 
 /** Which waiting line goes next: what to do now, then the first word on a new system, then the story. */
 export function lineRank(id: VoiceId): number {
-  return id === 'wren_winch' ? 0 : id === 'wren_intro2' || STEP_IDS.has(id) ? 1 : LORE.has(id) ? 3 : 2;
+  return id === 'wren_winch' ? 0 : id === 'wren_chair' || id === 'wren_row' ? 0.5 : id === 'wren_intro2' || STEP_IDS.has(id) ? 1 : LORE.has(id) ? 3 : 2;
 }
 
 /**
@@ -57,6 +59,8 @@ export interface NarrState {
   /** the wheel is being pushed: the captain is trying to go somewhere */
   helm: boolean;
   engine: boolean;
+  /** the last chair is going up to Sprat: only a word about that */
+  gift: boolean;
 }
 
 /** How long a caption stays up with no voice to time it by (sound off): reading time for its length. */
@@ -181,7 +185,7 @@ export class Narrator {
     }
     // one line at a time: wait out the last caption and anyone else who is talking
     if (this.waiting || this.t < this.until || pack.busy || n.wave) return;
-    const next = this.queue.filter((q) => q.at <= this.t).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
+    const next = this.queue.filter((q) => q.at <= this.t && !(AFTER_CARD.has(q.id) && g.ui.modalOpen) && (!n.gift || q.id === 'wren_row')).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
     if (!next) return;
     this.queue.splice(this.queue.indexOf(next), 1);
     const { id } = next;

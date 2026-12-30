@@ -3,7 +3,7 @@
 // grime, rust streaks, tide-line staining and salt crust on top, so nothing reads as clean plastic.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LIGHT_RAMP, LIGHT_RAMP_FILTER, WEAR, PLASTIC } from './style';
+import { LIGHT_RAMP, LIGHT_RAMP_FILTER, WEAR, BREAK, PLASTIC } from './style';
 import { measuring } from '../state/dev';
 import { markShared } from './lifecycle';
 import { noiseTexture } from './skyTex';
@@ -76,6 +76,12 @@ varying vec3 vWxPos;
 varying vec3 vWxNrm;
 varying float vWxY; // height above the sea, for the tide line
 uniform float uWeather;
+uniform sampler2D uNoise;
+#ifdef WX_BREAK
+varying vec3 vWxAt; // the thing's own axes, in metres: broken paint belongs to it and never slides as it moves
+varying vec3 vWxFace;
+uniform float uBreak;
+#endif
 uniform vec3 uLightTint;
 uniform vec3 uShadeTint;
 uniform float uShadeK;${ext ? '\nuniform float uAccentMask;\nvarying float vWxAcc; // 1 on Jury-Rigged sun-faded plastic (style.ts PLASTIC_ACCENTS), 0 elsewhere' : ''}
@@ -96,14 +102,13 @@ export const groundUniforms = { uSkyWet: { value: new THREE.Color(0.6, 0.7, 0.75
 let ground: THREE.Material | null = null;
 export function groundMat() {
   if (ground) return ground;
-  const m = weather(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() }), 1);
+  const m = weather(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() }), 1, false, false, 0); // sand does not flake
   const base = m.onBeforeCompile;
   m.onBeforeCompile = (shader, r) => {
     base.call(m, shader, r);
-    shader.uniforms.uNoise = { value: noiseTexture() };
     shader.uniforms.uSkyWet = groundUniforms.uSkyWet;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nuniform vec3 uSkyWet;\nfloat gSteep, gNear, gWet;\nvec2 gSlope;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSkyWet;\nfloat gSteep, gNear, gWet;\nvec2 gSlope;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -200,20 +205,66 @@ const weatherFrag = (ext: boolean) => /* glsl */ `
   // sun-bleached tops
   graded = mix(graded, graded * 0.85 + vec3(0.11, 0.105, 0.09), smoothstep(0.75, 1.0, vWxNrm.y) * 0.35);
   diffuseColor.rgb = mix(c, graded, uWeather * (1.0 - living)) + c * living * 0.18;
+  #ifdef WX_BREAK
+  // Broken paint (style.ts BREAK). The grade above is a tint, and a tint has no edge: however strong, it only made
+  // things dim, and they still looked new. Paint fails in flakes with a hard edge, down to rust or bare grey timber, and
+  // the rust runs. It gathers where the sea reaches. Cloth, skin and sand are left out.
+  {
+    vec3 an = abs(vWxFace);
+    vec2 q = an.y > max(an.x, an.z) ? vWxAt.xz : an.x > an.z ? vWxAt.zy : vWxAt.xy;
+    float side = 1.0 - smoothstep(0.5, 0.85, an.y / max(length(vWxFace), 1e-4));
+    float px = max(length(dFdx(vWxAt)), length(dFdy(vWxAt)));
+    float lod = log2(px * 256.0 + 1e-6);
+    float patchy = textureLod(uNoise, q * 0.16 + 0.17, lod - 2.64).g;
+    float ragged = textureLod(uNoise, q * 0.42, lod - 1.25).a;
+    float field = patchy * 0.6 + ragged * 0.4;
+    #ifdef WX_LOCAL
+    float splash = 1.0 - smoothstep(0.25, 1.15, vWxAt.y);
+    #else
+    float splash = 1.0 - smoothstep(0.6, 3.2, vWxY);
+    #endif
+    float edge = ${glf(BREAK.at)} - splash * ${glf(BREAK.splash)} - (1.0 - smoothstep(-0.6, -0.2, vWxFace.y)) * 0.03;
+    float soft = 0.012 + min(px * 0.35, 0.05);
+    float bare = smoothstep(edge, edge + soft, field);
+    float lip = smoothstep(edge - 0.035, edge, field) * (1.0 - bare);
+    // what is under the paint: timber (tan to brown) weathers grey, concrete (a warm mid grey) spalls and stains, and
+    // everything else is sheet metal
+    float hi = max(c.r, 1e-3);
+    float timber = smoothstep(0.50, 0.58, (c.r - c.b) / hi) * smoothstep(0.36, 0.44, c.g / hi) * step(c.b, c.g);
+    float stone = smoothstep(0.06, 0.14, (c.r - c.b) / hi) * (1.0 - smoothstep(0.50, 0.58, (c.r - c.b) / hi)) * (1.0 - smoothstep(0.42, 0.52, lum));
+    float plastic = ${ext ? 'vWxAcc' : '0.0'};
+    vec3 rusted = mix(vec3(0.085, 0.032, 0.016), vec3(0.30, 0.105, 0.032), smoothstep(0.30, 0.62, bare > 0.0 ? textureLod(uNoise, q * 1.9 + 0.5, lod + 0.93).a : 0.5));
+    vec3 under = mix(rusted, vec3(0.20, 0.185, 0.165) * (0.6 + ragged * 0.7), timber);
+    under = mix(under, c * vec3(0.50, 0.44, 0.38), stone);
+    under = mix(under, c * 0.55 + 0.16, plastic);
+    // rust that ran: narrow columns down the sides, each with its own length
+    float col = side > 0.0 ? textureLod(uNoise, vec2(q.x * 0.47 + 0.31, q.y * 0.03), lod - 1.09).a : 0.0;
+    float run = smoothstep(${glf(BREAK.runs)}, ${glf(BREAK.runs + 0.05)}, col * 0.75 + patchy * 0.25) * side * (1.0 - timber) * (1.0 - plastic);
+    vec3 worn = diffuseColor.rgb;
+    worn = mix(worn, worn * vec3(0.62, 0.36, 0.22) + vec3(0.035, 0.010, 0.002), run * 0.72);
+    worn = mix(worn, worn * mix(vec3(0.60, 0.40, 0.28), vec3(0.72), max(timber, plastic)), lip * 0.6);
+    worn = mix(worn, under, bare * mix(0.94, 0.6, max(plastic, stone * 0.8)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, worn, uBreak * (1.0 - living));
+  }
+  #endif
 }
 `;
 
 /**
  * Drowned-world weathering for a toon material. `amount` 0..1 scales the whole effect (crew faces get less
- * than steel hulls). Composes with optional foliage sway.
+ * than steel hulls). `breaks` is how much its paint flakes and rusts through (BREAK): nothing for people and cloth.
+ * Composes with optional foliage sway.
  */
-export function weather<M extends THREE.Material>(m: M, amount = 1, sway = false, accent = false): M {
-  const u = { value: amount };
+export function weather<M extends THREE.Material>(m: M, amount = 1, sway = false, accent = false, breaks = amount < 0.5 || (m as { map?: unknown }).map ? 0 : amount): M {
+  const u = { value: amount }, uBreak = { value: breaks * BREAK.amount };
+  if (breaks) m.defines = { ...(m.defines ?? {}), WX_BREAK: '' };
   // the Jury-Rigged extension compiles only into accent materials, and into everything on a `?dev=measure` visit (the
   // measurement mask has to black out untagged surfaces): normal play's shaders are exactly the default's
   const ext = accent || measuring();
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWeather = u;
+    shader.uniforms.uBreak = uBreak;
+    shader.uniforms.uNoise = { value: noiseTexture() };
     shader.uniforms.uLightTint = gradeUniforms.uLightTint;
     shader.uniforms.uShadeTint = gradeUniforms.uShadeTint;
     shader.uniforms.uShadeK = gradeUniforms.uShadeK;
@@ -245,6 +296,10 @@ export function weather<M extends THREE.Material>(m: M, amount = 1, sway = false
         // in metres, so it rides along instead of sliding over the boat as it sails through world-space noise
         vWxPos = transformed * length(wxM[0].xyz);
         #endif
+        #ifdef WX_BREAK
+        vWxAt = position * length(wxM[0].xyz);
+        vWxFace = normal;
+        #endif
         vWxNrm = normalize(mat3(wxM) * objectNormal);${ext ? `\n        vWxAcc = ${accent ? 'accent' : '0.0'};` : ''}
       }`
     );
@@ -255,7 +310,7 @@ export function weather<M extends THREE.Material>(m: M, amount = 1, sway = false
       .replace('#include <opaque_fragment>', `${gradeFrag(ext)}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `weather-${sway ? 1 : 0}${accent ? '-acc' : ext ? '-jury' : ''}`;
-  m.userData.weather = u;
+  Object.assign(m.userData, { weather: u, breaks, accent });
   return m;
 }
 

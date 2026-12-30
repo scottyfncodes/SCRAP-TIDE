@@ -28,6 +28,7 @@ import { helmTargets, tillerAngle, newTargets } from '../player/helm';
 import { audio } from '../audio/audio';
 import { pack, VOICE_LINES, type VoiceId } from '../audio/pack';
 import { FlipFX } from './flipfx';
+import { EngineSmoke } from '../world/engineSmoke';
 import { goalTarget, spares } from './goalHelp';
 import { clearLanding, pitchOver } from './followCam';
 import { Particles, pickupMesh, bottleMesh, chestMesh, crateFindMesh, digHole, crabMesh, plantFindMesh } from './fx';
@@ -85,7 +86,9 @@ type Mode = 'sail' | 'foot';
 
 interface Pickup { id: string; obj: THREE.Object3D; x: number; z: number }
 /** An ending's camera: a slow turn round a point. */
-interface Shot { x: number; y: number; z: number; dist: number; pitch: number; yaw?: number }
+interface Shot { x: number; y: number; z: number; dist: number; pitch: number; yaw?: number; /** Wren may still speak over it */ talk?: boolean }
+/** Tied up with the last chair aboard (world/firstTower.ts): the end of the pier from the water, Sprat and the row in it. */
+const PIER_SHOT: Shot = { x: 2.1, y: 1.6, z: WORLD.harborDock.endZ + 1, dist: 7.8, pitch: 0.17, yaw: 0.12, talk: true }, PIER_SHOT_S = 6.8;
 interface FindObj { def: ScriptedFind; isl: IslandDef; obj: THREE.Object3D; lid?: THREE.Object3D; x: number; z: number }
 
 function weighted<T extends { w: number }>(rng: () => number, list: T[]): T {
@@ -165,6 +168,8 @@ export class Game implements GameAPI {
   summit!: Summit;
   /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
   private cine: Shot | null = null;
+  /** seconds left of PIER_SHOT */
+  private pierShot = 0;
   private eyewallBolt = -10;
   /** the edge of the Drift has opened the unlock screen this session (the $10 pass, Phase 4) */
   private demoEdgeShown = false;
@@ -195,6 +200,7 @@ export class Game implements GameAPI {
   flip!: FlipFX;
   /** World position of the engine exhaust while motoring, for the smoke plume (null otherwise). */
   private exhaust: THREE.Vector3 | null = null;
+  private engineSmoke!: EngineSmoke;
   sparkle!: Particles;
   dirt!: Particles;
 
@@ -345,6 +351,7 @@ export class Game implements GameAPI {
     this.wakeFoam = new Particles(this.scene, 300, WAKE_PUFF);
     this.wakeFoam.fade = 1.6;
     this.flip = new FlipFX(this.scene);
+    this.engineSmoke = new EngineSmoke(this.scene);
     this.scene.add(this.windStreaks.mesh);
     this.sky.onStrike = (p) => this.flip.burst('lightning', p.clone().setY(120), 70, 240, 0.9);
     this.resize();
@@ -2799,6 +2806,9 @@ export class Game implements GameAPI {
     const last = this.store.data.quest === 'free' && GOALS[this.store.data.goal]?.id === 'g_home';
     void this.ui.fade(() => {
       this.dockPose();
+      // the last chair goes up to Sprat first; the shops, the news, and anyone with something to say, wait for that
+      const gift = !last && !!this.drowned.firstTower?.carrying, wait = gift ? PIER_SHOT_S * 1000 : 0;
+      if (gift) this.ui.holdNews(true);
       const { n } = this.bankHold('Driftholm');
       this.store.data.stats.trips++;
       this.clearPickups();
@@ -2807,14 +2817,19 @@ export class Game implements GameAPI {
       this.persistShip();
       this.store.commit();
       this.camYaw = 0.35; // look back at the town
+      if (gift) {
+        this.cut(PIER_SHOT);
+        this.pierShot = PIER_SHOT_S;
+      }
       if (n) this.ui.toast(`Unloaded ${n} item${n > 1 ? 's' : ''} into your harbor vault`, { color: '#4f9a95', life: 3 });
       this.store.advanceQuest('bank_haul');
       audio.phrase('harbor');
-      this.dockhandHail();
-      setTimeout(() => this.crewBark('dock', { driftholm: true }, { specificOnly: true, cool: 120 }), 1400);
-      setTimeout(() => this.voyageStarterOffer(), 700);
+      if (gift) setTimeout(() => this.dockhandHail(), wait);
+      else this.dockhandHail();
+      setTimeout(() => this.crewBark('dock', { driftholm: true }, { specificOnly: true, cool: 120 }), 1400 + wait);
+      setTimeout(() => this.voyageStarterOffer(), 700 + wait);
       this.demoEnd();
-      if (!last) setTimeout(() => this.ui.openPanel('harbor'), 300);
+      if (!last && !gift) setTimeout(() => this.ui.openPanel('harbor'), 300);
     }).finally(() => (this.docking = false));
   }
 
@@ -3114,7 +3129,27 @@ export class Game implements GameAPI {
     this.env.update(this.t, dt);
     this.drowned.focus.copy(focus);
     this.drowned.update(this.t, dt, this.atmo.night);
-    this.drowned.firstTower?.update(this.t, dt, this.atmo.night, this.store.data.firstHauls.includes('sv_stump'), !this.ui.modalOpen, focus, this.boat);
+    const beat = this.drowned.firstTower?.update(this.t, dt, this.atmo.night, this.store.data.firstHauls.includes('sv_stump'), !this.ui.modalOpen, focus, this.boat, this.store.data.vessel === 'dinghy' ? this.shipRoot : null);
+    if (this.drowned.firstTower) this.env.seat('sprat', this.drowned.firstTower.seat);
+    if (this.pierShot > 0) {
+      // over when it has been seen, or as soon as she wants to get on
+      const left = !this.boat.docked, busy = this.ui.panelOpen;
+      this.pierShot = left || busy ? 0 : this.pierShot - dt;
+      if (this.pierShot <= 0) {
+        this.pierShot = 0;
+        this.cine = null;
+        this.ui.holdNews(false);
+        this.camYaw = left ? this.boat.heading : 0.35;
+        if (!left && !busy) this.ui.openPanel('harbor');
+      }
+    }
+    if (beat === 'chair') this.narr.once('wren_chair');
+    // (with Wren's radio off, the same two facts in a line of text)
+    if (beat && !this.narr.on) this.ui.toast(beat === 'chair' ? 'The last chair! Sprat, on the pier, has only a crate. Bring it home.' : 'Sprat has a chair at last.', { life: 5 });
+    if (beat === 'row') {
+      this.narr.once('wren_row', 0.2);
+      this.env.delight('sprat');
+    }
     if (this.started) this.traders.update(dt, this.boat.x, this.boat.z);
     // wind you can see: faint streaks drifting downwind round the boat (fainter at night, stronger in a storm)
     this.windStreaks.update(this.t, pxz.x, pxz.z, WORLD.wind.dir, this.started ? (1 - this.atmo.night * 0.6) * (1 + this.atmo.storm * 0.8) : 0, this.camera.position);
@@ -3128,7 +3163,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    if (!this.cine) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
+    if (!this.cine || this.cine.talk) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn, gift: this.pierShot > 0 });
     this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3138,7 +3173,8 @@ export class Game implements GameAPI {
     }
     this.updateCaches(dt);
     this.foam.update(dt);
-    this.flip.update(dt, this.camera, this.mode === 'sail' && !this.boat.docked ? this.exhaust : null, this.atmo.storm);
+    this.flip.update(dt, this.camera, this.atmo.storm);
+    this.engineSmoke.update(dt, this.mode === 'sail' && !this.boat.docked ? this.exhaust : null, Math.min(1, this.boat.speed / 9));
     this.wakeFoam.update(dt);
     this.sparkle.update(dt);
     this.dirt.update(dt);
@@ -3575,7 +3611,7 @@ export class Game implements GameAPI {
     // carrying the boat's speed so the hull doesn't overtake it.
     const clear = WAKE_PUFF * 0.6;
     const vel = new THREE.Vector3(fx * b.speed, 0, fz * b.speed);
-    if (motoring) this.exhaust = this.shipRoot.localToWorld(this.ship.wake.clone().add(new THREE.Vector3(0, 0.6, -0.5 - clear)));
+    if (motoring) this.exhaust = this.shipRoot.localToWorld(this.ship.wake.clone().add(new THREE.Vector3(0.25, 0.95, 0.1)));
     else this.exhaust = null;
     if (motoring && Math.random() < 0.5) {
       const ex = this.ship.wake.clone().add(new THREE.Vector3(0, 0.4, -0.35 - clear));
@@ -3889,7 +3925,7 @@ export class Game implements GameAPI {
       pitch = this.camera.aspect < 1 ? 0.13 : 0.08;
     } else if (this.cine) {
       // an ending: a slow turn round the place, from well out and up
-      this.camYaw += dt * 0.09;
+      this.camYaw += dt * (this.cine.talk ? 0.012 : 0.09);
       target.set(this.cine.x, this.cine.y, this.cine.z);
       dist = this.cine.dist;
       pitch = this.cine.pitch;
