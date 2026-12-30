@@ -8,6 +8,7 @@ import { WORLD } from '../data/world';
 import type { Hazard } from './hazards';
 import { smoothstep } from '../core/noise';
 import { NOISE_GLSL, noiseTexture } from './skyTex';
+import { STREET } from '../data/street';
 
 const DEPTH_RES = 512;
 export const WAKE_N = 24;
@@ -296,6 +297,8 @@ uniform mat4 uShadowM;
 uniform float uShadowOn;
 uniform vec4 uHullBox;          // the player's boat as a box, for its reflection: half-length, half-width, height, strength
 uniform vec3 uHullTint;
+uniform vec4 uStreet;    // Harbour Street (src/world/street.ts): its pier end x, z, and the way it runs
+uniform vec3 uStreetBox; // its length, half its width, and how clear the sea is over it (0: not near it)
 ${NOISE_GLSL}
 float caustic(vec2 p, float t){
   vec2 q = p * 0.35;
@@ -528,6 +531,16 @@ void main() {
   col = mix(col, foamCol, foam * 0.82);
 
   float alpha = mix(0.5, 0.97, smoothstep(0.0, 6.0, depth));
+  // over Harbour Street the sea is clear enough to look down into, near the boat and not at a glancing angle
+  if (uStreetBox.z > 0.0) {
+    vec2 so = p - uStreet.xy;
+    float su = dot(so, uStreet.zw), sv = abs(dot(so, vec2(uStreet.w, -uStreet.z)));
+    sv += (webB - 0.5) * 5.0;
+    su += (webB - 0.5) * 6.0;
+    float over = smoothstep(-7.0, 5.0, su) * (1.0 - smoothstep(uStreetBox.x + 4.0, uStreetBox.x + 16.0, su)) * (1.0 - smoothstep(uStreetBox.y - 4.0, uStreetBox.y + 7.0, sv));
+    over *= uStreetBox.z * (1.0 - smoothstep(26.0, 74.0, camD)) * (1.0 - uStorm);
+    alpha = mix(alpha, clamp(0.16 + fr * 0.75 + (webB - 0.5) * 0.16 + oil * 0.3, 0.0, 1.0), over);
+  }
   alpha = max(alpha, foam * 0.95);
 
   // the same highlight shoulder as the toon materials (materials.ts GRADE_FRAG)
@@ -732,6 +745,8 @@ export class Ocean {
       uShadowOn: { value: 0 },
       uHullBox: { value: new THREE.Vector4(0, 0, 1, 0) },
       uHullTint: { value: new THREE.Color(0.1, 0.1, 0.1) },
+      uStreet: { value: new THREE.Vector4(STREET.x, STREET.z, STREET.dx, STREET.dz) },
+      uStreetBox: { value: new THREE.Vector3(STREET.len, STREET.half, 0) },
     };
     // wind chop: a tileable Tessendorf FFT normal map from GITCRAFT WorldCraft (creative/ocean), 69 KB
     new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/tb_sea_chop_normal.png`, (t) => {
@@ -831,6 +846,11 @@ export class Ocean {
   setHull(x: number, z: number, heading: number, halfLen: number, halfBeam: number, twinOffset: number, speed01: number) {
     this.uniforms.uHull.value.set(x, z, Math.sin(heading), Math.cos(heading));
     this.uniforms.uHullSize.value.set(halfLen, halfBeam, twinOffset, speed01);
+  }
+
+  /** How clear the sea is over Harbour Street, 0 to 1 (0 also when nobody is near: then it costs nothing). */
+  look(clear: number) {
+    this.uniforms.uStreetBox.value.z = clear;
   }
 
   /** The boat's reflection: her box above the water and the colour of her sides. strength 0 hides it. */

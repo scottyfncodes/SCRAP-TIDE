@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ISLANDS, WORLD, TREASURE_MAPS, type IslandDef } from '../data/world';
 import { heightAt } from './terrain';
+import { STREET, streetCut } from '../data/street';
 import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
 import { kitGeo, glowMat, model, characterModel, SMALL_CRAFT } from './assets';
@@ -35,6 +36,8 @@ export class Environment {
   deckColliders: Collider[] = [];
   animators: ((t: number, dt: number) => void)[] = [];
   pierTip = new THREE.Vector3();
+  /** the seabed and the islands: what a diver can see of the ground */
+  ground: THREE.Mesh[] = [];
   npcs: THREE.Object3D[] = [];
   /** the people who replace the stand-ins once the cast has streamed in, in the same order (world/townsfolk.ts) */
   private folk: Townsfolk[] = [];
@@ -74,12 +77,13 @@ export class Environment {
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i) + p.x;
         const z = pos.getZ(i) + p.z;
-        const h = heightAt(x, z);
-        pos.setY(i, h);
+        const h = heightAt(x, z), cut = streetCut(x, z);
+        pos.setY(i, cut ? Math.min(h, h + (STREET.bed - 0.25 - h) * cut) : h); // Harbour Street lies in its own trench
         const hx = heightAt(x + 1, z) - h;
         const hz = heightAt(x, z + 1) - h;
         const slope = Math.hypot(hx, hz);
         terrainColor(c, x, z, h, slope, p.style, p.isl);
+        if (cut) c.lerp(DEEP, Math.min(1, cut * 1.3) * 0.9); // nine metres of water over it
         cols[i * 3] = c.r;
         cols[i * 3 + 1] = c.g;
         cols[i * 3 + 2] = c.b;
@@ -91,6 +95,7 @@ export class Environment {
       mesh.position.set(p.x, 0, p.z);
       mesh.receiveShadow = true;
       this.scene.add(mesh);
+      if (p.isl?.style === 'harbor') this.ground.push(mesh);
     }
   }
 
@@ -771,6 +776,7 @@ export class Environment {
   }
 }
 
+const DEEP = new THREE.Color('#1d6466');
 function terrainColor(c: THREE.Color, x: number, z: number, h: number, slope: number, style: IslandDef['style'], isl?: IslandDef) {
   const n = fbm(x * 0.08, z * 0.08, 2, 3);
   if (h < -0.2) {

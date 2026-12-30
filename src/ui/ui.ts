@@ -712,6 +712,28 @@ export class UI {
   }
   private lastAfoot = '';
 
+  /** Down on the chain (game/dive.ts): the sea's instruments go, and there is only the air. */
+  setDive(d: { air: number; low: boolean } | null) {
+    this.root.classList.toggle('diving', !!d);
+    if (!d || !this.airEl) {
+      this.stickEl.querySelector('.stick-label')!.textContent = d ? 'SWING' : 'STEER';
+      this.lastAfoot = '';
+    }
+    if (!d) {
+      this.airEl?.remove();
+      this.airEl = null;
+      return;
+    }
+    this.airEl ??= this.root.appendChild(el(`<div class="air" role="meter" aria-label="Air" aria-valuemin="0" aria-valuemax="100"><small>AIR</small><div class="gauge"><i></i></div></div>`));
+    this.airEl.classList.toggle('low', d.low);
+    const pc = Math.round(d.air * 100);
+    if (this.airEl.getAttribute('aria-valuenow') !== String(pc)) {
+      this.airEl.setAttribute('aria-valuenow', String(pc));
+      (this.airEl.querySelector('i') as HTMLElement).style.width = `${pc}%`;
+    }
+  }
+  private airEl: HTMLElement | null = null;
+
   setCritical(on: boolean) {
     this.hud.classList.toggle('hull-critical', on);
   }

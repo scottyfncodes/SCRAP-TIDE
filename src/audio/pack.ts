@@ -37,6 +37,12 @@ export const VOICE_LINES = {
   wren_steer: "Thumb on the wheel, and drag it toward where you want to go. She'll come round. The gold arrow points at your next job.",
   wren_tower: "That tower was offices, once. We've had every chair but one. Slow down beside the buoy, and tap Salvage.",
   wren_chair: 'The last chair! Young Sprat has only ever had a crate. Bring it home. And leave a lamp up there, so we can find the place in the dark.',
+  wren_street: "Look over the side, Captain. That's Harbour Street. I used to catch the number fourteen, just there.",
+  wren_dive: "The picture house is still lit. If you want a look, there's a phone box on a chain. It's perfectly safe. It's mostly safe.",
+  wren_down: 'Hello? Good. Last phone box in the world that works. Watch your air, and shout when you want to come up.',
+  wren_fourteen: "Hold still, now. That's only the Fourteen. She comes through about this time. Never did stop for the lights.",
+  wren_reel: 'A reel of film. Oh, Captain. Bring that home. Bring that straight home.',
+  wren_pictures: "That's a road, Sprat. You just walked along it. As far as you liked.",
   wren_row: "Look at that. Sprat's got a chair at last. Best seats left in the world.",
   wren_winch: 'Watch the needle. Reel in when it crosses the green. Catch the gold centre, and the sea gives a little extra.',
   wren_bank: "Good. Now, nothing you haul is yours until it's on the dock. Come home and tie up.",
@@ -166,7 +172,7 @@ class AudioPack {
     if (!this.voiceBus) {
       this.voiceBus = ctx.createGain();
       this.voiceBus.gain.value = 1.15;
-      this.voiceBus.connect(audio.sfxBus);
+      this.voiceBus.connect(audio.voiceOut);
     }
     return ctx;
   }

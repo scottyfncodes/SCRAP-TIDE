@@ -17,6 +17,7 @@ export class Audio {
   private wavesFilter!: BiquadFilterNode;
   private wind!: GainNode;
   private underwaterLP!: BiquadFilterNode;
+  voiceOut!: GainNode;
   private noiseBuf!: AudioBuffer;
   sfxVol = 0.8;
   musicVol = 0.5;
@@ -56,6 +57,10 @@ export class Audio {
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxVol;
     this.sfxBus.connect(this.master);
+    // whoever is on the radio or the telephone is not under the water, whatever you are
+    this.voiceOut = ctx.createGain();
+    this.voiceOut.gain.value = this.sfxVol * 0.9;
+    this.voiceOut.connect(ctx.destination);
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = this.musicVol * 0.5;
     this.musicBus.connect(this.master);
@@ -397,6 +402,7 @@ export class Audio {
     this.musicVol = music;
     if (!this.ctx) return;
     this.sfxBus.gain.value = sfx;
+    this.voiceOut.gain.value = sfx * 0.9;
     this.musicBus.gain.value = music * 0.5;
   }
 
@@ -743,7 +749,7 @@ export class Audio {
   }
   setUnderwater(on: boolean) {
     if (!this.ctx) return;
-    this.underwaterLP.frequency.setTargetAtTime(on ? 500 : 20000, this.ctx.currentTime, 0.2);
+    this.underwaterLP.frequency.setTargetAtTime(on ? 720 : 20000, this.ctx.currentTime, 0.2);
   }
 }
 
