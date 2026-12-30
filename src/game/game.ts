@@ -64,6 +64,7 @@ import { Narrator } from './narration';
 import { pagePreviewVehicle } from '../state/preview';
 import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind } from './daily';
 import { Summit } from './summit';
+import { Hunt } from './hunt';
 import { SUMMIT, EYEWALL_CHART, inEye } from '../data/summit';
 import { CHART_HOME, TIDEBREAKER_FOUND, endingScript, type EndingId } from '../data/endings';
 import { SUMMIT_SITES, TB_PAGES } from '../data/progress';
@@ -168,6 +169,7 @@ export class Game implements GameAPI {
   raiderRun!: RaiderRun;
   /** the Last Summit at sea: the eyewall's lightning and the Iron Queen (the $10 pass, Phase 1) */
   summit!: Summit;
+  hunt!: Hunt;
   /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
   private cine: Shot | null = null;
   /** seconds left of PIER_SHOT */
@@ -344,6 +346,7 @@ export class Game implements GameAPI {
     this.vehicles = new Vehicles(this);
     this.raiderRun = new RaiderRun(this);
     this.summit = new Summit(this);
+    this.hunt = new Hunt(this);
     this.onWreckLost = (w) => this.events.wreckLost(w);
     this.raiders = new Raiders(this);
     this.placeCastaways();
@@ -913,7 +916,8 @@ export class Game implements GameAPI {
     this.strangers?.onTripStart(!!daily);
     // ?event=rogue_wave|surfacing_wreck|rival|creature|raiders (a sandboxed preview): that event, 2 s after casting off
     const ev = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('event') : null;
-    if (ev && this.store.sandbox && (this.events.pool as string[]).includes(ev)) setTimeout(() => this.events.trigger(ev as SeaEventKind), 2000);
+    if (ev === 'sunday' && this.store.sandbox) setTimeout(() => this.hunt.start(), 2000);
+    else if (ev && this.store.sandbox && (this.events.pool as string[]).includes(ev)) setTimeout(() => this.events.trigger(ev as SeaEventKind), 2000);
     // ?meet=swan (likewise): run into that stranger
     const meet = typeof location !== 'undefined' ? strangerFor(new URLSearchParams(location.search).get('meet')) : null;
     if (meet && this.store.sandbox) setTimeout(() => loadDrift(facesOf(meet, d.met)).then(() => this.strangers.appear(meet)), 2000);
@@ -1472,6 +1476,9 @@ export class Game implements GameAPI {
   private asked = new Set<string>();
   /** Nobody starts a story with a wave over the rail, a raider astern or somebody else waiting to be hailed. */
   private quiet() {
+    return !this.hunt.on && this.quietSea();
+  }
+  quietSea() {
     const b = this.boat;
     return this.mode === 'sail' && !b.docked && !b.busy && !this.swamping && !this.heaveFor && !this.ui.modalOpen && !this.vehicles.active && !this.summit.queen
       && !this.raiders.danger && !this.raiderRun.active && !this.events.active.length && !(this.strangers.now && !this.strangers.now.done)
@@ -1572,6 +1579,7 @@ export class Game implements GameAPI {
     const s = this.store;
     this.ui.promptShipName(s.data.shipName, (name) => {
       s.data.shipName = name;
+      s.data.sunday.bare = false;
       s.commit();
       this.rebuildShip();
       this.crewCheer(200);
@@ -2060,6 +2068,7 @@ export class Game implements GameAPI {
       this.engineOn = false; // the winch, cut short, hands the engine back
       this.shipRoot.rotation.set(0, this.boat.heading, 0); // level again behind the dark, not righting herself at the pier
       this.summit.reset();
+      this.hunt.clear();
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
       const value = holdValue(s.data.cargo);
@@ -2558,6 +2567,23 @@ export class Game implements GameAPI {
   }
   private harpoonShot() {
     if (this.harpoonBusy) return;
+    if (this.hunt.inReach()) {
+      this.harpoonBusy = true;
+      audio.ui();
+      this.ui.harpoonRing('SUNDAY').then((grade) => {
+        this.harpoonBusy = false;
+        if (grade === 'miss') {
+          audio.splash();
+          this.haptic([10, 30, 10]);
+          return this.say('hmiss', 'Missed! He tips his hat.', 1.5, { color: '#c9b48a' });
+        }
+        audio.harpoon();
+        this.haptic(grade === 'perfect' ? [30, 30, 70] : 40);
+        this.jobEvent({ kind: 'harpoon' });
+        this.hunt.harpooned(grade);
+      });
+      return;
+    }
     if (this.aimAtQueen()) {
       this.harpoonBusy = true;
       audio.ui();
@@ -2829,6 +2855,7 @@ export class Game implements GameAPI {
       for (const r of this.raiders.positions()) blips.push({ x: r.x - px, z: r.z - pz, kind: 'raider' });
     }
     for (const cw of CASTAWAYS) if (!s.castaways.includes(cw.id) && Math.hypot(cw.x - px, cw.z - pz) < range * 1.4) blips.push({ x: cw.x - px, z: cw.z - pz, kind: 'castaway' });
+    if (this.hunt.threat(400)) blips.push({ x: this.hunt.x - px, z: this.hunt.z - pz, kind: 'raider' });
     const stranger = this.strangers.now;
     if (stranger && !stranger.done) blips.push({ x: stranger.x - px, z: stranger.z - pz, kind: 'stranger' });
     this.ui.setRadar(blips, range, this.mode === 'sail' ? this.boat.heading : this.foot.heading, this.camYaw, !!st.radar);
@@ -3205,11 +3232,12 @@ export class Game implements GameAPI {
       this.events.update(dt);
       this.strangers.update(dt);
       this.vehicles.update(dt);
+      if (!this.cine) this.hunt.update(dt);
       if (!this.cine) this.summit.update(dt); // no lightning or Queen while an ending plays
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    if ((!this.cine || this.cine.talk) && !this.talk.who) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn, gift: this.pierShot > 0 });
+    if ((!this.cine || this.cine.talk) && !this.talk.who) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn, gift: this.pierShot > 0, hunt: this.hunt.state });
     this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3311,7 +3339,7 @@ export class Game implements GameAPI {
     const hard = afoot ? 0 : clamp(Math.abs(sw.vy) * 0.32 + Math.hypot(root.rotation.x, root.rotation.z) * 1.5 + this.atmo.storm * 0.25, 0, 1);
     d.rough += (hard - d.rough) * (1 - Math.exp(-dt * (hard > d.rough ? 5 : 1.2)));
     if (this.talk.who?.hand) d.captain.copy(this.talk.at); // face to face with one of them: they talk to you, not to the wheel
-    const foe = afoot ? null : this.raiders.threat(70);
+    const foe = afoot ? null : this.hunt.threat(80) ?? this.raiders.threat(70);
     d.threat = foe ? this.threatAt.set(foe.x, 1.6, foe.z) : null;
     this.company.update(dt, d);
     // (whoever you are talking to in port has you standing in front of them)
@@ -3401,10 +3429,10 @@ export class Game implements GameAPI {
     const b = this.boat;
     const free = !b.docked && !b.anchored && !b.busy;
     const off = offWind(b.heading, WORLD.wind.dir);
-    const target = free ? luffAmount(off) : 0;
+    const target = free && this.hunt.back < 0.4 ? luffAmount(off) : 0;
     this.luff += (target - this.luff) * (1 - Math.exp(-dt * 5));
     const underSail = this.started && free && throttle > 0.05 && !motoring && !this.ui.panelOpen;
-    if (underSail && target > 0.5) this.luffTime += dt;
+    if (underSail && target > 0.5 && !this.hunt.on) this.luffTime += dt; // (no sailing lessons while a church bell tolls)
     else this.luffTime = 0;
     if (this.luffTime > LUFF_WARN_AFTER && (this.msgCooldown.luff ?? 0) <= this.t) {
       const line = luffLine(this.store.data.crew, bearAwaySide(b.heading, WORLD.wind.dir), this.luffTips === 0);
@@ -3412,6 +3440,7 @@ export class Game implements GameAPI {
       this.luffTips++;
       this.luffWarned = true;
     }
+    if (this.hunt.busy) this.luffWarned = false; // she is running before the bell, whichever way she points
     if (this.luffWarned && underSail && off > NO_GO + 0.17) {
       const line = drawingLine(this.store.data.crew);
       this.say('luff_ok', line.text, 12, { color: line.color, life: 3 });
@@ -3467,7 +3496,8 @@ export class Game implements GameAPI {
     const turnRate = st.turn * (0.45 + 0.55 * Math.min(1, b.speed / (Math.max(st.speed, st.engine) * 0.5)));
     b.yawRate = steerStep(b.yawRate, diff, turnRate, STEER_SPIN_UP[this.store.data.vessel] ?? 0.2, dt);
     b.heading += b.yawRate * dt;
-    const eff = this.windEff(b.heading);
+    // the bell brings a wind with it, whichever way you are running
+    const eff = Math.max(this.windEff(b.heading), this.hunt.back * 0.88);
     const gust = 1 + this.atmo.storm * 0.25;
     let targetSpeed = throttle * st.speed * eff * gust * (Math.abs(diff) > 1.4 ? 0.55 : 1);
     // engine: wind-independent, burns fuel
@@ -3489,6 +3519,7 @@ export class Game implements GameAPI {
     if (st.solar && s.fuel < st.fuelCap) s.fuel = Math.min(st.fuelCap, s.fuel + (st.solar / 60) * dt * (1 - this.atmo.night * 0.6 + this.atmo.storm * 0.5));
     // the Stormwall's gale: the deeper in, the slower (not in the Spire's lee)
     if (st.crossStorm && this.atmo.wall > 0) targetSpeed *= 1 - (1 - STORMWALL.speedMul) * this.atmo.wall * (1 - stormwallLee(b.x, b.z));
+    if (this.hunt.drag) targetSpeed *= 1 - this.hunt.drag; // on Captain Sunday's chain
     const k = targetSpeed > b.speed ? 0.7 : 0.9;
     b.speed += (targetSpeed - b.speed) * (1 - Math.exp(-dt * k));
     if (b.anchored || b.busy || this.swamping) b.speed *= Math.exp(-dt * 4);
@@ -3705,10 +3736,10 @@ export class Game implements GameAPI {
       audio.proximity(bell, wreck);
     }
     audio.ambience(dt, b.speed, false, Math.max(swellFactor(b.x, b.z), this.atmo.storm), this.currentRegion, this.atmo.storm);
-    pack.music(this.currentRegion, Math.max(this.raiders.danger, this.raiderRun.active ? 0.8 : 0), this.atmo.night, this.atmo.storm);
+    pack.music(this.currentRegion, Math.max(this.raiders.danger, this.raiderRun.active ? 0.8 : 0, pack.hunted ? 1 : 0), this.atmo.night, this.atmo.storm);
     this.ui.setSpeed(this.started ? b.speed * 1.4 : null, -angleDiff(this.camYaw, WORLD.wind.dir), eff, motoring, {
       heading: -angleDiff(this.camYaw, b.heading),
-      point: pointOfSail(offWind(b.heading, WORLD.wind.dir)),
+      point: pointOfSail(this.hunt.back > 0.4 ? Math.PI * 0.75 : offWind(b.heading, WORLD.wind.dir)),
       luff: this.luff,
       still: b.docked ? 'moored' : b.anchored ? 'at anchor' : b.busy || this.heaveFor ? 'hove to' : throttle < 0.05 && b.speed < 0.35 ? 'adrift' : null,
     });
@@ -3724,14 +3755,15 @@ export class Game implements GameAPI {
       acts.push({ id: 'harbor', icon: 'anchor', label: `${sett && sett.id !== 'driftholm' ? sett.name.toUpperCase() : 'HARBOR'}`, glow: ['upgrade', 'return_harbor', 'bank_haul'].includes(q) });
     } else {
       const pierD = Math.hypot(b.x - this.env.pierTip.x, b.z - this.env.pierTip.z);
-      if (pierD < 18) acts.push({ id: 'dock', icon: 'anchor', label: 'DOCK', glow: true });
+      if (pierD < 18 && !this.hunt.last) acts.push({ id: 'dock', icon: 'anchor', label: 'DOCK', glow: true });
       for (const st2 of SETTLEMENTS) {
         if (st2.id === 'driftholm') continue;
         if (Math.hypot(b.x - st2.x, b.z - st2.z) < dockReach(st2) + this.ship.beam) acts.push({ id: `dock:${st2.id}`, icon: 'anchor', label: `DOCK AT ${st2.name.toUpperCase()}`, glow: true });
       }
       // the harpoon (loop pass Phase 1): a timing ring at a chasing raider, or a drifting cache out of hook reach
       const riderNear = this.raiderRun.nearest(st.harpoon * 1.4);
-      if (st.harpoon && !this.harpoonBusy && this.aimAtQueen()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
+      if (!this.harpoonBusy && this.hunt.inReach()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON SUNDAY', glow: true });
+      else if (st.harpoon && !this.harpoonBusy && this.aimAtQueen()) acts.push({ id: 'harpoon', icon: 'harpoon', label: 'HARPOON THE QUEEN', glow: this.summit.queenExposed });
       else if (st.harpoon && !this.harpoonBusy && (this.raiders.inRange() || riderNear || this.harpoonCache())) acts.push({ id: 'harpoon', icon: 'harpoon', label: this.raiders.inRange() || riderNear ? 'HARPOON RAIDER' : 'HARPOON CACHE', glow: true });
       const site = this.salvage.siteInReach();
       if (site && !b.anchored) {
@@ -3763,8 +3795,8 @@ export class Game implements GameAPI {
         acts.push({ id: 'raise', icon: 'anchor', label: 'RAISE ANCHOR', quiet: true });
       } else if (pierD >= 18 && (this.shoreCache || depth < 10)) {
         // a beach in reach: one tap lands you (she anchors herself). ANCHOR alone is still there to hold her at sea.
-        if (this.shoreCache) acts.push({ id: 'ashore', icon: 'shore', label: 'GO ASHORE', glow: true });
-        if (depth <= 10) acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore', quiet: q !== 'ashore', note: this.heaveFor === 'anchor' ? 'Heaving to…' : undefined });
+        if (this.shoreCache && !this.hunt.busy) acts.push({ id: 'ashore', icon: 'shore', label: 'GO ASHORE', glow: true });
+        if (depth <= 10 && !this.hunt.busy) acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore', quiet: q !== 'ashore', note: this.heaveFor === 'anchor' ? 'Heaving to…' : undefined });
       }
       if (this.word) acts.push({ id: 'listen', icon: 'crew', label: `HEAR ${CREW_MAP[this.word.who].name.split(' ')[0].toUpperCase()}`, quiet: true });
       // what is in reach right now comes first, under the thumb; the vehicles and the anchor wait their turn above it
@@ -3991,6 +4023,11 @@ export class Game implements GameAPI {
     const p = this.boat.docked && (this.env.resident(id) ?? this.traders.resident(id));
     if (p) return talkerOf(p, { span: [1.45, 1.8], drop: 0.34 });
   }
+  /** Somebody else has the camera for a moment (`null`: back to the captain, at once). */
+  shot(by: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null) {
+    this.stage = by;
+    if (!by) this.camCut = true;
+  }
   /** the next frame's camera goes straight to where it belongs, rather than flying there */
   private camCut = false;
 
@@ -4031,8 +4068,10 @@ export class Game implements GameAPI {
       dist = c.dist;
       pitch = c.pitch;
     } else if (this.mode === 'sail') {
-      this.foeCam += ((this.summit.queen ? 1 : 0) - this.foeCam) * (1 - Math.exp(-dt * 1.6));
-      target.set(this.boat.x, 1.5 + this.foeCam * 2.5, this.boat.z);
+      this.foeCam += ((this.summit.queen ? 1 : this.hunt.back * 0.62) - this.foeCam) * (1 - Math.exp(-dt * 1.6));
+      // Captain Sunday: she keeps to one side of the picture, and he has the other
+      const lean = this.hunt.lean * (3 + this.hunt.half * 0.35);
+      target.set(this.boat.x + Math.cos(this.camYaw) * lean, 1.5 + this.foeCam * 2.5, this.boat.z - Math.sin(this.camYaw) * lean);
       dist = this.camDist * this.zoom * (1 + this.foeCam * 0.3);
       pitch = this.camPitch + this.foeCam * 0.2; // over the deck, to where she is
       if (this.foeCam > 0.5) pitch = pitchOver(this.env.colliders, target, this.camYaw, pitch, dist);
@@ -4114,7 +4153,7 @@ export class Game implements GameAPI {
     }
     this.camera.lookAt(target);
     // speed you can feel: the lens opens a little as she gets going, and eases back when she slows (off with Calm effects)
-    const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? smoothstep(5, 18, this.boat.speed) : 0;
+    const rush = this.started && this.mode === 'sail' && !this.showcase && !this.cine && !this.vehicles?.active && !this.store.data.settings.calm ? Math.max(smoothstep(5, 18, this.boat.speed), this.hunt.back * 0.7) : 0;
     this.rush += (rush - this.rush) * (1 - Math.exp(-dt * 1.4));
     const fov = this.baseFov + this.rush * RUSH_FOV;
     if (Math.abs(fov - this.camera.fov) > 0.02) {

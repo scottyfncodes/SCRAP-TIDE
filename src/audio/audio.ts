@@ -241,6 +241,71 @@ export class Audio {
     this.noiseBurst(t, 0.03, 2200, 0.05 * vol, 'highpass');
   }
 
+  /** A church bell, a long way from any church: hum, prime, minor third, fifth and nominal, let ring. */
+  toll(vol = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, f = 147;
+    [[0.5, 0.05, 7], [1, 0.075, 5.5], [1.19, 0.06, 4.2], [1.5, 0.03, 3], [2, 0.055, 2.6], [2.66, 0.02, 1.6], [4.1, 0.012, 0.8]].forEach(([k, v, d]) => {
+      this.tone(f * k, t, d, 'sine', v * vol);
+      this.tone(f * k, t, d * 0.8, 'sine', v * vol * 0.5, undefined, 7); // (it beats against itself, as cast iron does)
+    });
+    this.noiseBurst(t, 0.05, 900, 0.12 * vol, 'bandpass');
+  }
+
+  private hearseBus: { gain: GainNode; osc: OscillatorNode[]; am: OscillatorNode; lp: BiquadFilterNode } | null = null;
+  /** Captain Sunday's engine: a big, lazy V8 with nothing on the pipes. `level` 0: he is gone. */
+  hearse(level: number, revs = 0.5) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (!this.hearseBus) {
+      if (level <= 0.001) return;
+      const gain = ctx.createGain(), lp = ctx.createBiquadFilter(), chop = ctx.createGain(), am = ctx.createOscillator(), depth = ctx.createGain();
+      gain.gain.value = 0;
+      lp.type = 'lowpass';
+      lp.Q.value = 2.5;
+      chop.gain.value = 0.55;
+      depth.gain.value = 0.45;
+      am.type = 'sawtooth';
+      am.connect(depth).connect(chop.gain);
+      const osc = [1, 0.5, 1.503].map((k, i) => {
+        const o = ctx.createOscillator();
+        o.type = i === 1 ? 'square' : 'sawtooth';
+        o.frequency.value = 40 * k;
+        o.connect(lp);
+        o.start();
+        return o;
+      });
+      lp.connect(chop).connect(gain).connect(this.sfxBus);
+      am.start();
+      this.hearseBus = { gain, osc, am, lp };
+    }
+    const h = this.hearseBus;
+    h.gain.gain.setTargetAtTime(level * 0.3, t, 0.12);
+    const f = 34 + revs * 40;
+    [1, 0.5, 1.503].forEach((k, i) => h.osc[i].frequency.setTargetAtTime(f * k, t, 0.14));
+    h.am.frequency.setTargetAtTime(7 + revs * 17, t, 0.14);
+    h.lp.frequency.setTargetAtTime(150 + level * 380 + revs * 420, t, 0.12);
+    if (level <= 0.001) {
+      this.hearseBus = null;
+      for (const o of [...h.osc, h.am]) o.stop(t + 1.2);
+      setTimeout(() => h.gain.disconnect(), 1500);
+    }
+  }
+
+  /** One tooth of the ratchet on his harpoon gun; `last`: it locks. */
+  ratchet(last = false) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.noiseBurst(t, last ? 0.09 : 0.03, last ? 1500 : 2600, last ? 0.5 : 0.22, 'bandpass');
+    if (last) this.tone(96, t, 0.22, 'square', 0.12);
+  }
+
+  /** The music gets out of the way of something (0 gone .. 1 as it was). */
+  musicTo(k: number, over = 1.5) {
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(this.musicVol * 0.5 * k, this.ctx.currentTime, over / 3);
+  }
+
   /** Steel against steel: a crunch, a clang and the hull complaining about it. */
   hullHit(k = 0.5) {
     if (!this.ctx) return;

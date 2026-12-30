@@ -10,7 +10,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 R=$ROOT/creative/3d-cast
-ALL="captain juno tomas kai mara bram ines marlo pip wren odessa docker mender hawker sprat rustfang"
+ALL="captain juno tomas kai mara bram ines marlo pip wren odessa docker mender hawker sprat rustfang sunday"
 if [ "${1:-}" != "--one" ]; then
   echo "${@:-$ALL}" | tr ' ' '\n' | xargs -P "${JOBS:-3}" -I{} "$0" --one {}
   # record the intentional rebuild (scripts/source-integrity.mjs: shipped sources are hash-checked by npm test)

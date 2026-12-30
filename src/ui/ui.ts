@@ -33,7 +33,7 @@ import { PERFECT_SHARE, pullGrade } from '../game/haul';
 import { clockText } from '../game/trip';
 import { MARKETS, TASTE_BONUS, shelfAt, shelfPrice, tasteAt } from '../data/market';
 import { tierOf, tierRank, TIER_COLOR, TIER_LABEL, SETS, SET_MAP, bonusText, type Tier } from '../data/loot';
-import { PLAY_EFFECT } from '../data/ship';
+import { PLAY_EFFECT, cleanShipName } from '../data/ship';
 import { jobText } from '../game/dockJobs';
 import { EYEWALL_CHART } from '../data/summit';
 import { TB_PAGES } from '../data/progress';
@@ -1224,7 +1224,7 @@ export class UI {
         e.stopPropagation();
         input.value = b.textContent ?? '';
       }));
-      node.querySelector('.r-ok')!.addEventListener('click', () => onName((input.value.trim() || input.placeholder).slice(0, 24)));
+      node.querySelector('.r-ok')!.addEventListener('click', () => onName(cleanShipName(input.value) || input.placeholder));
       return node;
     });
   }

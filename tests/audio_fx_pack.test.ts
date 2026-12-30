@@ -70,7 +70,7 @@ describe('audio pack', () => {
     for (const id of ['kai', 'tomas', 'ines', 'bram', 'juno']) expect(VOICE_LINES, id).toHaveProperty(`${id}_joined`);
     for (const k of Object.keys(VOICE_LINES)) {
       const who = k.split('_')[0];
-      expect(['dockhand', 'raider', 'wren', ...CREW.map((c) => c.id)], k).toContain(who);
+      expect(['dockhand', 'raider', 'wren', 'sunday', ...CREW.map((c) => c.id)], k).toContain(who);
     }
   });
 });

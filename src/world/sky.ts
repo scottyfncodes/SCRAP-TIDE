@@ -279,7 +279,7 @@ export class Sky {
     this.domeU.uSun.value.copy(a.sunDir);
     this.domeU.uSunColor.value.copy(a.sunColor);
     this.domeU.uNight.value = a.night;
-    this.domeU.uStorm.value = a.storm;
+    this.domeU.uStorm.value = Math.max(a.storm, a.haze * 0.9);
     this.domeU.uTime.value = t;
 
     this.domeU.uFlash.value = a.flash;
@@ -306,7 +306,7 @@ export class Sky {
     sk.uSunColor.value.copy(a.sunColor);
     sk.uSun.value.copy(a.sunDir);
     sk.uNight.value = a.night;
-    sk.uStorm.value = a.storm;
+    sk.uStorm.value = Math.max(a.storm, a.haze * 0.9);
     for (let i = 0; i < this.flares.length; i++) {
       const f = this.flares[i];
       const flick = 0.75 + 0.25 * Math.sin(t * 9 + i * 3.1) * Math.sin(t * 5.3 + i);

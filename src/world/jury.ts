@@ -104,7 +104,7 @@ export class Kit {
 // ───────────────────────────── Rustfang: the Jawboat ─────────────────────────────
 
 /** A welded steel hull: a long box drawn to a raked, pointed bow and a square transom (bow = +Z). */
-function hullGeo(len: number, w: number, h: number) {
+export function hullGeo(len: number, w: number, h: number) {
   const g = new THREE.BoxGeometry(w, h, len, 2, 2, 10).toNonIndexed();
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {

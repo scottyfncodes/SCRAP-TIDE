@@ -24,6 +24,11 @@ characters in the game; the body generator before it (`creative/3d-characters/sc
 | **Sprat** | a child in a paper hat and a lifebuoy | both, and a lath for a sword | salutes the captain |
 | **Rustfang raider** | hunched, a red crest and a long blade | gas mask, tyre shoulder, fuel on the back | shifts from foot to foot, then swings |
 
+**And the one who comes after them.** Captain Sunday of Rustfang (`rustfang.py`, `tb_cast_sunday`), who collects the names
+off other people's boats: a stovepipe hat with a red band, a long black coat lined in red, a brass monocle, a
+cane and very good manners. He is built by the same script to the same budget, is downloaded only when he is about, and is
+drawn a third larger than life so he can be read standing on the roof of his hearse (`docs/the-hunt/`).
+
 ## How a person is built (`scripts/`)
 
 - `body.py` the workshop: skeleton from that person's own measurements (22 Mixamo-named bones the game depends on, plus up to
@@ -41,7 +46,7 @@ decides what the crew do, and `src/world/townsfolk.ts` does the same for Driftho
 ```bash
 ~/.gitcraft/runtime/scripts/install-3d.sh          # once per machine: Blender 5.2 + MeshCraft (a few minutes)
 npm i --no-save @gltf-transform/core@4.1.0 @gltf-transform/functions@4.1.0 @gltf-transform/extensions@4.1.0
-creative/3d-cast/scripts/build.sh captain juno     # some of them; no names builds all sixteen (under a minute)
+creative/3d-cast/scripts/build.sh captain juno     # some of them; no names builds everybody (under a minute)
 npm run dev                                        # then open /?ship=brig&cast=kai,bram,ines to see them at work
 ```
 

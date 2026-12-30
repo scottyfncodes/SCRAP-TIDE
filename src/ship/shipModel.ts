@@ -1,5 +1,6 @@
 // Modular vessel construction. Every functional upgrade and cosmetic maps to visible parts.
 import * as THREE from 'three';
+import { ironGeo } from '../world/hearse';
 import { paint, xf, merge, vcMat, toonMat, canvasTex, weather } from '../world/materials';
 import { buntingGeometry, pennantCount } from './bunting';
 import { COSMETIC_MAP, IRONWAKE_AS_FOUND, paintColors, type VesselId } from '../data/ship';
@@ -2278,7 +2279,7 @@ export function buildShip(store: Store): ShipParts {
     }
   }
   // her name, painted on a scrap plate across the stern
-  if (s.shipName) {
+  if (s.shipName && !s.sunday.bare) {
     const tex = canvasTex(512, 96, (c) => {
       c.fillStyle = '#d9d2bf';
       c.fillRect(0, 0, 512, 96);
@@ -2299,6 +2300,16 @@ export function buildShip(store: Store): ShipParts {
     plate.rotation.y = Math.PI;
     plate.name = 'nameplate';
     group.add(plate);
+  }
+  // Captain Sunday (game/hunt.ts): the four screw holes and the clean patch where her name was; and his iron, still in her
+  if (s.sunday.bare || s.sunday.iron) {
+    const w = vessel === 'dinghy' ? 1.2 : vessel === 'sloop' ? 2.2 : 3.2, st = P(0.02, 0);
+    const at = rf ? new THREE.Vector3(...rf.nameplate) : new THREE.Vector3(0, cat ? dy + 0.25 : (P(0, 1).y + st.y) / 2 + lift + 0.05, -h.L / 2 - (cat ? 0.6 : 0.06));
+    if (s.sunday.bare) {
+      kitSolid.push(paint(xf(new THREE.BoxGeometry(w, w * 0.19, 0.02), at.x, at.y, at.z), '#a9977a'));
+      for (const x of [-1, 1]) for (const y of [-1, 1]) kitSolid.push(paint(xf(new THREE.BoxGeometry(0.05, 0.05, 0.03), at.x + x * w * 0.46, at.y + y * w * 0.07, at.z - 0.01), '#1a1512'));
+    }
+    if (s.sunday.iron) kitSolid.push(ironGeo().toNonIndexed().scale(0.8, 0.8, 0.8).rotateX(0.42).rotateY(-0.5).translate(at.x + w * 0.52, at.y + 0.3, at.z - 0.42));
   }
 
   kitSolid.push(...fleetSolid);

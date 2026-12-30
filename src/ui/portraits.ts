@@ -331,7 +331,24 @@ const INES = `
 <circle cx="13" cy="56" r="13" fill="#d8d2c2"/><circle cx="13" cy="56" r="11.6" fill="#b93a30"/><path d="M4.8 47.8A11.6 11.6 0 0 1 20 46.8L9 67z" fill="#cf5145"/><path d="M4.5 53.3h17v5.4h-17z" fill="#ece5d5"/><path d="M17 53.3h4.5v5.4H15z" fill="#c4bca9"/>`;
 
 
-const PORTRAITS = { pip: PIP, marlo: MARLO, wren: WREN, odessa: ODESSA, sal: SAL, nori: NORI, dace: DACE, vik: VIK, juno: JUNO, tomas: TOMAS, kai: KAI, mara: MARA, bram: BRAM, ines: INES };
+// Captain Sunday: a stovepipe hat with a hubcap for a brim, one lamp for an eye, and very good manners
+const SUNDAY = `<path d="M0 0h64v64H0z" fill="#8c9a98"/><path d="M64 14v50H0V44z" fill="#75827f"/>
+<path d="M8 64c1-9 8-13 15-14l9 4 9-4c7 1 14 5 15 14z" fill="#33363d"/><path d="M41 50c7 1 14 5 15 14H44z" fill="#24262b"/>
+<path d="M17 52l6-8 6 10-5 10h-5z" fill="#454a53"/><path d="M47 52l-6-8-6 10 5 10h5z" fill="#2b2e34"/><path d="M18.5 51l4.5-7 2 3.4-4.6 7z" fill="#a83a32"/><path d="M45.5 51 41 44l-2 3.4 4.6 7z" fill="#7d2822"/>
+<path d="M27 47h10l-1.4 8L32 64l-3.6-9z" fill="#ece5d5"/><path d="M30.4 49h3.4l1 9-2.8 5-2.6-5z" fill="#c2443a"/><path d="M29.8 51.6h4.8v2h-4.8z" fill="#bfc6c9"/>
+<path d="M22.5 25h19l.8 10-3.4 8.4-5 4h-4l-5-4L21.600 35z" fill="#c99a78"/><path d="M34 25h7.500l.8 10-3.400 8.400-4.900 4z" fill="#a87a5c"/>
+<path d="M22.6 27l-1.600 5 .6 8 3.600 4.600.6-5.600-1.200-5z" fill="#f1ecdf"/><path d="M41.400 27l1.600 5-.6 8-3.600 4.600-.6-5.600 1.200-5z" fill="#cfc8b8"/>
+<path d="M30.600 30h2.600l1.400 6.500-2.600 1.500-2.600-1.300z" fill="#b98866"/>
+<path d="M23.800 28.600l5.800 1v1.500l-5.700-.9z" fill="#e9e3d5"/><path d="M24.500 32c1.500-1 3.500-1 4.700.2-1.400 1-3.300 1-4.700-.2z" fill="#f4efe2"/><circle cx="27" cy="32" r=".95" fill="#1c110c"/>
+<circle cx="37.300" cy="31.800" r="6" fill="#6f777c"/><circle cx="37.300" cy="31.800" r="4.900" fill="#c9cfd1"/><circle cx="37.300" cy="31.800" r="4" fill="#ffe9a8"/><path d="M34 29.600a4 4 0 0 1 5.400-1.300l-4.700 6.300a4 4 0 0 1-.7-5z" fill="#fffbe6"/>
+<path d="M43 30.500l2-.6v1.600l-2 .5zM31.400 31.300l-9.700-2.500.2-1.300 9.900 2.600z" fill="#3a2c22"/>
+<path d="M32 38.200c-2.600-1.300-5.500-.6-7.300 1.300-1.200 1.300-2.700 1.300-3.800.2.2 2.500 2.300 3.700 4.600 3.200 2.600-.4 4.700-1.300 6.500-3 1.800 1.700 3.900 2.600 6.500 3 2.300.5 4.400-.7 4.600-3.200-1.100 1.100-2.600 1.100-3.800-.2-1.800-1.900-4.700-2.600-7.300-1.300z" fill="#f4efe2"/>
+<path d="M29.500 43.600c1.600.9 3.600.9 5 0l-.6 1.500h-3.700z" fill="#6b3029"/>
+<path d="M22.500 3h19l-1 19.500h-17z" fill="#454a53"/><path d="M34 3h7.500l-1 19.500H34z" fill="#2b2e34"/><path d="M22.500 3h19l-.1 1.600H22.600zM23 11.300h18.100l-.1 1.100H23z" fill="#5d646e"/>
+<path d="M23.300 17.200h17.400l-.3 5H23.600z" fill="#c2443a"/><path d="M34 17.200h6.700l-.3 5H34z" fill="#8f2f28"/><path d="M27 6.500l3.500.6-.5 3-3.400-.4z" fill="#a5573a"/>
+<ellipse cx="32" cy="23.800" rx="17" ry="3.300" fill="#8d9599"/><ellipse cx="32" cy="23.200" rx="17" ry="2.900" fill="#c9cfd1"/><path d="M15.500 22.600c4-2 11-2.500 16.500-2.300-5 .7-9 2-11 4.700-3-.6-5-1.300-5.500-2.400z" fill="#eef1f0"/><path d="M23.500 21.500h17v1.900c-5 1.100-12 1.100-17 0z" fill="#8f2f28"/>`;
+
+const PORTRAITS = { sunday: SUNDAY, pip: PIP, marlo: MARLO, wren: WREN, odessa: ODESSA, sal: SAL, nori: NORI, dace: DACE, vik: VIK, juno: JUNO, tomas: TOMAS, kai: KAI, mara: MARA, bram: BRAM, ines: INES };
 
 export type PortraitId = keyof typeof PORTRAITS;
 

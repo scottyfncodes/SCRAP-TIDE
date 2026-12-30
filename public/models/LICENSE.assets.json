@@ -500,5 +500,10 @@
   "license": "LicenseRef-Project-Owned",
   "attribution": null,
   "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-vehicles: build_balloon.py, build_wave_runner.py)"
+ },
+ "tb_cast_sunday.glb": {
+  "license": "LicenseRef-Project-Owned",
+  "attribution": null,
+  "source": "Procedural Blender/MeshCraft model made for this project (creative/3d-cast/scripts)"
  }
 }
