@@ -187,7 +187,7 @@ export class SeaEvents {
     const g = this.g, b = g.boat;
     const d = g.store.data;
     if (d.trip.on && !b.docked && g.mode === 'sail' && g.tripRuns()) {
-      this.quiet = g.strangers.waiting() ? 12 : this.quiet - dt;
+      this.quiet = g.strangers.waiting() || g.hunt.on ? 12 : this.quiet - dt;
       if (this.next < this.plan.length && d.trip.t >= this.plan[this.next].at && this.quiet <= 0 && !b.busy) {
         this.quiet = 12;
         this.trigger(this.plan[this.next++].kind);

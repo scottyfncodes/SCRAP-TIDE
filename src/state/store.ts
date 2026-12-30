@@ -1,10 +1,11 @@
 // Persistent player state. Saved to localStorage with schema versioning + backup slot.
+import { cleanSunday, freshSunday, type SundaySave } from '../data/hunt';
 import { STRANGER_MAP, type Met } from '../data/strangers';
 import type { Bought } from '../data/market';
 import type { Edition } from './edition';
 import { earnedHonours } from '../data/achievements';
 import { CATALOG_ITEMS, ITEM_MAP, item, type Category } from '../data/items';
-import { VESSELS, UPGRADE_MAP, BASE_FUEL, type UpgradeDef, type VesselId, type Cost } from '../data/ship';
+import { VESSELS, UPGRADE_MAP, BASE_FUEL, cleanShipName, type UpgradeDef, type VesselId, type Cost } from '../data/ship';
 import { CREW_MAP, type CrewRole } from '../data/crew';
 import { GOALS } from '../data/progress';
 import { MILESTONES, FIRST_VOYAGE, liveStep, type QuestStepId } from '../data/progress';
@@ -97,6 +98,7 @@ export interface SaveData {
   garden: Partial<Record<'driftholm' | 'hollow' | 'helios', number>>;
   bought: Bought; // taken off the traders' shelves since the last trip (data/market.ts)
   beats: string[]; // character arc beats seen (data/arcs.ts, PR 2.3)
+  sunday: SundaySave; // Captain Sunday: how often he has been, and what he left or took (data/hunt.ts)
   met: Record<string, Met>; // strangers met at sea: what you chose, and on which trip (data/strangers.ts)
   // v6: push-your-luck trips (loop pass, game/trip.ts)
   trip: { on: boolean; t: number; hauls: number; startGold: number; marks?: { kind: string; x: number; z: number; id?: string }[] };
@@ -168,6 +170,7 @@ export function freshSave(): SaveData {
     garden: {},
     bought: { trip: 0, n: {} },
     beats: [],
+    sunday: freshSunday(),
     met: {},
     trip: { on: false, t: 0, hauls: 0, startGold: 0, marks: [] },
     loop: { banked: 0, bestHold: 0, tripsBanked: 0, tripsLost: 0, perfects: 0 },
@@ -218,6 +221,7 @@ export function migrate(raw: any): SaveData {
   merged.garden = { ...(raw.garden ?? {}) };
   merged.bought = Number.isFinite(raw.bought?.trip) && raw.bought.n && typeof raw.bought.n === 'object' ? { trip: raw.bought.trip, n: { ...raw.bought.n } } : base.bought;
   merged.beats = Array.isArray(raw.beats) ? raw.beats.filter((x: unknown) => typeof x === 'string') : [];
+  merged.sunday = cleanSunday(raw.sunday);
   merged.met = Object.fromEntries(Object.entries(raw.met ?? {}).filter(([id, m]: [string, any]) => STRANGER_MAP[id] && typeof m?.c === 'string' && Number.isFinite(m.t))) as SaveData['met'];
   // v6: trips. An older save is mid-voyage with no trip clock: it starts fresh (on, at zero) if she is at sea.
   const t = raw.trip ?? {};
@@ -246,7 +250,7 @@ export function migrate(raw: any): SaveData {
     legendary: dl.legendary | 0,
   };
   merged.setsDone = Array.isArray(raw.setsDone) ? raw.setsDone.filter((x: unknown) => typeof x === 'string') : [];
-  merged.shipName = typeof raw.shipName === 'string' ? raw.shipName.slice(0, 24) : '';
+  merged.shipName = cleanShipName(raw.shipName);
   merged.quest = liveStep(merged.quest); // the First Voyage was shortened: retired steps continue from their successor
   // v5 put the Salt Barge into the Captain's Log before the Ironwake: older saves past that point move up one
   // (one back from where it stands now: v10's goal, below, went in ahead of it)

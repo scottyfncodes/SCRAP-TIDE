@@ -1,20 +1,23 @@
-// The cast (creative/3d-cast, STYLE-GUIDE §14): sixteen people. What the game depends on is fixed (22 Mixamo-named bones, the
+// The cast (creative/3d-cast, STYLE-GUIDE §14): sixteen people, and the one who comes after them. What the game depends on is fixed (22 Mixamo-named bones, the
 // clips each part plays, one skinned draw, the budgets); what makes them somebody is measured too: no two outlines alike.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { CAST_FILES, CREW_CAST, FOLK_FILES, formShade } from '../src/world/assets';
+import { SUNDAY_FILE } from '../src/world/hearse';
 import { CREW } from '../src/data/crew';
 import { CHARACTER_MAP } from '../src/data/characters';
 import { CELL, N, iou, loadPerson, outline, type Loaded } from './helpers/person';
 
+/** Captain Sunday is loaded only when he is about (game/hunt.ts), so he isn't one of CAST_FILES. */
+const EVERYBODY = [...CAST_FILES, SUNDAY_FILE];
 const all = new Map<string, Loaded>();
 beforeAll(async () => {
-  for (const f of CAST_FILES) all.set(f, await loadPerson(f));
+  for (const f of EVERYBODY) all.set(f, await loadPerson(f));
 });
 
 describe('the cast keeps the game\'s contract', () => {
-  it.each([...CAST_FILES])('%s: one skinned draw, the 22 Mixamo bones and a few that swing, within budget', (f) => {
+  it.each(EVERYBODY)('%s: one skinned draw, the 22 Mixamo bones and a few that swing, within budget', (f) => {
     const p = all.get(f)!;
     expect(p.skinned).toBe(1);
     const bones = p.mesh.skeleton.bones.map((b) => b.name);
@@ -30,7 +33,7 @@ describe('the cast keeps the game\'s contract', () => {
   });
   it('comes with the licence record of a project-made model', () => {
     const lic = JSON.parse(readFileSync('public/models/LICENSE.assets.json', 'utf8'));
-    for (const f of CAST_FILES) expect(lic[`${f}.glb`]?.license, f).toBe('LicenseRef-Project-Owned');
+    for (const f of EVERYBODY) expect(lic[`${f}.glb`]?.license, f).toBe('LicenseRef-Project-Owned');
   });
 });
 

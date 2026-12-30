@@ -307,3 +307,6 @@ export function runnerStats(has: (id: string) => boolean) {
     speed: 21,
   };
 }
+
+/** A boat's name as it may be kept: what was typed, or what a save code says. It is shown inside cards, so no markup. */
+export const cleanShipName = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/[<>]/g, '').trim().slice(0, 24) : '');

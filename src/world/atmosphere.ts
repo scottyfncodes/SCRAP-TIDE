@@ -37,6 +37,7 @@ const KEYS: Key[] = [
   { t: 0.88, top: '#07151f', hor: '#1d4250', fog: '#183846', sun: '#a6c8d8', sunI: 0.88, hemiSky: '#55839a', hemiGnd: '#26332f', hemiI: 1.18 },
   { t: 1.0, top: '#061624', hor: '#1a4152', fog: '#163746', sun: '#a6c8d8', sunI: 0.9, hemiSky: '#55839a', hemiGnd: '#26332f', hemiI: 1.18 },
 ];
+const HAZE = new THREE.Color('#8d826c');
 const STORM = { top: new THREE.Color('#1c272d'), hor: new THREE.Color('#435158'), fog: new THREE.Color('#3c4a50'), hemiSky: new THREE.Color('#74838a') };
 
 export interface StormCell {
@@ -68,6 +69,8 @@ export class Atmosphere {
   fogColor = new THREE.Color();
   fogNear = 240;
   fogFar = 900;
+  /** 0 a clear day .. 1 somebody is out there (game/hunt.ts) */
+  haze = 0;
   hemiSky = new THREE.Color();
   hemiGround = new THREE.Color();
   hemiIntensity = 1.4;
@@ -145,6 +148,17 @@ export class Atmosphere {
     // a permanent sea haze: the horizon is always a little lost
     this.fogNear = 165 - st * 115 - this.night * 35;
     this.fogFar = 900 - st * 560 - this.night * 170;
+    // the haze that comes with a church bell (game/hunt.ts): it closes in, and takes the colour out of the far water
+    if (this.haze > 0) {
+      const k = this.haze;
+      this.fogNear *= Math.pow(Math.min(1, 12 / this.fogNear), k);
+      this.fogFar *= Math.pow(Math.min(1, 150 / this.fogFar), k);
+      this.fogColor.lerp(HAZE.clone().multiplyScalar(1 - this.night * 0.78), k * 0.85);
+      this.skyHorizon.lerp(this.fogColor, k * 0.92);
+      this.skyTop.lerp(this.fogColor.clone().multiplyScalar(0.55), k * 0.8);
+      this.sunIntensity *= 1 - k * 0.52;
+      this.hemiIntensity *= 1 - k * 0.2;
+    }
 
     // lightning
     this.lightning = Math.max(0, this.lightning - dt * 4);

@@ -1,0 +1,125 @@
+{
+ "lines": [
+  {
+   "id": "sunday_evening",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Evening, Captain. Don't get up.",
+   "file": "sunday_evening.wav",
+   "seconds": 2.376
+  },
+  {
+   "id": "sunday_pass",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Oh, she's lovely. Did you make her yourself?",
+   "file": "sunday_pass.wav",
+   "seconds": 2.874
+  },
+  {
+   "id": "sunday_still",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Hold still. You'll only make me do it twice.",
+   "file": "sunday_still.wav",
+   "seconds": 2.679
+  },
+  {
+   "id": "sunday_gift",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "A little something, to remember me by.",
+   "file": "sunday_gift.wav",
+   "seconds": 2.575
+  },
+  {
+   "id": "sunday_card",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "I collect names, Captain. I should like yours. Not today. It's no fun when they're tired.",
+   "file": "sunday_card.wav",
+   "seconds": 5.298
+  },
+  {
+   "id": "sunday_wren",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Wren taught me to steer. Ask her what it cost.",
+   "file": "sunday_wren.wav",
+   "seconds": 3.122
+  },
+  {
+   "id": "sunday_come",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Oh, good. I do hate it when they just give up.",
+   "file": "sunday_come.wav",
+   "seconds": 2.795
+  },
+  {
+   "id": "sunday_again",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "There you are. My favourite.",
+   "file": "sunday_again.wav",
+   "seconds": 2.215
+  },
+  {
+   "id": "sunday_caught",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "There we are. That will look very well on the rack.",
+   "file": "sunday_caught.wav",
+   "seconds": 2.831
+  },
+  {
+   "id": "sunday_lamp",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "You've put my light out. That was rude.",
+   "file": "sunday_lamp.wav",
+   "seconds": 2.462
+  },
+  {
+   "id": "sunday_lost",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Keep it, then. I know where you live.",
+   "file": "sunday_lost.wav",
+   "seconds": 2.349
+  },
+  {
+   "id": "wren_bell",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Do you hear a bell? There's no church out there, Captain. Get to your boat.",
+   "file": "wren_bell.wav",
+   "seconds": 3.609
+  },
+  {
+   "id": "wren_bell_sea",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That bell. There's no church out there. Run for the harbour lamp, Captain, and don't look back.",
+   "file": "wren_bell_sea.wav",
+   "seconds": 4.878
+  },
+  {
+   "id": "wren_sunday",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That's Sunday. Keep moving. When the red line finds you, turn. He won't cross the harbour lamp.",
+   "file": "wren_sunday.wav",
+   "seconds": 4.984
+  },
+  {
+   "id": "wren_sunday_home",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "He had another name, once. The best I ever taught. Tie up, Captain. He's gone. For now.",
+   "file": "wren_sunday_home.wav",
+   "seconds": 4.791
+  }
+ ],
+ "engine": "Kokoro-82M v1.0 (kokoro-onnx, int8)"
+}

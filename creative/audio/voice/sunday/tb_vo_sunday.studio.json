@@ -1,0 +1,693 @@
+{
+ "department": "audiocraft",
+ "action": "voice",
+ "studio": "1.0.0",
+ "status": "ok",
+ "out_dir": "creative/audio/voice/sunday",
+ "request": {
+  "name": "tb_vo_sunday",
+  "out_dir": "creative/audio/voice/sunday",
+  "cast": {
+   "sunday": "bm_fable+bm_daniel",
+   "wren": "bf_emma"
+  },
+  "lang": "en-gb",
+  "speed": 0.94,
+  "formats": [
+   "wav"
+  ],
+  "seed": 61,
+  "lines": [
+   {
+    "id": "sunday_evening",
+    "character": "sunday",
+    "speed": 0.86,
+    "text": "Evening, Captain. Don't get up."
+   },
+   {
+    "id": "sunday_pass",
+    "character": "sunday",
+    "speed": 0.88,
+    "text": "Oh, she's lovely. Did you make her yourself?"
+   },
+   {
+    "id": "sunday_still",
+    "character": "sunday",
+    "speed": 0.9,
+    "text": "Hold still. You'll only make me do it twice."
+   },
+   {
+    "id": "sunday_gift",
+    "character": "sunday",
+    "speed": 0.86,
+    "text": "A little something, to remember me by."
+   },
+   {
+    "id": "sunday_card",
+    "character": "sunday",
+    "speed": 0.88,
+    "text": "I collect names, Captain. I should like yours. Not today. It's no fun when they're tired."
+   },
+   {
+    "id": "sunday_wren",
+    "character": "sunday",
+    "speed": 0.86,
+    "text": "Wren taught me to steer. Ask her what it cost."
+   },
+   {
+    "id": "sunday_come",
+    "character": "sunday",
+    "speed": 0.9,
+    "text": "Oh, good. I do hate it when they just give up."
+   },
+   {
+    "id": "sunday_again",
+    "character": "sunday",
+    "speed": 0.86,
+    "text": "There you are. My favourite."
+   },
+   {
+    "id": "sunday_caught",
+    "character": "sunday",
+    "speed": 0.88,
+    "text": "There we are. That will look very well on the rack."
+   },
+   {
+    "id": "sunday_lamp",
+    "character": "sunday",
+    "speed": 0.88,
+    "text": "You've put my light out. That was rude."
+   },
+   {
+    "id": "sunday_lost",
+    "character": "sunday",
+    "speed": 0.86,
+    "text": "Keep it, then. I know where you live."
+   },
+   {
+    "id": "wren_bell",
+    "character": "wren",
+    "text": "Do you hear a bell? There's no church out there, Captain. Get to your boat."
+   },
+   {
+    "id": "wren_bell_sea",
+    "character": "wren",
+    "text": "That bell. There's no church out there. Run for the harbour lamp, Captain, and don't look back."
+   },
+   {
+    "id": "wren_sunday",
+    "character": "wren",
+    "text": "That's Sunday. Keep moving. When the red line finds you, turn. He won't cross the harbour lamp."
+   },
+   {
+    "id": "wren_sunday_home",
+    "character": "wren",
+    "text": "He had another name, once. The best I ever taught. Tie up, Captain. He's gone. For now."
+   }
+  ],
+  "voice": "am_adam"
+ },
+ "created": "2026-12-30T18:29:41+00:00",
+ "seconds": 28.79,
+ "outputs": [
+  {
+   "path": "sunday_evening.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.3756,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "06309c101069c0b077dee62a7ef392435d3653948f6f7deb20a08667c2f4648f",
+   "bytes": 209574
+  },
+  {
+   "path": "sunday_evening_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "5760e1bc79af8045410bd308f5a97873d70611fac99061915b07f54ff4cb8ac9",
+   "bytes": 3150
+  },
+  {
+   "path": "sunday_pass.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.8741,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "defabfa1b2d762d35a56c1b73f4348d938bca809ca4d0a01acd86d8dfa5c70e4",
+   "bytes": 253538
+  },
+  {
+   "path": "sunday_pass_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "a813f7bd9c0fd86650d0d36fa5447e3276f41f105589bcc2bbbfa3675b6aa693",
+   "bytes": 3365
+  },
+  {
+   "path": "sunday_still.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.6788,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "d94b05a39a72f101500dd32e2d63a4c7d0d2a57ce7bcab67e243802664191323",
+   "bytes": 236318
+  },
+  {
+   "path": "sunday_still_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "c42b42df7e00bd5b7394d2104971e94c72d867e629974222377768ea18b93c05",
+   "bytes": 3354
+  },
+  {
+   "path": "sunday_gift.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.5749,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "7509057a991a6036624676fcd53b4e65b082bf56f4c663d37b5665831f2c121c",
+   "bytes": 227146
+  },
+  {
+   "path": "sunday_gift_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "8271a92f517aced4a0347d116de57ab581adf5184448e5dbde00c4df7ac1cb8a",
+   "bytes": 3614
+  },
+  {
+   "path": "sunday_card.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 5.2978,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "d2780dbec96de7e071a0bd570abf9418753e21f6a8dae44283cc07f3892fd70e",
+   "bytes": 467306
+  },
+  {
+   "path": "sunday_card_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "b730a72f222e3d2cf23d6d0329c777e3ef22f037e8410e2e134a2658a1694ecf",
+   "bytes": 3845
+  },
+  {
+   "path": "sunday_wren.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 3.1219,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "436320cc9ddece51b8858bc0b9e9874701d8e048b6bca0a2f509ef33875d5e8f",
+   "bytes": 275396
+  },
+  {
+   "path": "sunday_wren_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "63cf0fe7b6e957df46aa7d49f1e2641a23aa30f007cab43135697f1b97ab57b0",
+   "bytes": 3199
+  },
+  {
+   "path": "sunday_come.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.7951,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "9b8d867ee144b41531a9c5c5fc4fc5a854f711c26ced7576d7205236338aa336",
+   "bytes": 246568
+  },
+  {
+   "path": "sunday_come_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "1b370eee1f9797f35f6f0e1a3aec71b45c4ed5ecb1f49ff7f3805ea9e1e4fea7",
+   "bytes": 3617
+  },
+  {
+   "path": "sunday_again.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.2153,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "9541fe9dcb8400fa3a8242fa45556c89646adad4dec4982bdba5602110afe636",
+   "bytes": 195434
+  },
+  {
+   "path": "sunday_again_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "723c5aa605dcced407edc8c8a4f11f90e1f2c77962e776ec018d3b0fee5a25f0",
+   "bytes": 3343
+  },
+  {
+   "path": "sunday_caught.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.8312,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "4372df2bccfc93d01208bcae38b5833ee49197951908b9877e008a14108f82a9",
+   "bytes": 249754
+  },
+  {
+   "path": "sunday_caught_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "3d555b59516757228c040401e896161321e4c2896e4e931a0bbcd6b438d065cc",
+   "bytes": 3508
+  },
+  {
+   "path": "sunday_lamp.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.4617,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "40b1e7b755e2b100298394a91e087df966e09864b9a4ca06942d3464ae0af006",
+   "bytes": 217162
+  },
+  {
+   "path": "sunday_lamp_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "b5dab6460e3ccbea3926791ca15cb7c6608138cc42099f097e559feebc953602",
+   "bytes": 3508
+  },
+  {
+   "path": "sunday_lost.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 2.349,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "66d92b16712f6f8751c63b7eb0b2a680177c5ea57168e4e9d737f1d82a4510f0",
+   "bytes": 207226
+  },
+  {
+   "path": "sunday_lost_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "f9bd5166e18e60c8af50a0e0a149bbcd8f2671a26f7518ad7e18ea939070f60e",
+   "bytes": 3376
+  },
+  {
+   "path": "wren_bell.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 3.6089,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "2d226bf470a7b70099189c1c9c41995abfb3135a433b7838ae99ed7d9a026326",
+   "bytes": 318348
+  },
+  {
+   "path": "wren_bell_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "10190654c2a783bb99a6d1593241ff621123dfa987e0ec993ab9ec92dd591ed7",
+   "bytes": 3683
+  },
+  {
+   "path": "wren_bell_sea.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 4.8784,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "915968c3ae2f1a6c9d331bcf5ac66644da47410280be96663eb9a0b44e0ea298",
+   "bytes": 430322
+  },
+  {
+   "path": "wren_bell_sea_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "356744e9eeb8e32b8e7f97f6ea7a8ded6262ed6241849db8086ff070f6117cdf",
+   "bytes": 3617
+  },
+  {
+   "path": "wren_sunday.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 4.9841,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "f489f1773881d8d6d23d8867405202473d0c174518f6c8909c72feac4db79cc7",
+   "bytes": 439644
+  },
+  {
+   "path": "wren_sunday_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "ce540986a836ab9608746805c3708e974530728b3d72b3168e39c32739b59a02",
+   "bytes": 3679
+  },
+  {
+   "path": "wren_sunday_home.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 4.7912,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "53cc0d9c03f411c53ac940c15be914eb2c526dbebed9b09cc035bbeac1fc48ea",
+   "bytes": 422630
+  },
+  {
+   "path": "wren_sunday_home_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "ce02f82913ffb5ff134bb86dbd16462dd708e2bed0d2d9b91dde0999dea75424",
+   "bytes": 3639
+  },
+  {
+   "path": "tb_vo_sunday.dialogue.json",
+   "role": "manifest",
+   "format": "json",
+   "ok": true,
+   "keys": [
+    "engine",
+    "lines"
+   ],
+   "sha256": "3de968b919f1e85a4521a87e5523d977ed72113d81818e84c13c652c56a98c02",
+   "bytes": 3254
+  }
+ ],
+ "checks": [
+  {
+   "name": "sunday_evening: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.38 s, 13.0 chars/s"
+  },
+  {
+   "name": "sunday_pass: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.87 s, 15.3 chars/s"
+  },
+  {
+   "name": "sunday_still: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.68 s, 16.4 chars/s"
+  },
+  {
+   "name": "sunday_gift: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.57 s, 14.8 chars/s"
+  },
+  {
+   "name": "sunday_card: speech present and plausibly paced",
+   "ok": true,
+   "detail": "5.30 s, 16.8 chars/s"
+  },
+  {
+   "name": "sunday_wren: speech present and plausibly paced",
+   "ok": true,
+   "detail": "3.12 s, 14.7 chars/s"
+  },
+  {
+   "name": "sunday_come: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.80 s, 16.5 chars/s"
+  },
+  {
+   "name": "sunday_again: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.22 s, 12.6 chars/s"
+  },
+  {
+   "name": "sunday_caught: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.83 s, 18.0 chars/s"
+  },
+  {
+   "name": "sunday_lamp: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.46 s, 15.8 chars/s"
+  },
+  {
+   "name": "sunday_lost: speech present and plausibly paced",
+   "ok": true,
+   "detail": "2.35 s, 15.8 chars/s"
+  },
+  {
+   "name": "wren_bell: speech present and plausibly paced",
+   "ok": true,
+   "detail": "3.61 s, 20.8 chars/s"
+  },
+  {
+   "name": "wren_bell_sea: speech present and plausibly paced",
+   "ok": true,
+   "detail": "4.88 s, 19.5 chars/s"
+  },
+  {
+   "name": "wren_sunday: speech present and plausibly paced",
+   "ok": true,
+   "detail": "4.98 s, 19.1 chars/s"
+  },
+  {
+   "name": "wren_sunday_home: speech present and plausibly paced",
+   "ok": true,
+   "detail": "4.79 s, 18.2 chars/s"
+  }
+ ],
+ "tools": {
+  "kokoro": {
+   "name": "Kokoro-82M v1.0 via kokoro-onnx 0.6.1 + onnxruntime",
+   "license": "Apache-2.0 (weights), MIT (kokoro-onnx, onnxruntime); phonemizer + espeak-ng are GPL-3.0",
+   "version": "kokoro-v1.0.int8"
+  },
+  "ffmpeg": {
+   "name": "FFmpeg",
+   "license": "LGPL-2.1+ (this Ubuntu build is configured --enable-gpl: GPL-2.0+)",
+   "version": "system"
+  }
+ },
+ "output_license": "Generated by GITCRAFT from no third-party samples; owned by the requesting project (Kokoro voice output: Apache-2.0 model, no restriction on generated audio)",
+ "attribution": null,
+ "stages": [
+  {
+   "stage": "synthesised",
+   "seconds": 26.42,
+   "lines": 15
+  }
+ ],
+ "notes": [],
+ "script": [
+  {
+   "id": "sunday_evening",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Evening, Captain. Don't get up.",
+   "file": "sunday_evening.wav",
+   "seconds": 2.376
+  },
+  {
+   "id": "sunday_pass",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Oh, she's lovely. Did you make her yourself?",
+   "file": "sunday_pass.wav",
+   "seconds": 2.874
+  },
+  {
+   "id": "sunday_still",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Hold still. You'll only make me do it twice.",
+   "file": "sunday_still.wav",
+   "seconds": 2.679
+  },
+  {
+   "id": "sunday_gift",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "A little something, to remember me by.",
+   "file": "sunday_gift.wav",
+   "seconds": 2.575
+  },
+  {
+   "id": "sunday_card",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "I collect names, Captain. I should like yours. Not today. It's no fun when they're tired.",
+   "file": "sunday_card.wav",
+   "seconds": 5.298
+  },
+  {
+   "id": "sunday_wren",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Wren taught me to steer. Ask her what it cost.",
+   "file": "sunday_wren.wav",
+   "seconds": 3.122
+  },
+  {
+   "id": "sunday_come",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Oh, good. I do hate it when they just give up.",
+   "file": "sunday_come.wav",
+   "seconds": 2.795
+  },
+  {
+   "id": "sunday_again",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "There you are. My favourite.",
+   "file": "sunday_again.wav",
+   "seconds": 2.215
+  },
+  {
+   "id": "sunday_caught",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "There we are. That will look very well on the rack.",
+   "file": "sunday_caught.wav",
+   "seconds": 2.831
+  },
+  {
+   "id": "sunday_lamp",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "You've put my light out. That was rude.",
+   "file": "sunday_lamp.wav",
+   "seconds": 2.462
+  },
+  {
+   "id": "sunday_lost",
+   "character": "sunday",
+   "voice": "bm_fable+bm_daniel",
+   "text": "Keep it, then. I know where you live.",
+   "file": "sunday_lost.wav",
+   "seconds": 2.349
+  },
+  {
+   "id": "wren_bell",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Do you hear a bell? There's no church out there, Captain. Get to your boat.",
+   "file": "wren_bell.wav",
+   "seconds": 3.609
+  },
+  {
+   "id": "wren_bell_sea",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That bell. There's no church out there. Run for the harbour lamp, Captain, and don't look back.",
+   "file": "wren_bell_sea.wav",
+   "seconds": 4.878
+  },
+  {
+   "id": "wren_sunday",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That's Sunday. Keep moving. When the red line finds you, turn. He won't cross the harbour lamp.",
+   "file": "wren_sunday.wav",
+   "seconds": 4.984
+  },
+  {
+   "id": "wren_sunday_home",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "He had another name, once. The best I ever taught. Tie up, Captain. He's gone. For now.",
+   "file": "wren_sunday_home.wav",
+   "seconds": 4.791
+  }
+ ],
+ "measured": null
+}

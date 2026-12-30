@@ -61,13 +61,19 @@ export interface NarrState {
   engine: boolean;
   /** the last chair is going up to Sprat: only a word about that */
   gift: boolean;
+  /** Captain Sunday is about, and how far it has got (game/hunt.ts): nothing else is worth saying */
+  hunt: string | null;
 }
+
+/** What Wren has to say about Captain Sunday, and while which part of it. */
+const ABOUT_SUNDAY: Partial<Record<VoiceId, string>> = { wren_bell: 'omen', wren_bell_sea: 'omen', wren_sunday: 'run' };
 
 /** How long a caption stays up with no voice to time it by (sound off): reading time for its length. */
 export const readTime = (text: string) => Math.min(9, 2 + text.length * 0.055);
 
-export const SPEAKERS: Record<string, { name: string; tag: string; portrait: 'wren' }> = {
+export const SPEAKERS: Record<string, { name: string; tag: string; portrait: 'wren' | 'sunday' }> = {
   wren: { name: 'Old Wren', tag: 'on the radio', portrait: 'wren' },
+  sunday: { name: 'Captain Sunday', tag: 'by loudhailer', portrait: 'sunday' },
 };
 
 export class Narrator {
@@ -165,6 +171,7 @@ export class Narrator {
     }
     // lines whose moment has gone are dropped; the winch's is kept for the next time it opens
     this.queue = this.queue.filter((q) => {
+      if (ABOUT_SUNDAY[q.id]) return n.hunt === ABOUT_SUNDAY[q.id];
       if (!lineStale(q.id, s.quest, n.winch)) return true;
       if (q.id === 'wren_winch') s.flags = s.flags.filter((f) => f !== 'n_wren_winch');
       return false;
@@ -185,7 +192,7 @@ export class Narrator {
     }
     // one line at a time: wait out the last caption and anyone else who is talking
     if (this.waiting || this.t < this.until || pack.busy || n.wave) return;
-    const next = this.queue.filter((q) => q.at <= this.t && !(AFTER_CARD.has(q.id) && g.ui.modalOpen) && (!n.gift || q.id === 'wren_row')).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
+    const next = this.queue.filter((q) => q.at <= this.t && !(AFTER_CARD.has(q.id) && g.ui.modalOpen) && (!n.gift || q.id === 'wren_row') && (!n.hunt || q.id.includes('_sunday') || q.id.includes('_bell'))).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
     if (!next) return;
     this.queue.splice(this.queue.indexOf(next), 1);
     const { id } = next;
@@ -206,6 +213,12 @@ export class Narrator {
     };
     pack.speak(id).then(show, () => show(0));
     setTimeout(() => show(0), 1800);
+  }
+
+  /** Somebody else has the air for `secs`. */
+  yield(secs: number) {
+    this.cutShort();
+    this.until = performance.now() / 1000 + secs;
   }
 
   private cuts = 0;

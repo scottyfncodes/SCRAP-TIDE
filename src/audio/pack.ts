@@ -60,6 +60,21 @@ export const VOICE_LINES = {
   wren_crew: "Crew aren't passengers. Each one does a job you'd only do badly. Find more of them.",
   wren_green: 'Is that green? Keep it alive, Captain. That is the rarest thing left in the world.',
   wren_trimaran: "Three hulls. She'll take the open swell now. Rig Helios is west, past the edge of my chart.",
+  wren_bell: "Do you hear a bell? There's no church out there, Captain. Get to your boat.",
+  wren_bell_sea: "That bell. There's no church out there. Run for the harbour lamp, Captain, and don't look back.",
+  wren_sunday: "That's Sunday. Keep moving. When the red line finds you, turn. He won't cross the harbour lamp.",
+  wren_sunday_home: "He had another name, once. The best I ever taught. Tie up, Captain. He's gone. For now.",
+  sunday_evening: "Evening, Captain. Don't get up.",
+  sunday_again: 'There you are. My favourite.',
+  sunday_pass: "Oh, she's lovely. Did you make her yourself?",
+  sunday_still: "Hold still. You'll only make me do it twice.",
+  sunday_gift: 'A little something, to remember me by.',
+  sunday_card: "I collect names, Captain. I should like yours. Not today. It's no fun when they're tired.",
+  sunday_wren: 'Wren taught me to steer. Ask her what it cost.',
+  sunday_come: 'Oh, good. I do hate it when they just give up.',
+  sunday_caught: 'There we are. That will look very well on the rack.',
+  sunday_lamp: "You've put my light out. That was rude.",
+  sunday_lost: 'Keep it, then. I know where you live.',
   wren_back: 'Still floating, Captain. Good. Your log has the next job.',
 } as const;
 export type VoiceId = keyof typeof VOICE_LINES;
@@ -386,6 +401,8 @@ class AudioPack {
   private failed = new Set<TapeId>();
 
   /** Called every frame: region and raider danger (0..1) steer the stem mix; night and storm help pick the tape. */
+  /** Captain Sunday is out there: he brings his own tape. */
+  hunted = false;
   music(region: string, danger: number, night = 0, storm = 0) {
     const ctx = audio.ctx;
     if (!ctx) return;
@@ -393,10 +410,10 @@ class AudioPack {
     this.sea.storm = storm;
     if (!this.themeLoading) {
       const played = this.playing ? (ctx.currentTime - this.deckAt) / TAPE_MAP[this.playing].loop : 0;
-      let want: TapeId = this.tape === 'auto' ? autoTape({ region, night, storm }, this.playing, played) : this.tape;
+      let want: TapeId = this.hunted && this.tape === 'auto' ? 'rustdiesel' : this.tape === 'auto' ? autoTape({ region, night, storm }, this.playing, played) : this.tape;
       if (this.failed.has(want)) want = this.playing ?? 'drowned';
       // never swap tapes mid-chase: the fight keeps the tune it started with
-      if (want !== this.playing && !(this.playing && danger > 0.2 && this.tape === 'auto') && !this.failed.has(want)) this.startTape(want);
+      if (want !== this.playing && !(this.playing && danger > 0.2 && this.tape === 'auto' && !this.hunted) && !this.failed.has(want)) this.startTape(want);
     }
     if (region === this.region && Math.abs(danger - this.danger) < 0.05) return;
     this.region = region;
