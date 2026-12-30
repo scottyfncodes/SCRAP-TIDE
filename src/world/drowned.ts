@@ -8,6 +8,7 @@ import { vcMat, paint, xf, merge } from './materials';
 import { RNG } from '../core/noise';
 import { Shanty } from './shanty';
 import { heroize, inkWorld } from './hero';
+import { HOUSE_R, WATERFRONT } from './decks';
 import { heightAt } from './terrain';
 import { HazardField, footprints, circleHazard } from './hazards';
 import { Kit } from './jury';
@@ -186,7 +187,7 @@ export class DrownedWorld {
     const house = (x: number, z: number, rot: number, o: Parameters<Shanty['dwelling']>[0]) => {
       // a touch over life size: these are read from a phone across the bay
       const top = S.dwelling(o);
-      this.takeShanty(x, 0, z, Math.PI + rot, 1.15, 4.6);
+      this.takeShanty(x, 0, z, Math.PI + rot, 1.15, HOUSE_R);
       tops.push([x, top * 1.15, z]);
     };
     house(-26, 194, 0.1, { base: 'stilts', storeys: 2, roof: 'gable', accent: 'mast', awning: true });
@@ -195,11 +196,7 @@ export class DrownedWorld {
     house(42, 185, -0.3, { base: 'stilts', storeys: 2, roof: 'lean', accent: 'mast' });
     // the waterfront: a row of stilt houses over the flats below the shops (between them, so the shop boards still
     // show from the water), joined by a boardwalk on piles that runs out to the pier
-    const front = [
-      [-57, 209, 0.12, 'gable', 'mast', 2], [-31, 207, -0.06, 'lean', 'chimney', 1], [-9, 209, 0.05, 'barrel', 'aerial', 1],
-      [9, 208, -0.08, 'gable', 'chimney', 1], [31, 207, 0.1, 'gable', 'mast', 2], [57, 209, -0.12, 'lean', 'aerial', 1],
-    ] as const;
-    for (const [x, z, r, roof, accent, st] of front) house(x, z, r, { base: 'stilts', roof, accent, storeys: st as 1 | 2, awning: true });
+    for (const [x, z, r, roof, accent, st] of WATERFRONT) house(x, z, r, { base: 'stilts', roof, accent, storeys: st, awning: true });
     S.boardwalk(-62, 201, -3.5, 200.5, 2.2);
     this.takeShanty(0, 0, 0);
     S.boardwalk(3.5, 200.5, 62, 201, 2.2);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BACK_AFTER, STRANGERS, STRANGER_MAP, atTheHollow, canPay, hearts, osricAtSinking, pickStranger, priceText, rollOutcome, vetchInRaid, whoIsOut, withCrew, type MeetCtx } from '../src/data/strangers';
 import { ITEM_MAP } from '../src/data/items';
 import { CREW_MAP } from '../src/data/crew';
-import { nextBeat, type ArcCtx } from '../src/data/arcs';
+import { readyBeats, type ArcCtx } from '../src/data/arcs';
 import { bestOfHold } from '../src/game/trip';
 import { freshSave, migrate } from '../src/state/store';
 
@@ -28,6 +28,15 @@ describe('strangers: the cards', () => {
         for (const it of o.items ?? []) expect(ITEM_MAP[it.id], `${s.id}.${c.id}: ${it.id}`).toBeDefined();
       }
     }
+  });
+  it('go the way the words say they do', () => {
+    const way = (id: string, c: string) => STRANGER_MAP[id].choices.find((x) => x.id === c)!.leaves ?? 'off';
+    expect(STRANGER_MAP.swan.circles).toBe(true);
+    expect(way('swan', 'fix')).toBe('off'); // dead straight
+    expect(way('swan', 'wish')).toBe('round'); // already turning left again
+    expect(way('swan_empty', 'leave')).toBe('round');
+    // with nobody aboard, nothing drives off by itself
+    for (const s of STRANGERS) if (!s.face && !s.circles) for (const c of s.choices) expect(c.leaves, `${s.id}.${c.id}`).toBe('stays');
   });
   it('say what a choice costs', () => {
     expect(priceText({ gold: 20, time: 30 })).toBe('20 gold · the squall gains 30 s');
@@ -107,7 +116,7 @@ describe('strangers: who is out there', () => {
 
 describe('strangers: what they do about it', () => {
   const met = (o: Record<string, string>): MeetCtx['met'] => Object.fromEntries(Object.entries(o).map(([k, c]) => [k, { c, t: 1 }]));
-  const talk = (port: string, m: MeetCtx['met'], seen: string[] = []) => nextBeat(seen, { aboard: () => false, port, flags: [], has: () => false, owns: () => false, regions: [], done: [], discoveries: 0, standing: {}, items: () => 0, mapsDone: [], met: m } as ArcCtx)?.id;
+  const talk = (port: string, m: MeetCtx['met'], seen: string[] = []) => readyBeats(seen, { aboard: () => false, port, flags: [], has: () => false, owns: () => false, regions: [], done: [], discoveries: 0, standing: {}, items: () => 0, mapsDone: [], met: m } as ArcCtx)[0]?.id;
   it('Hal waits at the Hollow for a swan you left turning, and what you tell him decides who stands under the lamp', () => {
     expect(atTheHollow({})).toBeNull();
     const left = { swan: 'wish', swan_empty: 'leave' };

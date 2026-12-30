@@ -4,6 +4,7 @@ import { Townsfolk } from './townsfolk';
 import { driftFile, driftPerson, loadDrift, type DriftId } from './drift';
 import { modelFailed } from './assets';
 import { heroize } from './hero';
+import type { Person } from '../player/person';
 
 /**
  * `stall`: where the market stall they work at stands (drowned.ts), and its turn; `x`, `z`: their place on its planks, or up on
@@ -28,8 +29,15 @@ export class Traders {
   private boat = { at: new THREE.Vector3(), ashore: true };
   constructor(private scene: THREE.Scene) {}
 
-  update(dt: number, x: number, z: number) {
-    this.boat.at.set(x, 1.8, z);
+  /** One of them, by name (null until they have arrived). */
+  resident(id: string): Person | null {
+    return this.there.get(id as DriftId)?.p ?? null;
+  }
+
+  /** `talk`: where you are standing while you talk to one of them (game/talk.ts). */
+  update(dt: number, x: number, z: number, talk: THREE.Vector3 | null = null) {
+    if (talk) this.boat.at.copy(talk);
+    else this.boat.at.set(x, 1.8, z);
     TRADERS.forEach((t, i) => {
       const off = Math.hypot(t.stall[0] - x, t.stall[1] - z), f = this.there.get(t.id);
       if (f) {

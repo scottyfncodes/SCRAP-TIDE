@@ -12,6 +12,7 @@ export class Person {
   private one: { name: string; left: number; out: number } | null = null;
   private weight = new Map<THREE.AnimationAction, number>();
   private rate = 5;
+  private skull: THREE.Object3D | undefined;
   /** eye level at rest, unscaled (m) */
   readonly eyeY: number;
 
@@ -19,7 +20,7 @@ export class Person {
   constructor(readonly c: Character, seed = 0) {
     const life = new Life(c.root);
     this.life = life.ok ? life : null;
-    const head = c.root.getObjectByName('mixamorigHead');
+    const head = (this.skull = c.root.getObjectByName('mixamorigHead'));
     this.eyeY = head ? (head.getWorldPosition(new THREE.Vector3()).y - c.root.getWorldPosition(new THREE.Vector3()).y) / c.root.getWorldScale(new THREE.Vector3()).y + 0.1 : 1.6;
     for (const [name, a] of Object.entries(c.actions)) {
       a.play();
@@ -84,6 +85,14 @@ export class Person {
     this.c.mixer.update(dt);
     if (inp) this.life?.apply(dt, inp);
     else this.life?.settle();
+  }
+
+  /** Where their face is this moment, sitting or standing, in the world (`eyes` is where it is when they stand). */
+  face(out: THREE.Vector3) {
+    if (!this.skull) return this.eyes(out);
+    this.skull.getWorldPosition(out);
+    out.y += 0.1 * this.c.root.scale.y;
+    return out;
   }
 
   /** A point between their eyes, in the world. */

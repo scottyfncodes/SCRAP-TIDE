@@ -676,9 +676,12 @@ const check = (name, ok, detail = '') => {
     await page.waitForSelector('.reveal .choice', { timeout: 60000 }).catch(() => {});
     await page.screenshot({ path: `${out}/loop_stranger.png` });
     await g(() => document.querySelector('.reveal .choice')?.click());
-    const swan = await g(() => { const G = window.__game, d = G.store.data; return { met: d.met.swan?.c, cost: d.trip.t - window.__t0, busy: G.boat.busy }; });
-    check('a stranger can be hailed and helped: the save remembers it, and the squall gains the time it took', hailed.near && hailed.who === 'swan' && swan.met === 'fix' && swan.cost >= 30 && swan.cost < 40 && !swan.busy, JSON.stringify({ ...hailed, ...swan }));
+    // you watch them go: she lies hove to under what came of it, and SAIL ON gives her back
+    await page.waitForSelector('.reveal .r-ok', { timeout: 60000 }).catch(() => {});
+    const swan = await g(() => { const G = window.__game, d = G.store.data; return { met: d.met.swan?.c, cost: d.trip.t - window.__t0, held: G.boat.busy, seen: !!G.talk.who }; });
     await dismiss();
+    Object.assign(swan, await g(() => { const G = window.__game; return { busy: G.boat.busy, over: !G.talk.who }; }));
+    check('a stranger can be hailed and helped: the save remembers it, and the squall gains the time it took', hailed.near && hailed.who === 'swan' && swan.met === 'fix' && swan.cost >= 30 && swan.cost < 40 && swan.held && swan.seen && !swan.busy && swan.over, JSON.stringify({ ...hailed, ...swan }));
     await g(() => window.__game.strangers.clear());
     // rogue wave on the beam: hits (no armour), bow-on: rides it
     await teleport({ x: 40, z: 100, h: 0 });

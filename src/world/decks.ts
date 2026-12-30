@@ -37,6 +37,14 @@ export function harborShoreZ(): number {
   return 230;
 }
 
+/** The stilt houses over the flats below Driftholm's shops: x, z, turn, roof, accent, storeys. They stand between the
+ *  water and the beach, so they are in the way of a hull (world/drowned.ts) and of anyone on foot (environment.ts). */
+export const WATERFRONT = [
+  [-57, 209, 0.12, 'gable', 'mast', 2], [-31, 207, -0.06, 'lean', 'chimney', 1], [-9, 209, 0.05, 'barrel', 'aerial', 1],
+  [9, 208, -0.08, 'gable', 'chimney', 1], [31, 207, 0.1, 'gable', 'mast', 2], [57, 209, -0.12, 'lean', 'aerial', 1],
+] as const;
+export const HOUSE_R = 4.6;
+
 /** The section centres the environment places, so a deck ends where its last section does. */
 export function pierSections(shoreZ: number) {
   const pierEnd = WORLD.harborDock.endZ;

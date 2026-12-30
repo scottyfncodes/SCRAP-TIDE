@@ -11,8 +11,8 @@ import { WORLD } from '../data/world';
 import { heroize } from '../world/hero';
 import { releaseBoat } from '../world/crewBatch';
 import { Person } from '../player/person';
-import { angleDiff } from '../core/noise';
 import { audio } from '../audio/audio';
+import { solids, talkerOf, type Talker } from './talk';
 import { item } from '../data/items';
 import { STRANGER_MAP, atTheHollow, canPay, facesOf, pickStranger, priceText, rollOutcome, withCrew, type Choice, type Craft, type Face, type Outcome, type Stranger } from '../data/strangers';
 
@@ -27,6 +27,8 @@ const PEDALS: [number, number, number] = [0.3, 0.68, -0.62];
 const CROWD: [number, number, number][] = [[-0.4, 0.62, 1.25], [0.45, 0.6, 0.95], [-0.5, 0.6, 0.3], [0.45, 0.6, 0.0]];
 /** Hal's pontoon at Rooftop Hollow, where he can see the open water. `deck`: how high he stands on it. */
 const DOCK_END = { x: -210, z: -34, ry: 0.5, deck: 0.9 };
+/** The swan with a loose rudder: how fast she goes round, and how wide (m). */
+const ROUND = { way: 1.3, r: 5.5 };
 /** Near enough to talk. */
 const HAIL = 16;
 /** They give up on you after this long (s), or once you are this far off (m). */
@@ -55,8 +57,12 @@ interface Aboard {
   wave: number;
   flare: number; // 0 out, 1 burning
   done: boolean;
-  /** the card is up: she is hove to, and nobody loses patience */
+  /** you are talking: she is hove to, they lie still, and nobody loses patience */
   talking: boolean;
+  /** how they go on their way once you have (data/strangers.ts) */
+  leaves: 'off' | 'round' | 'stays';
+  /** how fast they are going (m/s) */
+  way: number;
 }
 
 /** A wave, from the pedals or on their feet, if they aren't in the middle of something. */
@@ -69,8 +75,6 @@ export class Strangers {
   /** trip seconds at which this trip's stranger comes into sight (null: nobody left to meet) */
   private at: number | null = null;
   private next: Stranger | null = null;
-  /** seconds the view is still turning to whoever was hailed */
-  private look = 0;
 
   /** Bett and Hal at the end of the Hollow's dock (atTheHollow), shown while you are near enough to see them */
   private dock: { how: string; obj: THREE.Group; people: Person[] } | null = null;
@@ -153,7 +157,7 @@ export class Strangers {
       this.now.smoke.geometry.dispose();
       (this.now.smoke.material as THREE.Material).dispose();
       this.now.smoke.dispose();
-      if (this.now.talking) this.g.boat.busy = false; // only what hail() took: the winch holds her too
+      if (this.g.talk.who === this.face) this.g.face(null);
     }
     this.now = null;
     this.at = null;
@@ -199,7 +203,7 @@ export class Strangers {
     smoke.frustumCulled = false; // the puffs are far from the mesh's own origin
     g.scene.add(obj, smoke);
     const yaw = Math.atan2(g.boat.x - spot.x, g.boat.z - spot.z) + 0.7;
-    this.now = { who, obj, people, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false, talking: false };
+    this.now = { who, obj, people, smoke, x: spot.x, z: spot.z, yaw, t: 0, wave: 1, flare: 0, done: false, talking: false, leaves: who.circles ? 'round' : 'off', way: 0 };
     this.place(0);
     g.ui.stamp('SOMEBODY OUT THERE', who.hail, FLARE);
     audio.discover(1);
@@ -222,18 +226,23 @@ export class Strangers {
     if (b.docked) return this.clear();
     if (!n.talking) n.t += dt;
     const off = Math.hypot(b.x - n.x, b.z - n.z);
-    if (n.done) {
-      // away about their business
-      n.x += Math.sin(n.yaw) * dt * 3.4;
-      n.z += Math.cos(n.yaw) * dt * 3.4;
-      if (n.t > 60 || off > 260) return this.clear();
-    } else if (n.t > WAIT || off > LOST) return this.clear();
-    if (this.look > 0) {
-      this.look -= dt;
-      g.camYaw += angleDiff(g.camYaw, Math.atan2(n.x - b.x, n.z - b.z) + 0.6) * Math.min(1, dt * 3.5);
-    }
+    if (n.done ? off > 260 || (n.t > 60 && off > 90) : n.t > WAIT || off > LOST) return this.clear();
+    this.steer(n, dt);
     this.place(dt);
     this.burn(dt, n.done || off < 30);
+  }
+
+  /**
+   * Under way, or not: going round in a circle to the left (Bett, since Tuesday), or away about their business once you
+   * have had your say. They take it in first; then she gathers way, and you can watch them go.
+   */
+  private steer(n: Aboard, dt: number) {
+    const round = n.leaves === 'round' && !n.talking;
+    const want = round ? ROUND.way : n.done && n.leaves === 'off' && n.t > 0.9 ? 3.4 : 0;
+    n.way += (want - n.way) * (1 - Math.exp(-dt * (n.talking ? 3 : 0.7)));
+    if (round) n.yaw += (n.way / ROUND.r) * dt; // (+x is to port, sailing up z)
+    n.x += Math.sin(n.yaw) * n.way * dt;
+    n.z += Math.cos(n.yaw) * n.way * dt;
   }
 
   /** The flare burns until you are alongside (`out`), then the last of it drifts off. */
@@ -260,6 +269,7 @@ export class Strangers {
     n.obj.rotation.set(-s.dz * 0.4, n.yaw, s.dx * 0.4, 'YXZ');
     if (!n.people.length) return;
     // they turn to face you, and wave until you come over (one of them, if there are several)
+    const you = this.face && g.talk.who === this.face;
     const to = new THREE.Vector3(g.boat.x, 1.6, g.boat.z), near = Math.hypot(to.x - n.x, to.z - n.z) < 60;
     n.wave -= dt;
     if (!n.done && n.wave <= 0) {
@@ -272,19 +282,45 @@ export class Strangers {
         const want = Math.atan2(to.x - n.x, to.z - n.z) - n.yaw - root.rotation.y;
         root.rotation.y += Math.atan2(Math.sin(want), Math.cos(want)) * Math.min(1, dt * 3);
       }
-      p.update(dt, near ? { look: to, stand: !seated } : null);
+      // (they look you in the eye while you talk, and where they are going once they are off)
+      p.update(dt, near ? { look: you ? (n.done && n.way > 1.2 ? null : g.talk.at) : to, stand: !seated } : null);
     }
+  }
+
+  /** the view of whoever you are talking to */
+  private face: Talker | null = null;
+  private talker(n: Aboard): Talker {
+    const g = this.g, b = g.boat, walls = solids(n.obj), crowd = n.people.length;
+    // they lie across your bow (hail): the camera stands between the two boats, out of the way of theirs
+    const rest = { arc: { yaw: Math.atan2(b.x - n.x, b.z - n.z) - 0.3, half: 0.85 }, walls: () => walls, hull: { x: b.x, z: b.z, heading: b.heading, length: g.ship.length, beam: g.ship.beam } };
+    if (crowd === 1) return talkerOf(n.people[0].p, { span: [2.9, 2.5], drop: 0.5, ...rest });
+    const mid = new THREE.Vector3();
+    return {
+      eyes: (out) => {
+        if (!crowd) return out.set(n.x, n.obj.position.y + 1.1, n.z);
+        out.set(0, 0, 0);
+        for (const { p } of n.people) out.add(p.eyes(mid));
+        return out.divideScalar(crowd);
+      },
+      facing: () => (crowd ? Math.atan2(b.x - n.x, b.z - n.z) : n.yaw + 0.4),
+      span: crowd ? [3.6, 2.8] : [5.2, 4],
+      ...rest,
+    };
   }
 
   hail() {
     const n = this.now, g = this.g, d = g.store.data;
     if (!n || n.done || !this.inReach() || g.boat.busy) return;
-    n.talking = g.boat.busy = true; // hove to, and the squall holds its breath while you talk
-    // look at them first: the view comes round (update) till they stand clear of your own boat, they wave, then they say what they want
-    this.look = 1.6;
+    n.talking = true;
+    // (while the view cuts to them: broadside on, so they can go straight on, or round to the left, and never into it)
+    n.yaw = Math.atan2(g.boat.x - n.x, g.boat.z - n.z) + 1.2;
+    n.way = 0;
+    this.place(0);
+    // look at them first: they wave, then they say what they want
     if (n.people[0]) greet(n.people[0]);
     audio.discover(1);
-    g.ui.holdCards(1500);
+    g.face((this.face = this.talker(n))); // hove to, and the squall holds its breath while you talk
+    g.ui.holdCards(1300);
     const opts = n.who.choices.map((o) => withCrew(o, d.crew)).map((c) => ({
       face: c.who,
       label: c.label,
@@ -292,26 +328,27 @@ export class Strangers {
       disabled: !canPay(c.cost, d),
       pick: () => this.choose(n, c),
     }));
-    g.ui.revealChoice(n.who.who, n.who.title, n.who.text, opts);
+    g.ui.revealChoice(n.who.who, n.who.title, n.who.text, opts, this.face);
   }
 
   private choose(n: Aboard, c: Choice) {
     const g = this.g, d = g.store.data;
-    n.talking = g.boat.busy = false;
+    n.talking = false;
     n.done = true;
     n.t = 0;
-    n.yaw = Math.atan2(n.x - g.boat.x, n.z - g.boat.z); // and off they go
+    n.leaves = c.leaves ?? 'off';
     d.gold -= c.cost?.gold ?? 0;
     d.fuel -= c.cost?.fuel ?? 0;
     d.trip.t += c.cost?.time ?? 0;
     d.met[n.who.id] = { c: c.id, t: d.stats.trips };
-    // and it shows on them, for as long as you can still see their face
+    // and it shows on them, before they say another word
     for (const r of n.people) c.heart ? feel(r, c.heart) : greet(r);
     const o = rollOutcome(c, Math.random);
     const got = this.apply(o);
     g.store.commit();
     if (c.heart === 1) audio.discover(2);
-    g.ui.revealInfo(n.who.who, c.label, o.text + (got.length ? `<br><br><b>${got.join(' · ')}</b>` : ''), 'Sail on');
+    g.ui.holdCards(1100);
+    g.ui.revealInfo(n.who.who, c.label, o.text + (got.length ? `<br><br><b>${got.join(' · ')}</b>` : ''), 'Sail on', false, undefined, this.face!);
     if (o.raiders) setTimeout(() => !g.boat.docked && g.store.data.trip.on && g.events.trigger('raiders'), 3500);
   }
 

@@ -536,6 +536,9 @@ body.calm .narr-who i { animation: none; }
 .npc .avatar .portrait { display: block; width: 100%; height: 100%; }
 .npc .n-name { font-family: var(--display); font-size: 21px; line-height: 1; }
 .npc .n-role { font-family: var(--mono); font-size: 12px; color: var(--rust); letter-spacing: 1px; text-transform: uppercase; }
+.npc.word { border-color: var(--copper-dk); }
+.npc .n-word { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 9px 3px 6px; border-radius: 2px; background: #26343a; color: var(--bone); font: 700 13px/1.2 var(--label); letter-spacing: .8px; text-transform: uppercase; }
+.npc .n-word .gl { width: 16px; height: 16px; }
 .npc .n-line { font-family: var(--body); font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-top: 3px; line-height: 1.3; }
 .speech { background: rgba(246,248,243,.55); border-radius: 2px; padding: 10px 12px; font-family: var(--body); font-weight: 500; font-size: 15px; position: relative; margin: 0 0 12px; border: 1px solid var(--paper-edge); border-left: 3px solid var(--steel-3); line-height: 1.4; }
 .speech b { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--rust); }
@@ -1017,6 +1020,7 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
 .honour-toast .gl { width: 26px; height: 26px; flex: none; color: var(--sun-gold); }
 .honour-toast span { display: grid; line-height: 1.15; }
 .honour-toast small { font: 700 12px var(--label); letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+.honour-toast i { font: 500 13px/1.3 var(--body); opacity: .85; margin-top: 2px; }
 .honours { display: grid; gap: 7px; }
 .honour { display: flex; align-items: center; gap: 10px; padding: 9px 11px; background: rgba(246,248,243,.28); border: 1px solid rgba(26,26,23,.2); border-left: 4px solid rgba(26,26,23,.25); border-radius: 2px; }
 .honour .h-medal { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(26,26,23,.12); color: rgba(26,26,23,.35); }
@@ -1070,5 +1074,35 @@ body.calm .ending .ec-line, body.calm .ending .end-inner { animation: none; }
   .reveal.radio .r-ok { margin-top: 6px; padding-block: 6px; min-height: 44px; }
 }
 .sheet-wrap.radio { padding-bottom: calc(var(--safe-b) + 8px + var(--radio)); }
+/* ashore on an upright phone the captain stands low in the frame, right where the radio sits at sea: the words go up into the sky */
+@media (max-aspect-ratio: 4/3) {
+  #ui:has(.stick.afoot) .narr:not(.over) { top: calc(var(--safe-t) + 180px); bottom: auto; }
+  #ui:has(.stick.afoot) .toasts { top: calc(var(--safe-t) + 180px + var(--radio-h, 0px)); bottom: auto; }
+}
 #ui .narr.docked { top: calc(var(--safe-t) + 8px); bottom: auto; }
 #ui .narr.docked.foot { top: auto; bottom: calc(var(--safe-b) + 8px); }
+
+/* ── face to face (game/talk.ts): whoever is talking has the screen, and what they say stands under them ── */
+#ui .hud, #ui .sheet-wrap { transition: opacity .22s; }
+#ui.talking .hud, #ui.talking .sheet-wrap { opacity: 0; pointer-events: none; }
+#ui.talking .hud *, #ui.talking .sheet-wrap * { pointer-events: none !important; }
+.reveal.talk { background: linear-gradient(180deg, transparent 38%, rgba(5,19,26,.5) 100%); align-items: flex-end; padding: 0 10px calc(var(--safe-b) + 10px); }
+.reveal.talk .reveal-card { width: min(520px, 100%); max-height: 62%; overflow-y: auto; text-align: left; padding: 13px 16px 14px; animation: sayup .32s cubic-bezier(.2,.9,.3,1); box-shadow: 0 10px 34px rgba(0,0,0,.45); }
+@keyframes sayup { from { transform: translateY(26px); opacity: 0; } }
+.reveal.talk .rays, .reveal.talk .r-icon { display: none; }
+.reveal.talk .r-name { font-size: 23px; margin: 4px 0 5px; }
+.reveal.talk .r-desc { margin: 0 0 11px; font-size: 15.5px; line-height: 1.36; }
+.reveal.talk .choices { gap: 6px; margin-top: 0; }
+.reveal.talk .choices .choice { width: 100%; min-height: 46px; padding: 6px 12px; }
+.reveal.talk .btn.r-ok { display: block; width: 100%; }
+@media (orientation: landscape) {
+  .reveal.talk { background: linear-gradient(90deg, transparent 42%, rgba(5,19,26,.5) 100%); align-items: center; justify-content: flex-end; padding: 8px calc(var(--safe-r) + 16px) 8px 8px; }
+  .reveal.talk .reveal-card { width: min(440px, 46vw); max-height: 100%; }
+}
+@media (max-height: 460px) {
+  .reveal.talk .reveal-card { padding: 9px 13px 10px; }
+  .reveal.talk .r-name { font-size: 20px; margin: 2px 0 3px; }
+  .reveal.talk .r-desc { font-size: 14px; line-height: 1.3; margin-bottom: 8px; }
+  .reveal.talk .choices { gap: 5px; }
+  .reveal.talk .choices .choice { min-height: 44px; padding: 4px 10px; }
+}

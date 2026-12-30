@@ -2,6 +2,8 @@
 // starts in a boulder's shadow.
 import { describe, expect, it } from 'vitest';
 import { STEEPEST, clearLanding, pitchOver } from '../src/game/followCam';
+import { HOUSE_R, WATERFRONT } from '../src/world/decks';
+import { findShore, nearestIsland } from '../src/world/terrain';
 
 const flat = () => 0.5;
 const at = { x: 0, y: 1.9, z: 0 };
@@ -29,5 +31,24 @@ describe('the camera ashore', () => {
     const here = { x: 3, z: 4 };
     expect(clearLanding([], here, 1, flat)).toEqual(here);
     expect(clearLanding([{ x: 3, z: 4, r: 40 }], here, 1, flat)).toEqual(here);
+  });
+  it('never steps ashore at Driftholm behind a house on the front, with the camera inside it', () => {
+    const houses = WATERFRONT.map(([x, z]) => ({ x, z, r: HOUSE_R }));
+    let landed = 0;
+    for (let x = -40; x <= 40; x += 2) {
+      for (const z of [160, 166, 180, 195]) {
+        const beach = findShore(x, z, 60);
+        if (!beach) continue;
+        const { isl } = nearestIsland(beach.x, beach.z);
+        if (isl.id !== 'harbor') continue;
+        const p = clearLanding(houses, beach, Math.atan2(isl.x - beach.x, isl.z - beach.z));
+        const h = Math.atan2(isl.x - p.x, isl.z - p.z);
+        for (let back = 0; back <= 8.6; back += 0.5) {
+          for (const c of houses) expect(Math.hypot(p.x - Math.sin(h) * back - c.x, p.z - Math.cos(h) * back - c.z)).toBeGreaterThan(c.r - 0.2);
+        }
+        landed++;
+      }
+    }
+    expect(landed).toBeGreaterThan(30);
   });
 });
