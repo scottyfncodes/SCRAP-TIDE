@@ -18,7 +18,7 @@ const outlineColor = { value: new THREE.Color(OUTLINE.ink) };
 /**
  * The player's own boat, crew and captain keep more of their colour than the bleached world around them: half the
  * sun-and-salt bleaching, and a gentle saturation lift after lighting, so the hero reads as painted wood and canvas
- * next to the vivid HUD instead of a grey-washed model.
+ * next to the vivid HUD instead of a grey-washed model. Her paint is as broken as anyone's (BREAK).
  */
 export const HERO_COLOR = { bleach: 0.45, saturation: 1.18 };
 
@@ -31,7 +31,8 @@ function heroMaterial(src: THREE.Material): THREE.Material {
   const c = (src as THREE.MeshToonMaterial).clone();
   const amount = (src.userData.weather as { value: number } | undefined)?.value ?? 0;
   if (src.userData.weather) {
-    weather(c, amount * HERO_COLOR.bleach);
+    // she keeps her colour, not a clean coat: the paint on her breaks as it does on everything else
+    weather(c, amount * HERO_COLOR.bleach, false, !!src.userData.accent, src.userData.breaks as number);
     c.defines = { ...(c.defines ?? {}), WX_LOCAL: '' };
   }
   const inner = c.onBeforeCompile;
@@ -59,7 +60,7 @@ function heroMaterial(src: THREE.Material): THREE.Material {
         #include <opaque_fragment>`
       );
   };
-  c.customProgramCacheKey = () => `hero-${src.userData.weather ? 1 : 0}`;
+  c.customProgramCacheKey = () => `hero-${src.userData.weather ? src.customProgramCacheKey() : 0}`;
   // a hero copy of a cached material is reused by every later build: it is as shared as its source
   if (isShared(src)) markShared(c);
   heroCache.set(src, c);

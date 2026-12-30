@@ -665,11 +665,20 @@ export class UI {
 
   /** A big, short banner in the middle of the screen (banking a hold, a perfect haul). */
   stamp(title: string, sub = '', color = SUN_GOLD) {
+    if (this.held) return void this.held.push([performance.now(), () => this.stamp(title, sub, color)]);
     const n = el(`<div class="stamp" style="--sc:${color}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`);
     this.hud.querySelector('.stamp')?.remove(); // one at a time: the newest news takes the place, never prints over the last
     this.hud.append(n);
     setTimeout(() => n.remove(), 2100);
     this.holdCards(STAMP_HOLD_MS);
+  }
+  private held: [at: number, say: () => void][] | null = null;
+  /** Something is worth watching: stamps and notices keep until it is over, then are given as far apart as they came. */
+  holdNews(on: boolean) {
+    if (on) return void (this.held ??= []);
+    const late = this.held ?? [];
+    this.held = null;
+    for (const [at, say] of late) setTimeout(say, at - late[0][0]);
   }
   /** Until when a card waits so it doesn't cover a stamp still slamming in (see queueReveal). */
   private stampHeld = 0;
@@ -1023,6 +1032,7 @@ export class UI {
   private radioWatch: ResizeObserver | null = null;
 
   toast(text: string, opts: { icon?: string; color?: string; life?: number } = {}) {
+    if (this.held) return void this.held.push([performance.now(), () => this.toast(text, opts)]);
     const t = el(`<div class="toast" style="--c:${opts.color ?? SUN_GOLD};--life:${opts.life ?? 2.6}s">${opts.icon ? iconSVG(opts.icon, { size: 28 }) : ''}<span>${text}</span></div>`);
     this.toastsEl.append(t);
     while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
@@ -1048,7 +1058,7 @@ export class UI {
   private earnings: { kicker: string; name: string; sub: string }[] = [];
   private nextEarned(wait: number) {
     setTimeout(() => {
-      if (this.modalOpen || this.revealQueue.length) return this.nextEarned(500);
+      if (this.modalOpen || this.revealQueue.length || this.held) return this.nextEarned(500);
       const e = this.earnings.shift()!;
       audio.discover(2);
       const life = e.sub ? 4.6 : 3.6;

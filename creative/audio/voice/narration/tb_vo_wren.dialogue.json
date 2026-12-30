@@ -28,9 +28,25 @@
    "id": "wren_tower",
    "character": "wren",
    "voice": "bf_emma",
-   "text": "That tower was offices, once. Slow down beside the buoy, and tap Salvage.",
+   "text": "That tower was offices, once. We've had every chair but one. Slow down beside the buoy, and tap Salvage.",
    "file": "wren_tower.wav",
-   "seconds": 4.328
+   "seconds": 6.071
+  },
+  {
+   "id": "wren_chair",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "The last chair! Young Sprat has only ever had a crate. Bring it home. And leave a lamp up there, so we can find the place in the dark.",
+   "file": "wren_chair.wav",
+   "seconds": 7.569
+  },
+  {
+   "id": "wren_row",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Look at that. Sprat's got a chair at last. Best seats left in the world.",
+   "file": "wren_row.wav",
+   "seconds": 4.032
   },
   {
    "id": "wren_winch",
