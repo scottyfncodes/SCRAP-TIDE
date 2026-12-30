@@ -713,6 +713,8 @@ body.calm .tape.playing::before { animation: none; }
 .svc .btn { width: 100%; min-width: 0; white-space: normal; line-height: 1.1; } /* labels wrap on 320 px phones instead of running out of the column */
 
 /* ───────── landscape phones: nothing may collide ───────── */
+/* the radio stands between the hull and the lookout: how she is doing matters most while somebody is shouting */
+@media (max-height: 460px) and (min-width: 740px) { .narr:not(.over, .docked) { left: calc(var(--safe-l) + 290px); right: calc(var(--safe-r) + 112px); } }
 @media (max-height: 460px) {
   /* the helm lies flat: wheel, then instruments and engine beside it */
   .helm { bottom: calc(var(--safe-b) + 10px); flex-direction: row-reverse; align-items: flex-end; }
@@ -734,6 +736,7 @@ body.calm .tape.playing::before { animation: none; }
   /* the radio hangs under the goal, clear of the boat; with a panel up there is no room between, so over the goal */
   .narr { bottom: auto; top: calc(var(--safe-t) + 42px); }
   .narr.over { top: calc(var(--safe-t) + 6px); }
+  #ui .stamp { top: 47%; } /* a headline under the radio, never behind it */
   /* the winch stands beside the boat, not on her: the haul is worth watching */
   .winch-wrap { justify-content: flex-end; padding-right: calc(var(--safe-r) + 12px); }
   .winch { width: 326px; }

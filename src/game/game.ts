@@ -3432,7 +3432,7 @@ export class Game implements GameAPI {
     const target = free && this.hunt.back < 0.4 ? luffAmount(off) : 0;
     this.luff += (target - this.luff) * (1 - Math.exp(-dt * 5));
     const underSail = this.started && free && throttle > 0.05 && !motoring && !this.ui.panelOpen;
-    if (underSail && target > 0.5) this.luffTime += dt;
+    if (underSail && target > 0.5 && !this.hunt.on) this.luffTime += dt; // (no sailing lessons while a church bell tolls)
     else this.luffTime = 0;
     if (this.luffTime > LUFF_WARN_AFTER && (this.msgCooldown.luff ?? 0) <= this.t) {
       const line = luffLine(this.store.data.crew, bearAwaySide(b.heading, WORLD.wind.dir), this.luffTips === 0);
