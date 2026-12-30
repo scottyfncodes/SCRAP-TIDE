@@ -5,6 +5,7 @@ import { heightAt } from './terrain';
 import { vcMat, groundMat, merge, paint, xf, canvasTex, toonMat } from './materials';
 import * as P from './props';
 import { kitGeo, glowMat, model, characterModel, SMALL_CRAFT } from './assets';
+import type { Person } from '../player/person';
 import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfolk';
 import { RNG, fbm, smoothstep } from '../core/noise';
 import { Shanty } from './shanty';
@@ -13,7 +14,7 @@ import { pierChairs, PIER_CHAIRS, LAST_CHAIR } from './firstTower';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
 import { measuring } from '../state/dev';
 import { heroize, inkWorld } from './hero';
-import { harborDecks, harborShoreZ, PIER_DECK_Y, PIER_FINGERS, type Deck } from './decks';
+import { HOUSE_R, harborDecks, harborShoreZ, WATERFRONT, PIER_DECK_Y, PIER_FINGERS, type Deck } from './decks';
 
 /**
  * How far along its finger berth `i` lies (even ones to port). The innermost on the starboard finger is left open: it is
@@ -560,7 +561,7 @@ export class Environment {
     {
       const x = 18, z = shoreZ + 3;
       const y = heightAt(x, z);
-      kit('tb_atoll_kit', 'watchtower', x, y - 0.95, z, 0.4, 0.9);
+      if (kit('tb_atoll_kit', 'watchtower', x, y - 0.95, z, 0.4, 0.9)) this.colliders.push({ x, z, r: 2.4 });
       if (!kit('tb_coast_kit', 'flagpole', x, y + 11, z)) geos.push(paint(xf(new THREE.CylinderGeometry(0.08, 0.08, 6, 5), x, y + 14, z), '#3b3b3b'));
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.8, 8, 2), toonMat('#7a3a22', { side: THREE.DoubleSide }));
       flag.position.set(x + 1.5, y + 16, z);
@@ -598,6 +599,7 @@ export class Environment {
       });
       this.boatRects.push({ x0: x - 1.3, x1: x + 1.3, z0: z - (van ? 3.6 : 3), z1: z + 3 });
     }
+    for (const [x, z] of WATERFRONT) this.colliders.push({ x, z, r: HOUSE_R });
     // the waterfront: nets drying on poles, a scrap heap, two dead trees nobody has cut for firewood yet
     for (const [x, kind] of [[-30, 'net_tower'], [33, 'net_tower'], [-70, 'scrap_heap'], [64, 'dead_tree'], [-82, 'dead_tree'], [78, 'scrap_heap']] as const) {
       const z = shoreZ + 3 + (kind === 'dead_tree' ? 5 : 0);
@@ -730,6 +732,11 @@ export class Environment {
     return best ? best.p.eyes(this.eyes) : null;
   }
   private eyes = new THREE.Vector3();
+
+  /** One of them, by name (null until the cast has streamed in). */
+  resident(id: string): Person | null {
+    return this.folk.find((f) => f.id === id)?.p ?? null;
+  }
 
   /** Swap the stand-in townsfolk for the people themselves once they have streamed in. */
   upgradeNpcs() {

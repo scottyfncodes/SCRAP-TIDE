@@ -56,6 +56,12 @@ export class Company {
     this.speech = seconds;
   }
 
+  /** That's said. */
+  hush() {
+    this.speaker = null;
+    this.speech = 0;
+  }
+
   cheer() {
     // (each a beat after the last: a crew, not a chorus line)
     this.hands.forEach((h, i) => setTimeout(() => h.p.act('Cheer', 2 + (i % 2)), i * 130 + this.rnd() * 120));
@@ -71,7 +77,8 @@ export class Company {
       else if (h.p.doing === 'Brace') {
         h.p.settle('Idle', 2.4);
         h.shift = 3 + this.rnd() * 6;
-      } else if (h.shift <= 0) {
+      } else if (this.speaker === h && this.speech > 5) h.p.settle('Idle', 5); // (a proper talk: down tools)
+      else if (h.shift <= 0) {
         const working = h.p.doing === 'Work';
         h.p.settle(working ? 'Idle' : 'Work', 2.6);
         h.shift = working ? 14 + this.rnd() * 16 : 11 + this.rnd() * 13;

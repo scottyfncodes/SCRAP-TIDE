@@ -39,7 +39,7 @@ import { RECIPE_MAP } from '../data/crafting';
 import { CREW_MAP, ROLE_INFO, type CrewRole } from '../data/crew';
 import { pickLine, type LineTrigger } from '../data/characters';
 import { RUMOUR_MAP } from '../data/rumours';
-import { nextBeat, type ArcBeat } from '../data/arcs';
+import { A_WORD, portBeat, seaBeat, type ArcBeat, type ArcCtx } from '../data/arcs';
 import { CHARACTER_MAP } from '../data/characters';
 import { shelfAt, shelfPrice, tasteAt } from '../data/market';
 import { CONTRACT_MAP, MAX_ACTIVE, contractReady, GARDEN_POINTS, gardenStage, freshFood, standingRank, type PortId } from '../data/contracts';
@@ -52,6 +52,8 @@ import { angleDiff, clamp, lerp, RNG, smoothstep } from '../core/noise';
 import { Wrecks, type Wreck } from './wrecks';
 import { SeaEvents } from './seaEvents';
 import { Strangers, strangerFor } from './strangers';
+import type { PortraitId } from '../ui/portraits';
+import { TalkShot, solids, talkerOf, type Talker } from './talk';
 import { facesOf, osricAtSinking } from '../data/strangers';
 import { loadDrift } from '../world/drift';
 import { Traders } from '../world/ports';
@@ -1266,7 +1268,7 @@ export class Game implements GameAPI {
       opt('sail_canvas', 'Faster everywhere: more sea for your time'),
       opt('rudder_ash', 'Turns sharp: easier to work wrecks and reefs'),
       opt('cargo_crate', '+4 cargo: more salvage per trip home'),
-    ]);
+    ], this.person('marlo'));
   }
 
   /** The voyage is done: Wren reads the letters, pays for the lid, and the Log opens on two roads. `delay` ms before her card. */
@@ -1279,7 +1281,7 @@ export class Game implements GameAPI {
     const paid = GOALS[s.data.goal]?.id === 'g_salvage' && s.data.hauls > 0 ? s.completeGoal('g_salvage') : 0;
     this.beatTimer = this.t + 8; // hers first; anybody else with something to say can wait
     s.commit();
-    setTimeout(() => this.ui.revealInfo('Old Wren · Driftholm', '“R.F. Redfinch.”', `“So he did come this way.” She turns the lid in her hands for a long time. “He had a trawler once. The Wren. She went down inside the reef ring north of here.”${paid ? ` She pays you <b>${paid} gold</b> for the lid, and won’t say why.` : ''}<br><br>Your <b>Captain’s Log</b> now shows two roads: the main goal, and a side lead (the wreck of the Wren). Tap the side lead to follow it. Every part you fit shows on your boat.`, 'Fair winds'), delay);
+    setTimeout(() => this.ui.revealInfo('Old Wren · Driftholm', '“R.F. Redfinch.”', `“So he did come this way.” She turns the lid in her hands for a long time. “He had a trawler once. The Wren. She went down inside the reef ring north of here.”${paid ? ` She pays you <b>${paid} gold</b> for the lid, and won’t say why.` : ''}<br><br>Your <b>Captain’s Log</b> now shows two roads: the main goal, and a side lead (the wreck of the Wren). Tap the side lead to follow it. Every part you fit shows on your boat.`, 'Fair winds', false, 'wren', this.person('wren')), delay);
   }
 
   // ───────── contracts, standing and the Green Choice (design bible PR 2.2) ─────────
@@ -1441,11 +1443,9 @@ export class Game implements GameAPI {
   }
 
   // ───────── character arcs (design bible PR 2.3) ─────────
-  private checkBeats() {
-    const st = this.store;
-    const d = st.data;
-    if (d.quest !== 'free') return;
-    const beat = nextBeat(d.beats, {
+  private arcCtx(): ArcCtx {
+    const st = this.store, d = st.data;
+    return {
       aboard: (id) => d.crew.includes(id),
       port: this.boat.docked ? this.boat.dockedAt : null,
       flags: d.flags,
@@ -1458,17 +1458,49 @@ export class Game implements GameAPI {
       items: (id) => st.countOwned(id),
       mapsDone: d.mapsCompleted,
       met: d.met,
-    });
-    if (!beat) return;
-    d.beats.push(beat.id);
-    this.playBeat(beat);
-    st.commit();
+    };
+  }
+  /** Which of the crew is waiting for a quiet minute with you, and who has already said so. */
+  private word: ArcBeat | null = null;
+  private asked = new Set<string>();
+  /** Nobody starts a story with a wave over the rail, a raider astern or somebody else waiting to be hailed. */
+  private quiet() {
+    const b = this.boat;
+    return this.mode === 'sail' && !b.docked && !b.busy && !this.swamping && !this.heaveFor && !this.ui.modalOpen && !this.vehicles.active && !this.summit.queen
+      && !this.raiders.danger && !this.raiderRun.active && !this.events.active.length && !(this.strangers.now && !this.strangers.now.done)
+      && (!this.tripRuns() || tripPhase(this.store.data.trip.t, this.tripLen) === 'calm');
+  }
+  private checkBeats() {
+    const d = this.store.data;
+    this.word = d.quest === 'free' && this.quiet() ? seaBeat(d.beats, this.arcCtx(), this.boat.x, this.boat.z) : null;
+    const w = this.word;
+    if (!w || this.asked.has(w.id)) return;
+    this.asked.add(w.id);
+    const c = CREW_MAP[w.who];
+    this.ui.crewSays(c.id as CrewId, c.name.split(' ')[0], A_WORD[c.id], ROLE_INFO[c.role].color);
+    this.company.speak(c.id);
+  }
+
+  /** What there is to hear at this trader's counter, and from whom (the harbour's list says so). */
+  wordAt(npc: string): string | null {
+    if (this.store.data.quest !== 'free') return null;
+    const b = portBeat(this.store.data.beats, this.arcCtx(), npc);
+    return b && `${b.who === npc ? 'Wants' : `${CHARACTER_MAP[b.who].name.split(' ')[0]} wants`} a word`;
+  }
+  /** Hear it. */
+  hearAt(npc: string) {
+    const b = portBeat(this.store.data.beats, this.arcCtx(), npc);
+    if (b) this.playBeat(b);
   }
 
   private playBeat(b: ArcBeat) {
     const st = this.store;
     const d = st.data;
-    const who = CHARACTER_MAP[b.who];
+    d.beats.push(b.id);
+    this.word = null;
+    this.beatTimer = this.t + 150; // one story at a time: let that one settle
+    st.commit();
+    const who = CHARACTER_MAP[b.who], seen = this.person(b.see ?? b.who);
     const kicker = `${who?.name ?? b.who} · ${who?.role ?? ''}`;
     switch (b.effect) {
       case 'cache_going_under':
@@ -1493,7 +1525,7 @@ export class Game implements GameAPI {
         break;
     }
     if (b.effect === 'ledger_choice') {
-      this.ui.revealInfo(kicker, b.title, b.text, 'Put it on the table');
+      this.ui.revealInfo(kicker, b.title, b.text, 'Put it on the table', false, 'dace', seen);
       this.ui.revealChoice('Foreman Dace · Rig Trader', '“Rig rules.”', 'Dace looks at the ledger for a long time. “Fifteen years. They’d have burned the rig without it. You going to tell everyone, or are we going to come to an arrangement?”', [
         { label: 'Read it out on the flare deck', sub: 'Helios stops paying. The rig arms itself and Rustfang pulls out of Old Meridian. Prices here go up 10%.', pick: () => {
           d.flags.push('ledger_confront');
@@ -1508,9 +1540,9 @@ export class Game implements GameAPI {
           st.commit();
           this.ui.toast('Dace pockets the ledger. “Rustfang excepted,” he says, and almost smiles.', { color: SUN_GOLD, life: 4.5 });
         } },
-      ]);
+      ], this.person('dace'));
     } else if (b.effect === 'vik_choice') {
-      this.ui.revealInfo(kicker, b.title, b.text, 'Find Vik');
+      this.ui.revealInfo(kicker, b.title, b.text, 'Find Vik', false, 'juno', seen);
       // the first choice an NPC asks of you: price, or principle
       this.ui.revealChoice('Vik Ashby · Rig Mechanic', '“It was drifting.”', '“It was drifting. It was. I told myself it was.” Vik can’t look at Juno. “Take the diesels at cost. Least I can do.” Juno says nothing at all.', [
         { label: 'Take them at cost', sub: 'Twin Diesel Drive for half the gold. Juno never mentions it again.', pick: () => {
@@ -1524,9 +1556,8 @@ export class Game implements GameAPI {
           st.commit();
           this.ui.toast('Juno: “Keep them, Vik. I’ll build better.” She means it.', { color: ROLE_INFO.mechanic.color, life: 4 });
         } },
-      ]);
-    } else this.ui.revealInfo(kicker, b.title, b.text, 'Go on');
-    this.crewCheer(400);
+      ], this.person('vik'));
+    } else this.ui.revealInfo(kicker, b.title, b.text, 'Go on', false, (b.see ?? b.who) as PortraitId, seen);
   }
 
   /** Name (or rename) the boat: painted on her stern, and people call her by it. */
@@ -1550,17 +1581,17 @@ export class Game implements GameAPI {
       d.renown = title.id;
       this.store.commit();
       this.crewCheer(600);
-      this.ui.revealInfo('Renown', `They call you ${title.title}`, `${title.how} The Drift talks. Word travels from raft to raft faster than any boat.`, 'Earned');
+      this.ui.earned('The Drift talks', `They call you ${title.title}`);
     }
     const done = this.store.checkMilestones();
     for (const m of done) {
       const reward = [m.reward.gold ? `${m.reward.gold} gold` : '', m.reward.cosmetic ? `${COSMETIC_MAP[m.reward.cosmetic].name} (${COSMETIC_MAP[m.reward.cosmetic].slot})` : ''].filter(Boolean).join(' + ');
-      this.ui.revealMilestone(m.name, m.desc, reward);
+      this.ui.earned('Milestone', m.name, reward);
     }
     if (done.length) this.store.commit();
     // honours from the Salvage Log: a short gold toast each (the Salvage Log's Honours tab has the full list)
     const hon = this.store.checkHonours();
-    hon.forEach((id, i) => setTimeout(() => this.ui.honour(HONOUR_MAP[id].name), 900 + i * 1400));
+    for (const id of hon) this.ui.earned('Honour earned', HONOUR_MAP[id].name);
     if (hon.length) this.store.commit();
   }
 
@@ -1576,6 +1607,9 @@ export class Game implements GameAPI {
     switch (id) {
       case 'harbor':
         this.ui.openPanel('harbor');
+        break;
+      case 'listen':
+        if (this.word) this.playBeat(this.word);
         break;
       case 'dock':
         this.dock();
@@ -1705,6 +1739,14 @@ export class Game implements GameAPI {
     const low = clamp((1.6 - this.atmo.sunIntensity) / 1.0, 0, 1);
     if (low <= 0) {
       f.intensity = 0;
+      return;
+    }
+    if (this.talk.who) {
+      // you hold the lamp up to see who it is
+      f.position.copy(this.talk.at).add(new THREE.Vector3(0, 1.1, 0));
+      f.distance = 15;
+      f.color.setRGB(1, 0.84, 0.64);
+      f.intensity = low * 7;
       return;
     }
     if (this.mode === 'foot') {
@@ -2207,8 +2249,12 @@ export class Game implements GameAPI {
     this.haptic(40);
     if (s.data.crew.length < s.stats.berths) {
       s.data.crew.push(def.id);
-      this.ui.revealInfo(`Rescued · ${ROLE_INFO[def.role].label}`, def.name, `${def.pitch}<br><br><b>${ROLE_INFO[def.role].perk}</b>`, 'Welcome aboard', false, def.id as CrewId);
-      loadCrew().then(() => this.rebuildShip());
+      this.beatTimer = this.t + 60; // they have only just sat down
+      // once they are standing on your deck, so that you can see who it is
+      loadCrew().then(() => {
+        this.rebuildShip();
+        this.ui.revealInfo(`Rescued · ${ROLE_INFO[def.role].label}`, def.name, `${def.pitch}<br><br><b>${ROLE_INFO[def.role].perk}</b>`, 'Welcome aboard', false, def.id as CrewId, this.person(def.id));
+      });
     } else {
       this.ui.revealInfo('Rescued', def.name, `${def.pitch}<br><br>No berth free aboard, so ${def.name.split(' ')[0]} will wait for you at Driftholm. Recruit them from the Crew board once you have room (a Container Cabin adds berths).`, 'Understood');
     }
@@ -2647,7 +2693,7 @@ export class Game implements GameAPI {
       else if (g.id === 'g_summit') this.ending('summit', reward);
       else if (g.id === 'g_home') setTimeout(() => this.ending('home', reward), 1900); // once she is tied up and the hold is banked
       else {
-        if (g.id === 'g_chart_home') this.ui.revealInfo('Old Wren · Driftholm', CHART_HOME.title, CHART_HOME.text, 'I’ll find it', false, 'wren');
+        if (g.id === 'g_chart_home') this.ui.revealInfo('Old Wren · Driftholm', CHART_HOME.title, CHART_HOME.text, 'I’ll find it', false, 'wren', this.person('wren'));
         const shown = demoLogDone(s.full, d.quest, next?.id) ? DEMO_LOG_DONE : next;
         this.ui.revealInfo('Captain’s Log', `✔ ${g.text}`, `${reward ? `<b>+${reward} gold.</b><br><br>` : ''}Next: <b>${shown.text}</b><br>${shown.hint}`, 'Onward');
       }
@@ -3115,7 +3161,7 @@ export class Game implements GameAPI {
     this.drowned.focus.copy(focus);
     this.drowned.update(this.t, dt, this.atmo.night);
     this.drowned.firstTower?.update(this.t, dt, this.atmo.night, this.store.data.firstHauls.includes('sv_stump'), !this.ui.modalOpen, focus, this.boat);
-    if (this.started) this.traders.update(dt, this.boat.x, this.boat.z);
+    if (this.started) this.traders.update(dt, this.boat.x, this.boat.z, this.talk.who && this.boat.docked ? this.talk.at : null);
     // wind you can see: faint streaks drifting downwind round the boat (fainter at night, stronger in a storm)
     this.windStreaks.update(this.t, pxz.x, pxz.z, WORLD.wind.dir, this.started ? (1 - this.atmo.night * 0.6) * (1 + this.atmo.storm * 0.8) : 0, this.camera.position);
     this.salvage.update(dt);
@@ -3128,7 +3174,7 @@ export class Game implements GameAPI {
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
     this.raiders.update(dt);
-    if (!this.cine) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
+    if (!this.cine && !this.talk.who) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn });
     this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3228,11 +3274,14 @@ export class Game implements GameAPI {
     // how hard she is throwing them about: heave, heel, a storm, or being swamped
     const hard = afoot ? 0 : clamp(Math.abs(sw.vy) * 0.32 + Math.hypot(root.rotation.x, root.rotation.z) * 1.5 + this.atmo.storm * 0.25, 0, 1);
     d.rough += (hard - d.rough) * (1 - Math.exp(-dt * (hard > d.rough ? 5 : 1.2)));
+    if (this.talk.who?.hand) d.captain.copy(this.talk.at); // face to face with one of them: they talk to you, not to the wheel
     const foe = afoot ? null : this.raiders.threat(70);
     d.threat = foe ? this.threatAt.set(foe.x, 1.6, foe.z) : null;
     this.company.update(dt, d);
+    // (whoever you are talking to in port has you standing in front of them)
+    const met = !!this.talk.who && this.boat.docked;
     this.env.visitor = this.started ? (this.visitor ??= { at: d.captain, ashore: false }) : null;
-    if (this.visitor) this.visitor.ashore = afoot;
+    if (this.visitor) this.visitor = Object.assign(this.visitor, { at: met ? this.talk.at : d.captain, ashore: afoot || met });
     this.captain.wind = d.wind;
     if (!afoot) this.captain.look = d.threat;
   }
@@ -3681,6 +3730,7 @@ export class Game implements GameAPI {
         if (this.shoreCache) acts.push({ id: 'ashore', icon: 'shore', label: 'GO ASHORE', glow: true });
         if (depth <= 10) acts.push({ id: 'anchor', icon: 'anchor', label: 'ANCHOR', glow: q === 'ashore', quiet: q !== 'ashore', note: this.heaveFor === 'anchor' ? 'Heaving to…' : undefined });
       }
+      if (this.word) acts.push({ id: 'listen', icon: 'crew', label: `HEAR ${CREW_MAP[this.word.who].name.split(' ')[0].toUpperCase()}`, quiet: true });
       // what is in reach right now comes first, under the thumb; the vehicles and the anchor wait their turn above it
       if (!b.anchored) {
         const idle = acts.findIndex((a) => a.id === 'anchor');
@@ -3870,8 +3920,47 @@ export class Game implements GameAPI {
   /** Where the camera stands when it isn't on the captain (`?audition`, game/audition.ts). */
   stage: ((camera: THREE.PerspectiveCamera, dt: number) => void) | null = null;
 
+  // ───────── face to face (game/talk.ts) ─────────
+  readonly talk = new TalkShot();
+  /** The view goes to whoever is talking to you, and she lies hove to while they do; `null`: back to the wheel. */
+  face(who: Talker | null) {
+    if (who === this.talk.who) return;
+    const was = !!this.talk.who, b = this.boat;
+    if (!who) {
+      this.talk.close(this.camera);
+      this.camCut = true;
+      if (!b.docked) b.busy = false;
+    } else {
+      this.talk.open(who, this.ui.talkFree(), this.baseFov, this.camera.aspect, this.atmo.sunDir);
+      if (!was) {
+        if (!b.docked) b.busy = true;
+        this.narr.cutShort(); // the radio can wait
+      }
+    }
+    if (who?.hand) this.company.speak(who.hand, Infinity);
+    else this.company.hush();
+    this.ui.setTalking(!!who);
+  }
+  /**
+   * Whoever this is, where they are now: one of the crew on deck, or somebody at their counter in the port you are lying
+   * in. Undefined if there is nobody to look at (still on their way, or it is somebody else's port): then it is a card.
+   */
+  person(id: string): Talker | undefined {
+    if (this.mode !== 'sail') return;
+    const hand = this.company.hands.find((h) => h.id === id);
+    if (hand) return talkerOf(hand.p, {
+      hand: id, span: [1.45, 1.8], drop: 0.34, on: this.shipRoot, walls: () => solids(this.ship.group),
+      heads: () => [...this.company.hands.filter((h) => h !== hand).map((h) => h.p.eyes(new THREE.Vector3())), this.captain.root.getWorldPosition(new THREE.Vector3()).setY(this.captain.root.position.y + 1.5)],
+    });
+    const p = this.boat.docked && (this.env.resident(id) ?? this.traders.resident(id));
+    if (p) return talkerOf(p, { span: [1.45, 1.8], drop: 0.34 });
+  }
+  /** the next frame's camera goes straight to where it belongs, rather than flying there */
+  private camCut = false;
+
   private updateCamera(dt: number) {
     if (this.stage) return this.stage(this.camera, dt);
+    if (this.talk.who) return this.talk.camera(this.camera, dt, this.ui.talkFree(), this.baseFov, (x, z) => this.ocean.sample(x, z, this.t).y);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     const target = new THREE.Vector3();
     let dist: number, pitch: number;
@@ -3959,7 +4048,8 @@ export class Game implements GameAPI {
       }
     }
     const desired = new THREE.Vector3(cx, cy, cz);
-    this.camera.position.lerp(desired, 1 - Math.exp(-dt * 6));
+    this.camera.position.lerp(desired, this.camCut ? 1 : 1 - Math.exp(-dt * 6));
+    this.camCut = false;
     if (this.shake > 0.001 && !this.store.data.settings.calm) {
       const k = this.shake * this.shake * 0.6;
       this.camera.position.x += (Math.random() - 0.5) * k;

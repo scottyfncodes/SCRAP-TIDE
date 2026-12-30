@@ -26,6 +26,7 @@ import { pack, TAPES } from '../audio/pack';
 import { wordmarkSVG } from './brand';
 import { glyph, type Glyph } from './glyphs';
 import { portraitSVG, type PortraitId } from './portraits';
+import type { Free, Talker } from '../game/talk';
 import type { CrewId } from '../data/strangers';
 import { walkPadSVG, wheelSVG } from './helmWheel';
 import { PERFECT_SHARE, pullGrade } from '../game/haul';
@@ -43,6 +44,11 @@ import { DEMO, DEMO_LOG_DONE, FULL_GAME, PURCHASE, demoLogDone, restorePurchase,
 import { migrate } from '../state/store';
 
 export interface GameAPI {
+  /** the view goes to whoever is talking (null: back to the sea) */
+  face(who: Talker | null): void;
+  /** a story waiting at this trader's counter: what the harbour says about it, and hearing it (data/arcs.ts) */
+  wordAt(npc: string): string | null;
+  hearAt(npc: string): void;
   store: Store;
   sell(id: string, n: number): void;
   salePrice(id: string, n?: number): number;
@@ -182,7 +188,7 @@ export class UI {
   private fadeEl!: HTMLElement;
   private closeTray: () => void = () => {};
   private sheet: HTMLElement | null = null;
-  private revealQueue: (() => HTMLElement)[] = [];
+  private revealQueue: { make: () => HTMLElement; who?: Talker }[] = [];
   private revealOpen = false;
   private lastActionsKey = '';
   private seenCatalog = new Set<string>();
@@ -945,6 +951,23 @@ export class UI {
     this.fadeEl.classList.remove('on');
   }
 
+  /** Face to face with somebody (game/talk.ts): the HUD and any sheet get out of the way. */
+  setTalking(on: boolean) {
+    this.root.classList.toggle('talking', on);
+  }
+  /** The part of the screen the card leaves open: above it, or beside it on a phone on its side. */
+  talkFree(): Free {
+    const wide = this.root.clientWidth > this.root.clientHeight, w = this.root.clientWidth || 1, h = this.root.clientHeight || 1;
+    const card = this.root.querySelector<HTMLElement>('.reveal.talk .reveal-card'); // (offsets, not boxes: it slides in)
+    if (wide) {
+      const x = card ? card.offsetLeft / w : 0.54;
+      return { x: x / 2, y: 0.5, w: x, h: 0.94 };
+    }
+    // (before they have said anything, and while they take in what you did, they have the whole screen to do it in)
+    const y = card ? card.offsetTop / h : 0.5;
+    return { x: 0.5, y: card ? y / 2 + 0.015 : 0.4, w: 1, h: y - 0.03 };
+  }
+
   /** Is a card, sheet or mini-game up? (the narration caption moves clear of it) */
   get modalOpen() {
     return this.revealOpen || this.panelOpen;
@@ -1014,38 +1037,64 @@ export class UI {
     setTimeout(() => t.remove(), 4900);
   }
 
-  /** An honour from the Salvage Log: a gold toast with a medal (the $10 pass, Phase 3). */
-  honour(name: string) {
-    audio.discover(2);
-    const t = el(`<div class="toast honour-toast" style="--c:${SUN_GOLD};--life:3.6s">${glyph('medal')}<span><small>Honour earned</small><b>${name}</b></span></div>`);
-    this.toastsEl.append(t);
-    while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
-    setTimeout(() => t.remove(), 4100);
+  /**
+   * Something you have earned: an honour, a milestone, a new name for yourself. A gold note with a medal, one at a time, once
+   * nothing else has the screen: it never stands between you and what you just hauled up, or whoever is talking to you.
+   */
+  earned(kicker: string, name: string, sub = '') {
+    this.earnings.push({ kicker, name, sub });
+    if (this.earnings.length === 1) this.nextEarned(900);
+  }
+  private earnings: { kicker: string; name: string; sub: string }[] = [];
+  private nextEarned(wait: number) {
+    setTimeout(() => {
+      if (this.modalOpen || this.revealQueue.length) return this.nextEarned(500);
+      const e = this.earnings.shift()!;
+      audio.discover(2);
+      const life = e.sub ? 4.6 : 3.6;
+      const t = el(`<div class="toast honour-toast" style="--c:${SUN_GOLD};--life:${life}s">${glyph('medal')}<span><small>${e.kicker}</small><b>${e.name}</b>${e.sub ? `<i>${e.sub}</i>` : ''}</span></div>`);
+      this.toastsEl.append(t);
+      while (this.toastsEl.children.length > 4) this.toastsEl.firstElementChild!.remove();
+      setTimeout(() => t.remove(), life * 1000 + 500);
+      if (this.earnings.length) this.nextEarned(e.sub ? 2600 : 1400);
+    }, wait);
   }
 
   // ───────── reveals ─────────
   // a card that comes with a stamp (THE QUEEN IS SUNK, PERFECT HAUL…) waits until the stamp has landed and been read,
   // instead of covering it the moment it appears
   private revealWait = 0;
-  private queueReveal(make: () => HTMLElement) {
-    this.revealQueue.push(make);
-    if (this.revealOpen || this.revealWait) return;
+  /** `who`: somebody in the world is saying this: the view goes to them, and the card stands clear of them (game/talk.ts). */
+  private queueReveal(make: () => HTMLElement, who?: Talker) {
+    this.revealQueue.push({ make, who });
+    if (!this.revealOpen && !this.revealWait) this.holdReveal() || this.nextReveal();
+  }
+  /** Wait out whatever the next card must not cover. */
+  private holdReveal() {
     const wait = this.stampHeld - performance.now();
-    if (wait <= 0) return this.nextReveal();
+    if (wait <= 0) return false;
     this.revealWait = window.setTimeout(() => {
       this.revealWait = 0;
       if (!this.revealOpen) this.nextReveal();
     }, wait);
+    return true;
   }
   private nextReveal() {
-    const make = this.revealQueue.shift();
-    if (!make) {
+    // they get to take in what you said before they answer it (Strangers.choose)
+    if (this.revealQueue[0]?.who && this.holdReveal()) {
+      this.revealOpen = false;
+      return;
+    }
+    const next = this.revealQueue.shift();
+    this.game.face(next?.who ?? null);
+    if (!next) {
       this.revealOpen = false;
       this.seatCaption();
       return;
     }
     this.revealOpen = true;
-    const node = make();
+    const node = next.make();
+    node.classList.toggle('talk', !!next.who);
     const close = () => {
       node.remove();
       audio.ui();
@@ -1130,22 +1179,11 @@ export class UI {
     });
   }
 
-  revealMilestone(name: string, desc: string, reward: string) {
-    audio.discover(4);
-    this.queueReveal(() =>
-      el(`<div class="reveal"><div class="reveal-card" style="--rc:#4f9a95"><div class="rays"></div>
-        <div class="r-kicker">Collection Milestone</div>
-        <div class="r-name">${name}</div>
-        <div class="r-desc">${desc}<br><br><b>Reward:</b> ${reward}</div>
-        <button class="btn r-ok" style="min-width:160px">Splendid!</button></div></div>`)
-    );
-  }
-
   /**
    * A choice card: one button per option, each closes the card and runs its pick. (The first option comes first in
    * the DOM, so scripted players that tap "the reveal button" make a choice instead of stalling.)
    */
-  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; face?: CrewId; disabled?: boolean; pick: () => void }[]) {
+  revealChoice(kicker: string, title: string, body: string, options: { label: string; sub?: string; face?: CrewId; disabled?: boolean; pick: () => void }[], who?: Talker) {
     options = [...options].sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled)); // what you can't pay for goes last
     this.queueReveal(() => {
       const node = el(`<div class="reveal"><div class="reveal-card" style="--rc:${SUN_GOLD}"><div class="rays"></div>
@@ -1158,7 +1196,7 @@ export class UI {
         (node.querySelector('.r-ok') as HTMLElement).click();
       }));
       return node;
-    });
+    }, who);
   }
 
   /** Name your boat: a text field and a few names the Drift would give her. */
@@ -1181,12 +1219,12 @@ export class UI {
     });
   }
 
-  /** `loss`: bad news. The same card without the sunburst behind it, under a rust-red edge. */
-  revealInfo(kicker: string, title: string, body: string, btn = 'Aye', loss = false, face?: PortraitId) {
+  /** `face`: their portrait; `who`: they are there to be seen, so no portrait is needed. `loss`: bad news. The same card without the sunburst behind it, under a rust-red edge. */
+  revealInfo(kicker: string, title: string, body: string, btn = 'Aye', loss = false, face?: PortraitId, who?: Talker) {
     this.queueReveal(() =>
       el(`<div class="reveal${loss ? ' loss' : ''}"><div class="reveal-card" style="--rc:#4aa3ff"><div class="rays"></div>
-        <div class="r-kicker">${kicker}</div>${face ? `<div class="r-face">${portraitSVG(face)}</div>` : ''}<div class="r-name">${title}</div><div class="r-desc">${body}</div>
-        <button class="btn r-ok" style="min-width:160px">${btn}</button></div></div>`)
+        <div class="r-kicker">${kicker}</div>${face && !who ? `<div class="r-face">${portraitSVG(face)}</div>` : ''}<div class="r-name">${title}</div><div class="r-desc">${body}</div>
+        <button class="btn r-ok" style="min-width:160px">${btn}</button></div></div>`), who
     );
   }
 
@@ -1737,7 +1775,8 @@ export class UI {
     body.innerHTML = html;
     body.querySelectorAll<HTMLElement>('.npc').forEach((n) => n.addEventListener('click', () => {
       audio.ui();
-      this.openPanel(n.dataset.go!);
+      this.openPanel(n.dataset.go!); // (what they have to tell you comes first, over their counter)
+      this.game.hearAt(n.dataset.who!);
     }));
     body.querySelector('.fuelb')?.addEventListener('click', () => {
       this.game.buyFuel();
@@ -1818,7 +1857,8 @@ export class UI {
 
   private npcCard(id: keyof typeof NPCS, go: string, line: string) {
     const n = NPCS[id];
-    return `<button class="npc" data-go="${go}"><div class="avatar">${portraitSVG(id)}</div><div><div class="n-role">${n.role}</div><div class="n-name">${n.name}</div><div class="n-line">${line}</div></div></button>`;
+    const word = this.game.wordAt(id);
+    return `<button class="npc${word ? ' word' : ''}" data-go="${go}" data-who="${id}"><div class="avatar">${portraitSVG(id)}</div><div><div class="n-role">${n.role}</div><div class="n-name">${n.name}</div><div class="n-line">${line}</div>${word ? `<div class="n-word">${glyph('crew')}${word}</div>` : ''}</div></button>`;
   }
 
   private backBtn(body: HTMLElement) {
