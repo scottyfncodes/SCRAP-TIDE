@@ -1,20 +1,19 @@
 // Flipbook effects from GITCRAFT FXCraft (creative/effects/flipbooks → public/fx): salvage and harpoon splashes,
-// harpoon sparks, lightning, engine smoke, bow-slam spray in a swell, and sheets of Stormwall rain.
+// harpoon sparks, lightning, bow-slam spray in a swell, and sheets of Stormwall rain.
 // Plain three.js billboards (no particle library): one quad and one draw call per live effect, from small fixed pools.
-// A quality governor drops to a low budget (fewer bursts, no smoke, bow spray or rain sheets) when the frame
+// A quality governor drops to a low budget (fewer bursts, no bow spray or rain sheets) when the frame
 // rate sags, or on `?fx=low`; `?fx=high` pins the full budget. Nothing here changes how the game plays.
 import * as THREE from 'three';
 
-type Kind = 'splash' | 'sparks' | 'lightning' | 'smoke' | 'rain';
+type Kind = 'splash' | 'sparks' | 'lightning' | 'rain';
 const FILES: Record<Kind, { file: string; grid: number; fps: number; loop: boolean; additive: boolean }> = {
   splash: { file: 'fx_splash', grid: 4, fps: 24, loop: false, additive: false },
   sparks: { file: 'fx_harpoon_sparks', grid: 4, fps: 24, loop: false, additive: true },
   lightning: { file: 'fx_lightning', grid: 4, fps: 24, loop: false, additive: true },
-  smoke: { file: 'fx_engine_smoke', grid: 4, fps: 12, loop: true, additive: false },
   rain: { file: 'fx_rain', grid: 4, fps: 24, loop: true, additive: false },
 };
 /** Live-effect budget per kind: [high, low]. */
-export const FX_BUDGET: Record<Kind, [number, number]> = { splash: [6, 2], sparks: [4, 2], lightning: [2, 1], smoke: [1, 0], rain: [2, 0] };
+export const FX_BUDGET: Record<Kind, [number, number]> = { splash: [6, 2], sparks: [4, 2], lightning: [2, 1], rain: [2, 0] };
 
 const VERT = /* glsl */ `
 uniform vec2 uScale;
@@ -23,7 +22,7 @@ varying vec2 vUv;
 void main() {
   vUv = uv;
   vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  // camera-facing quad; uUpright keeps it standing (rain, smoke, bolts) by using the world up in view space
+  // camera-facing quad; uUpright keeps it standing (rain, bolts) by using the world up in view space
   vec3 up = mix(vec3(0.0, 1.0, 0.0), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), uUpright);
   vec3 right = normalize(cross(up, vec3(0.0, 0.0, 1.0)));
   mv.xyz += right * position.x * uScale.x + up * position.y * uScale.y;
@@ -150,12 +149,10 @@ export class FlipFX {
     l.mesh.visible = true;
   }
 
-  private smoke: Live | null = null;
   private rain: Live[] = [];
   private v = new THREE.Vector3();
 
-  /** `exhaust`: world position of the engine exhaust while motoring (null when the engine is off or you're ashore). */
-  update(dt: number, camera: THREE.Camera, exhaust: THREE.Vector3 | null, storm: number) {
+  update(dt: number, camera: THREE.Camera, storm: number) {
     this.governor(dt);
     for (const pool of this.pools.values())
       for (const l of pool) {
@@ -166,25 +163,6 @@ export class FlipFX {
         else if (l.t >= l.life) l.mesh.visible = false;
         else l.mat.uniforms.uFrame.value = Math.min(f.grid * f.grid - 1, l.t * f.fps);
       }
-    // engine smoke: one thin, faint plume that rises off the exhaust, only on the high budget
-    if (exhaust && this.budget('smoke')) {
-      if (!this.smoke || this.smoke.kind !== 'smoke') this.smoke = this.acquire('smoke');
-      if (this.smoke) {
-        const m = this.smoke.mat.uniforms;
-        this.smoke.mesh.visible = true;
-        this.smoke.mesh.position.copy(exhaust).y += 0.85;
-        m.uScale.value.set(0.7, 1.7);
-        m.uUpright.value = 1;
-        m.uOpacity.value = Math.min(0.32, (m.uOpacity.value as number) + dt * 0.6);
-      }
-    } else if (this.smoke) {
-      const m = this.smoke.mat.uniforms;
-      m.uOpacity.value = Math.max(0, (m.uOpacity.value as number) - dt * 0.8);
-      if (m.uOpacity.value <= 0) {
-        this.smoke.mesh.visible = false;
-        this.smoke = null;
-      }
-    }
     // Stormwall / storm rain: a couple of falling sheets in front of the camera on top of the streaks in sky.ts
     const want = storm > 0.15 ? this.budget('rain') : 0;
     while (this.rain.length < want) {
@@ -218,8 +196,6 @@ export class FlipFX {
       this.quality = 'low';
       for (const l of this.rain) l.mesh.visible = false;
       this.rain = [];
-      if (this.smoke) this.smoke.mesh.visible = false;
-      this.smoke = null;
       this.onQuality?.('low');
     }
   }

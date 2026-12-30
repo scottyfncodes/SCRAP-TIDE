@@ -2,9 +2,10 @@
 // already took the chairs." The kit's tower is a stack of sealed boxes, so this opens it up and lets it say so itself:
 //   - the two floors clear of the water are gutted to the slabs: desks in rows, every one without its chair;
 //   - whoever stripped them left the hoist on the roof, a filing cabinet for a counterweight, the last chair on the hook;
-//   - the chairs are at Driftholm, in a row on the end of the pier, where people fish from them.
-// The first haul here moves the story on for good: the last chair comes down the rope and joins the row on the pier, and
-// a lamp goes up in its place that shows from the harbour. Read from the save's `firstHauls`, so nothing new is saved.
+//   - the chairs are at Driftholm, in a row on the end of the pier; Sprat, the child who got there last, has a crate.
+// The first haul here moves the story on for good: the last chair comes down the rope and across to her, a lamp goes up in
+// its place that shows from the harbour, the chair rides home lashed to her tailgate, and when she ties up it goes up to
+// Sprat. Read from the save's `firstHauls`, so nothing new is saved: a reload on the way home finds it delivered.
 // Only this tower: the same model stands elsewhere as a plain ruin.
 import * as THREE from 'three';
 import { Kit } from './jury';
@@ -12,8 +13,10 @@ import { SALVAGE } from './shanty';
 import { PLASTIC_ACCENTS as ACC } from './style';
 import { merge, vcMat, canvasTex } from './materials';
 import { glowMat } from './assets';
+import { heroize } from './hero';
 import { PIER_DECK_Y } from './decks';
 import { WORLD } from '../data/world';
+import type { Seat } from './townsfolk';
 
 type V3 = [number, number, number];
 
@@ -38,6 +41,10 @@ const ORANGE = ACC.coneOrange, CONCRETE = '#a59e92', STEEL = '#5e6a6e', DESK = '
 /** Where the chairs ended up: a row on the end of Driftholm's pier, looking out to sea. The last one comes later. */
 export const PIER_CHAIRS = [-1.75, -0.55, 0.65].map((x) => ({ x, z: WORLD.harborDock.endZ + 1.1, r: 0.42 }));
 export const LAST_CHAIR = { x: 1.85, z: WORLD.harborDock.endZ + 0.75, r: 0.42 };
+
+/** What Sprat sits on: a crate, then the last chair. */
+const CRATE_SEAT: Seat = { x: LAST_CHAIR.x, y: PIER_DECK_Y + 0.64, z: LAST_CHAIR.z, yaw: Math.PI + 0.1 };
+const CHAIR_SEAT: Seat = { x: LAST_CHAIR.x, y: PIER_DECK_Y + 0.11 + 0.63 * 1.12, z: LAST_CHAIR.z, yaw: Math.PI - 0.35 };
 
 /** The windows of the gutted floors, cut out of the kit's solid blocks (whole blocks inside the frame, slabs untouched). */
 export function gut(geo: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -172,6 +179,12 @@ const glowDisc = () => canvasTex(64, 64, (ctx) => {
 
 /** seconds: the chair down to the water, across to the boat, a breath, the lamp up */
 const LOWER = 2.4, CROSS = 1.2, ABOARD = LOWER + CROSS, PAUSE = 0.5, RAISE = 2.6, WHOLE = ABOARD + PAUSE + RAISE;
+/** where it rides: on the corner of the pickup's tailgate, facing astern, so whoever steers her can see it */
+const LASHED = { x: 0.63, y: 0.86, z: -1.7, ry: Math.PI - 0.3, scale: 0.92 };
+/** seconds alongside before up it goes, and in the air */
+const MOORED = 1.1, THROW = 1.25;
+/** seconds to wait for the card that lists the haul: the chair moves once that has been read, not under it */
+const CARD = 3;
 const REACH = 45; // a boat further off than this is not the one taking it
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -186,6 +199,14 @@ export class FirstTower {
   private dressing: THREE.Mesh;
   /** seconds into the swap, or null until the save is first read (a chair already gone stays gone, with no show) */
   private swap: number | null = null;
+  /** the last chair, once it is off the hook: aboard her, in the air, or on the pier */
+  private leg: 'aboard' | 'up' | 'home' = 'home';
+  private air = 0;
+  private alongside = 0;
+  private hauled = 0;
+  private card = false;
+  private from = new THREE.Vector3();
+  private cargo: THREE.Mesh;
   private to = new THREE.Vector3();
 
   /** `tower`: the placed model (its waterline footprint already taken: opening the upper floors moves no hazard). */
@@ -223,8 +244,20 @@ export class FirstTower {
     this.line.add(this.rope, this.chair, this.lamp);
     tower.add(this.dressing, this.line);
     const p = new Kit();
-    p.place(officeChair(p), LAST_CHAIR.x, PIER_DECK_Y + 0.11, LAST_CHAIR.z, Math.PI - 0.35, 1.12);
+    officeChair(p);
     this.moored = mesh(p);
+    this.moored.position.set(LAST_CHAIR.x, PIER_DECK_Y + 0.11, LAST_CHAIR.z);
+    this.moored.rotation.y = Math.PI - 0.35;
+    this.moored.scale.setScalar(1.12);
+    const q = new Kit();
+    officeChair(q);
+    for (const s of [-1, 1]) q.beam([s * 0.36, 0.62, 0.3], [s * 0.5, -0.1, -0.1], 0.045, SALVAGE.rope);
+    q.beam([-0.36, 0.66, 0.3], [0.36, 0.66, 0.3], 0.045, SALVAGE.rope);
+    this.cargo = mesh(q);
+    this.cargo.position.set(LASHED.x, LASHED.y, LASHED.z);
+    this.cargo.rotation.y = LASHED.ry;
+    this.cargo.scale.setScalar(LASHED.scale);
+    heroize(this.cargo); // it is hers for now, and keeps its colour as she does
     // until it comes, whoever fishes there makes do with a crate
     const b = new Kit(), y = PIER_DECK_Y + 0.11;
     b.box(0.72, 0.52, 0.52, [0, 0.25, 0], ACC.poolBlue);
@@ -234,17 +267,60 @@ export class FirstTower {
     scene.add(this.moored, this.stool);
   }
 
-  /** `taken`: her first haul here is aboard. `watching`: no card or sheet is over the world, so the swap can be seen. */
-  update(t: number, dt: number, night: number, taken: boolean, watching: boolean, eye: THREE.Vector3, boat: { x: number; z: number }) {
+  /** the last chair is lashed to her tailgate, on its way to the pier */
+  get carrying() {
+    return this.leg === 'aboard';
+  }
+
+  /** where Sprat is: on the crate, on their feet while the chair is in the air, then in it */
+  get seat(): Seat | null {
+    return (this.swap ?? 0) < ABOARD || this.leg === 'aboard' ? CRATE_SEAT : this.leg === 'home' ? CHAIR_SEAT : null;
+  }
+
+  /**
+   * `taken`: her first haul here is aboard. `watching`: no card or sheet is over the world, so it can be seen happening.
+   * `ship`: her root, and whether she is the pickup (only that tailgate has a place for it). Returns the beat that has just begun.
+   */
+  update(t: number, dt: number, night: number, taken: boolean, watching: boolean, eye: THREE.Vector3, boat: { x: number; z: number; docked?: boolean; dockedAt?: string | null }, ship: THREE.Object3D | null = null): 'chair' | 'row' | null {
+    let beat: 'chair' | 'row' | null = null;
     if (this.swap === null) this.swap = taken ? WHOLE : 0;
-    if (!taken) this.swap = 0;
-    else if (watching && this.swap < WHOLE) this.swap = Math.min(WHOLE, this.swap + dt);
+    if (!taken) this.swap = this.hauled = 0;
+    else {
+      this.hauled += dt;
+      if (!watching) this.card = true;
+    }
+    if (taken && watching && (this.card || this.swap || this.hauled > CARD) && this.swap < WHOLE) {
+      const was = this.swap;
+      this.swap = Math.min(WHOLE, was + dt);
+      if (!was) beat = 'chair';
+      if (was < ABOARD && this.swap >= ABOARD) this.leg = ship && Math.hypot(boat.x - this.tower.position.x, boat.z - this.tower.position.z) < REACH ? 'aboard' : 'home';
+    }
+    if (this.leg === 'aboard') {
+      this.alongside = boat.docked && boat.dockedAt === 'driftholm' ? this.alongside + dt : 0;
+      if (!ship) this.leg = 'home'; // she has changed boats on the way
+      else {
+        if (this.cargo.parent !== ship) ship.add(this.cargo);
+        if (this.alongside > MOORED) {
+          this.leg = 'up';
+          this.air = 0;
+          this.cargo.getWorldPosition(this.from);
+        }
+      }
+    } else if (this.leg === 'up' && (this.air += dt / THROW) >= 1) {
+      this.leg = 'home';
+      beat = 'row';
+    }
+    if (this.leg !== 'aboard') this.cargo.removeFromParent();
     const s = this.swap, up = THREE.MathUtils.clamp((s - ABOARD - PAUSE) / RAISE, 0, 1);
     const out = s < ABOARD + PAUSE ? DROP + (DOWN - DROP) * ease(Math.min(1, s / LOWER)) : DOWN + (DROP * 0.55 - DOWN) * ease(up);
     this.chair.visible = s < ABOARD;
     this.lamp.visible = s >= ABOARD + PAUSE;
-    this.moored.visible = s >= ABOARD;
-    this.stool.visible = s < ABOARD;
+    this.moored.visible = s >= ABOARD && this.leg !== 'aboard';
+    this.stool.visible = s < ABOARD || this.leg === 'aboard' || (this.leg === 'up' && this.air < 0.9);
+    const k = this.leg === 'up' ? ease(this.air) : 1;
+    this.moored.position.set(LAST_CHAIR.x, PIER_DECK_Y + 0.11, LAST_CHAIR.z);
+    if (k < 1) this.moored.position.lerpVectors(this.from, this.to.copy(this.moored.position), k).y += Math.sin(k * Math.PI) * 3;
+    this.moored.rotation.y = Math.PI - 0.35 - (1 - k) * 5;
     this.rope.scale.y = out;
     // a long slow swing, and the chair turns as it hangs: it is a swivel chair
     this.line.rotation.set(Math.sin(t * 0.83) * 0.05, 0, Math.sin(t * 0.83 + 1.1) * 0.075);
@@ -257,13 +333,14 @@ export class FirstTower {
       const k = ease((s - LOWER) / CROSS), at = this.tower.position;
       this.chair.visible = Math.hypot(boat.x - at.x, boat.z - at.z) < REACH;
       this.line.updateWorldMatrix(true, false);
-      this.chair.position.lerp(this.line.worldToLocal(this.to.set(boat.x, 3.4, boat.z)), k).y += Math.sin(k * Math.PI) * 2.5;
-      this.chair.scale.setScalar(1 - 0.45 * k);
+      this.chair.position.lerp(this.line.worldToLocal(ship ? ship.localToWorld(this.to.set(LASHED.x, LASHED.y, LASHED.z)) : this.to.set(boat.x, 3.4, boat.z)), k).y += Math.sin(k * Math.PI) * 2.5;
+      this.chair.scale.setScalar(1 - 0.47 * k);
     }
     this.halo.material.opacity = (0.35 + night * 0.6) * (0.94 + Math.sin(t * 9) * 0.03 + Math.sin(t * 5.3) * 0.03);
     // a lamp far off is a point, not nothing: hold a little size with distance
     const far = Math.hypot(this.tower.position.x - eye.x, this.tower.position.z - eye.z);
     this.halo.scale.setScalar(3.4 + Math.min(4.5, far * 0.022) * (0.4 + night * 0.6));
     this.dressing.castShadow = far < 260;
+    return beat;
   }
 }

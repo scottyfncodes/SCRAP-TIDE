@@ -17,12 +17,26 @@ input, HUD on, no teleports), it had two problems no staged screenshot had ever 
 - **The tower is opened up** (`src/world/firstTower.ts`): two gutted storeys you can see through, desks in rows without
   their chairs, and the strippers' hoist on the roof with a filing cabinet for a counterweight and the last chair on
   the hook, placed so it hangs on open sky the whole way over from the pier.
-- **The chairs are on the end of Driftholm's pier**, with rods. The fourth fisher sits on a crate.
+- **The chairs are on the end of Driftholm's pier**, with rods. The fourth fisher, a child called Sprat, sits on a crate.
 - **The first haul changes it for good**: the last chair comes down and across to the boat, a lamp goes up on the hook,
-  and the pier has its fourth chair. It reads the save's `firstHauls`, so there is no new save data, and a save that
+  and the pier gets its fourth chair. It reads the save's `firstHauls`, so there is no new save data, and a save that
   already hauled here simply finds it done.
 
 ![The chair comes down, the lamp goes up, and both ends of the story from the pier at night and at sunset](after-the-haul.jpg)
+
+## After the first playtest: saying why
+
+The playtester was curious about the chair, saw it cross to the boat, saw the lamp go up, and **didn't understand why**;
+saw the chairs on the pier and didn't connect the two. The chair vanished on the way aboard and turned up at home unseen,
+and nobody ever said who it was for. So it now has a person at one end and a journey in the middle:
+
+- Wren sets it up on the way out ("we've had every chair but one") and says what it is for as it comes aboard: Sprat has
+  only ever had a crate, and the lamp is so the place can be found in the dark.
+- The chair **rides home lashed to the tailgate**, in view all the way.
+- Tying up, the camera goes to the end of the pier: the chair goes up, Sprat hops off the crate and into the row. The
+  shops and the notices wait those seven seconds, and pressing HARBOR skips them.
+
+![The chair home on the tailgate, Sprat on the crate, the throw, the last seat in the row](the-chair-goes-home.jpg)
 
 ## Cost
 

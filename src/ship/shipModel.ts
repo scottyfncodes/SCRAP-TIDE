@@ -769,7 +769,13 @@ function sailTexture(cosmeticId: string, patched: boolean, banner?: number, skin
       for (let i = 0; i < 9; i++) {
         const t = 12 + i * 29;
         for (const [x, y] of [[t, 8], [t, 248], [8, t], [248, t]]) {
-          ctx.fillStyle = '#c8cdc8';
+          // every eyelet has rusted, and wept down the cloth
+          const run = 14 + ((i * 53 + x * 7 + y * 3) % 46), weep = ctx.createLinearGradient(0, y, 0, y + run);
+          weep.addColorStop(0, 'rgba(126,52,16,0.72)');
+          weep.addColorStop(1, 'rgba(126,52,16,0)');
+          ctx.fillStyle = weep;
+          ctx.fillRect(x - 2.2, y, 4.4, run);
+          ctx.fillStyle = '#8a4a26';
           ctx.beginPath();
           ctx.arc(x, y, 3.6, 0, Math.PI * 2);
           ctx.fill();
@@ -1134,12 +1140,26 @@ export function grimeCloth(ctx: CanvasRenderingContext2D, w: number, h: number, 
     ctx.fillStyle = g;
     ctx.fillRect(x, 0, 2 + rnd() * 3, len);
   }
+  // where it has lain wet: stains with an edge to them, darkest at the rim, the way a coffee ring dries
+  for (let i = 0; i < 5; i++) {
+    const x = rnd() * w, y = h * (0.35 + rnd() * 0.65), rx = w * (0.07 + rnd() * 0.13), ry = h * (0.05 + rnd() * 0.12);
+    ctx.beginPath();
+    for (let a = 0; a < 26; a++) {
+      const k = 0.72 + rnd() * 0.5;
+      ctx.lineTo(x + Math.cos((a / 26) * Math.PI * 2) * rx * k, y + Math.sin((a / 26) * Math.PI * 2) * ry * k);
+    }
+    ctx.closePath();
+    ctx.fillStyle = `rgba(74,54,30,${0.13 + rnd() * 0.12})`;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(66,42,20,0.3)';
+    ctx.stroke();
+  }
   // grimy edges and a soot-darkened foot
   const e = ctx.createLinearGradient(0, 0, 0, h);
   e.addColorStop(0, 'rgba(30,24,18,0.18)');
   e.addColorStop(0.2, 'rgba(30,24,18,0)');
   e.addColorStop(0.75, 'rgba(30,24,18,0)');
-  e.addColorStop(1, 'rgba(30,24,18,0.38)');
+  e.addColorStop(1, 'rgba(30,24,18,0.5)');
   ctx.fillStyle = e;
   ctx.fillRect(0, 0, w, h);
 }

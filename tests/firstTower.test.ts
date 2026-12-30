@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { FirstTower, gut, LAST_CHAIR, PIER_CHAIRS } from '../src/world/firstTower';
 import { SALVAGE_MAP, STRUCTURES } from '../src/data/world';
-import { harborDecks } from '../src/world/decks';
+import { harborDecks, PIER_DECK_Y } from '../src/world/decks';
 
 let body: THREE.BufferGeometry;
 beforeAll(async () => {
@@ -31,7 +31,7 @@ const build = () => {
   const ft = new FirstTower(tower, scene), eye = new THREE.Vector3(60, 6, 135), boat = { x: 71, z: 137 };
   const run = (sec: number, taken: boolean, watching = true) => { for (let t = 0; t < sec; t += 0.1) ft.update(t, 0.1, 0, taken, watching, eye, boat); scene.updateMatrixWorld(true); };
   const f = ft as unknown as Record<'chair' | 'lamp' | 'moored' | 'stool', THREE.Object3D>;
-  return { scene, run, shown: () => [f.chair, f.lamp, f.moored, f.stool].map((o) => o.visible), chair: f.chair };
+  return { ft, scene, run, shown: () => [f.chair, f.lamp, f.moored, f.stool].map((o) => o.visible), chair: f.chair };
 };
 
 describe('the gutted floors', () => {
@@ -73,6 +73,39 @@ describe('the last chair', () => {
   it('is already on the pier in a save that has hauled here, with nothing replayed', () => {
     const w = build();
     w.run(0.1, true);
+    expect(w.shown()).toEqual([false, true, true, false]);
+  });
+  it('rides home on her tailgate, and goes up to Sprat once she ties up at Driftholm and nowhere else', () => {
+    const w = build(), ship = new THREE.Group(), boat = { x: 71, z: 137, docked: false, dockedAt: null as string | null };
+    ship.position.set(71, 0, 137);
+    const beats: string[] = [];
+    const sail = (sec: number, taken = true) => { for (let t = 0; t < sec; t += 0.1) { const b = w.ft.update(t, 0.1, 0, taken, true, new THREE.Vector3(), boat, ship); if (b) beats.push(b); } };
+    sail(1, false);
+    expect(w.ft.seat!.y).toBeLessThan(PIER_DECK_Y + 0.7); // the crate
+    sail(12);
+    expect(beats).toEqual(['chair']);
+    expect(w.ft.carrying && ship.children.length === 1).toBe(true);
+    expect(w.shown()).toEqual([false, true, false, true]); // the lamp is up; the pier still has a crate
+    Object.assign(boat, { docked: true, dockedAt: 'helios' });
+    sail(5);
+    expect(w.ft.carrying).toBe(true);
+    Object.assign(boat, { x: 6, z: 168, dockedAt: 'driftholm' });
+    sail(1.5);
+    expect(w.ft.seat).toBe(null); // on their feet, out of its way
+    sail(3);
+    expect(beats).toEqual(['chair', 'row']);
+    expect(w.shown()).toEqual([false, true, true, false]);
+    expect(ship.children.length).toBe(0);
+    expect(w.ft.seat!.y).toBeGreaterThan(PIER_DECK_Y + 0.7); // the chair
+    sail(20);
+    expect(beats.length).toBe(2);
+  });
+  it('still reaches the pier if she changes boats on the way', () => {
+    const w = build(), ship = new THREE.Group(), boat = { x: 71, z: 137 }, eye = new THREE.Vector3();
+    w.run(1, false);
+    for (let t = 0; t < 12; t += 0.1) w.ft.update(t, 0.1, 0, true, true, eye, boat, ship);
+    expect(w.ft.carrying).toBe(true);
+    w.run(0.2, true);
     expect(w.shown()).toEqual([false, true, true, false]);
   });
   it('the row stands on the planks, with room for one another', () => {

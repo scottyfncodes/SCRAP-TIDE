@@ -77,11 +77,10 @@ describe('audio pack', () => {
 
 describe('flipbook effects', () => {
   it('ship their atlases', () => {
-    for (const f of ['fx_splash', 'fx_engine_smoke', 'fx_harpoon_sparks', 'fx_rain', 'fx_lightning']) expect(existsSync(`public/fx/${f}.png`), f).toBe(true);
+    for (const f of ['fx_splash', 'fx_harpoon_sparks', 'fx_rain', 'fx_lightning']) expect(existsSync(`public/fx/${f}.png`), f).toBe(true);
   });
-  it('the low budget never draws more than the high one, and drops smoke and rain sheets', () => {
+  it('the low budget never draws more than the high one, and drops rain sheets', () => {
     for (const [k, [hi, lo]] of Object.entries(FX_BUDGET)) expect(lo, k).toBeLessThanOrEqual(hi);
-    expect(FX_BUDGET.smoke[1]).toBe(0);
     expect(FX_BUDGET.rain[1]).toBe(0);
   });
   it('?fx= pins the quality', () => {

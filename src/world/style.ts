@@ -41,6 +41,13 @@ export const WEAR = {
 } as const;
 
 /**
+ * Broken paint (materials.ts weather()): flakes with a hard edge down to rust or grey timber, and rust that has run.
+ * `at` is where the noise breaks through (its 90th percentile is about 0.62: lower breaks more), `splash` how much sooner
+ * near the water, `runs` where a column of rust starts, `amount` its strength against the soft grade (WEAR).
+ */
+export const BREAK = { at: 0.605, splash: 0.07, runs: 0.565, amount: 1 } as const;
+
+/**
  * Restrained, sun-weathered maritime palette for world assets (linear-agnostic hex; tints are fine, new hues are not).
  * UI tokens live in src/ui/brand.ts; these are the world-side equivalents.
  */
