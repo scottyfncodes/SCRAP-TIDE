@@ -3114,6 +3114,7 @@ export class Game implements GameAPI {
     this.env.update(this.t, dt);
     this.drowned.focus.copy(focus);
     this.drowned.update(this.t, dt, this.atmo.night);
+    this.drowned.firstTower?.update(this.t, dt, this.atmo.night, this.store.data.firstHauls.includes('sv_stump'), !this.ui.modalOpen, focus, this.boat);
     if (this.started) this.traders.update(dt, this.boat.x, this.boat.z);
     // wind you can see: faint streaks drifting downwind round the boat (fainter at night, stronger in a storm)
     this.windStreaks.update(this.t, pxz.x, pxz.z, WORLD.wind.dir, this.started ? (1 - this.atmo.night * 0.6) * (1 + this.atmo.storm * 0.8) : 0, this.camera.position);

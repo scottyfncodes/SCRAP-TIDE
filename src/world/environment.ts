@@ -9,6 +9,7 @@ import { Townsfolk, SHOPKEEPERS, DOCKSIDERS, GREET, clearSpot } from './townsfol
 import { RNG, fbm, smoothstep } from '../core/noise';
 import { Shanty } from './shanty';
 import { hangingGarden, summitCrag, LAST_TREE, LOW_BEDS, type Works } from './highGround';
+import { pierChairs, PIER_CHAIRS, LAST_CHAIR } from './firstTower';
 import { Kit, signalStack, bathtubLifeboat, trolleyPots, tollGate, TOLL } from './jury';
 import { measuring } from '../state/dev';
 import { heroize, inkWorld } from './hero';
@@ -678,6 +679,9 @@ export class Environment {
     const tp = trolleyPots(k);
     k.place(tp, -1.55, deckY + 0.11, pierEnd + 23, 0);
     this.deckColliders.push({ x: -1.55, z: pierEnd + 23, r: 0.8 });
+    // the end of it: office chairs from the Sunken Tower, and rods (the fourth fisher has a box, for now)
+    pierChairs(k);
+    this.deckColliders.push(...PIER_CHAIRS, LAST_CHAIR);
     geos.push(...k.geos);
     glows.push(...k.glows);
     if (measuring()) this.probe = { stackBase: new THREE.Vector3(sx, sy, sz), stackTop: new THREE.Vector3(sx, sy + st.height, sz), town };
