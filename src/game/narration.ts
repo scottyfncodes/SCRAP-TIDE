@@ -33,7 +33,7 @@ const AFTER_CARD = new Set<VoiceId>(['wren_chair', STEP_LINES.bank_haul]);
 
 /** Which waiting line goes next: what to do now, then the first word on a new system, then the story. */
 export function lineRank(id: VoiceId): number {
-  return id === 'wren_winch' ? 0 : id === 'wren_chair' || id === 'wren_row' ? 0.5 : id === 'wren_intro2' || STEP_IDS.has(id) ? 1 : LORE.has(id) ? 3 : 2;
+  return id === 'wren_winch' ? 0 : id === 'wren_chair' || id === 'wren_row' || id === 'wren_down' || id === 'wren_fourteen' || id === 'wren_reel' || id === 'wren_pictures' ? 0.5 : id === 'wren_intro2' || STEP_IDS.has(id) ? 1 : LORE.has(id) ? 3 : 2;
 }
 
 /**
@@ -63,10 +63,15 @@ export interface NarrState {
   gift: boolean;
   /** Captain Sunday is about, and how far it has got (game/hunt.ts): nothing else is worth saying */
   hunt: string | null;
+  /** over Harbour Street, or down in it (game/dive.ts) */
+  street: 'over' | 'down' | null;
 }
 
 /** What Wren has to say about Captain Sunday, and while which part of it. */
 const ABOUT_SUNDAY: Partial<Record<VoiceId, string>> = { wren_bell: 'omen', wren_bell_sea: 'omen', wren_sunday: 'run' };
+
+/** What she has to say about Harbour Street, and from where it makes sense. Said another time if the moment goes by. */
+const ABOUT_STREET: Partial<Record<VoiceId, 'over' | 'down'>> = { wren_street: 'over', wren_dive: 'over', wren_down: 'down', wren_fourteen: 'down' };
 
 /** How long a caption stays up with no voice to time it by (sound off): reading time for its length. */
 export const readTime = (text: string) => Math.min(9, 2 + text.length * 0.055);
@@ -172,6 +177,11 @@ export class Narrator {
     // lines whose moment has gone are dropped; the winch's is kept for the next time it opens
     this.queue = this.queue.filter((q) => {
       if (ABOUT_SUNDAY[q.id]) return n.hunt === ABOUT_SUNDAY[q.id];
+      if (ABOUT_STREET[q.id]) {
+        if (n.street === ABOUT_STREET[q.id]) return true;
+        s.flags = s.flags.filter((f) => f !== `n_${q.id}`);
+        return false;
+      }
       if (!lineStale(q.id, s.quest, n.winch)) return true;
       if (q.id === 'wren_winch') s.flags = s.flags.filter((f) => f !== 'n_wren_winch');
       return false;
@@ -192,12 +202,13 @@ export class Narrator {
     }
     // one line at a time: wait out the last caption and anyone else who is talking
     if (this.waiting || this.t < this.until || pack.busy || n.wave) return;
-    const next = this.queue.filter((q) => q.at <= this.t && !(AFTER_CARD.has(q.id) && g.ui.modalOpen) && (!n.gift || q.id === 'wren_row') && (!n.hunt || q.id.includes('_sunday') || q.id.includes('_bell'))).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
+    const next = this.queue.filter((q) => q.at <= this.t && !(AFTER_CARD.has(q.id) && g.ui.modalOpen) && (!n.gift || q.id === 'wren_row' || q.id === 'wren_pictures') && (n.street !== 'down' || ABOUT_STREET[q.id] || q.id === 'wren_reel') && (!n.hunt || q.id.includes('_sunday') || q.id.includes('_bell'))).sort((a, b) => lineRank(a.id) - lineRank(b.id))[0];
     if (!next) return;
     this.queue.splice(this.queue.indexOf(next), 1);
     const { id } = next;
     const text = VOICE_LINES[id];
-    const who = SPEAKERS[id.split('_')[0]] ?? SPEAKERS.wren;
+    const known = SPEAKERS[id.split('_')[0]] ?? SPEAKERS.wren;
+    const who = n.street === 'down' ? { ...known, tag: 'on the telephone' } : known;
     this.waiting = true;
     this.telling = id;
     // the caption never waits on the audio: if the voice file is slow to arrive or decode, the words go up anyway

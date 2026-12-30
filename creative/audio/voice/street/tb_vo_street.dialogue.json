@@ -1,0 +1,53 @@
+{
+ "lines": [
+  {
+   "id": "wren_street",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Look over the side, Captain. That's Harbour Street. I used to catch the number fourteen, just there.",
+   "file": "wren_street.wav",
+   "seconds": 5.247
+  },
+  {
+   "id": "wren_dive",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "The picture house is still lit. If you want a look, there's a phone box on a chain. It's perfectly safe. It's mostly safe.",
+   "file": "wren_dive.wav",
+   "seconds": 7.01
+  },
+  {
+   "id": "wren_down",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Hello? Good. Last phone box in the world that works. Watch your air, and shout when you want to come up.",
+   "file": "wren_down.wav",
+   "seconds": 5.401
+  },
+  {
+   "id": "wren_fourteen",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Hold still, now. That's only the Fourteen. She comes through about this time. Never did stop for the lights.",
+   "file": "wren_fourteen.wav",
+   "seconds": 5.696
+  },
+  {
+   "id": "wren_reel",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "A reel of film. Oh, Captain. Bring that home. Bring that straight home.",
+   "file": "wren_reel.wav",
+   "seconds": 3.839
+  },
+  {
+   "id": "wren_pictures",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That's a road, Sprat. You just walked along it. As far as you liked.",
+   "file": "wren_pictures.wav",
+   "seconds": 3.867
+  }
+ ],
+ "engine": "Kokoro-82M v1.0 (kokoro-onnx, int8)"
+}

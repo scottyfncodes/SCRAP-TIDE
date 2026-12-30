@@ -60,11 +60,15 @@ import { loadDrift } from '../world/drift';
 import { Traders } from '../world/ports';
 import { Vehicles } from './vehicles';
 import { RaiderRun } from './raiderRun';
-import { Narrator } from './narration';
+import { Narrator, SPEAKERS } from './narration';
 import { pagePreviewVehicle } from '../state/preview';
 import { dailyPlan, dayKey, scoreDaily, nextStreak, shareText, type SeaEventKind } from './daily';
 import { Summit } from './summit';
 import { Hunt } from './hunt';
+import { Street } from '../world/street';
+import { Dive } from './dive';
+import { Pictures, PICTURES_SHOT, PICTURES_SHOT_S } from '../world/pictures';
+import { DIVE, STREET, fromStreet, toStreet } from '../data/street';
 import { SUMMIT, EYEWALL_CHART, inEye } from '../data/summit';
 import { CHART_HOME, TIDEBREAKER_FOUND, endingScript, type EndingId } from '../data/endings';
 import { SUMMIT_SITES, TB_PAGES } from '../data/progress';
@@ -90,6 +94,7 @@ type Mode = 'sail' | 'foot';
 interface Pickup { id: string; obj: THREE.Object3D; x: number; z: number }
 /** An ending's camera: a slow turn round a point. */
 interface Shot { x: number; y: number; z: number; dist: number; pitch: number; yaw?: number; /** Wren may still speak over it */ talk?: boolean }
+const STREET_WATER = new THREE.Color();
 /** Tied up with the last chair aboard (world/firstTower.ts): the end of the pier from the water, Sprat and the row in it. */
 const PIER_SHOT: Shot = { x: 2.1, y: 1.6, z: WORLD.harborDock.endZ + 1, dist: 7.8, pitch: 0.17, yaw: 0.12, talk: true }, PIER_SHOT_S = 6.8;
 interface FindObj { def: ScriptedFind; isl: IslandDef; obj: THREE.Object3D; lid?: THREE.Object3D; x: number; z: number }
@@ -170,6 +175,11 @@ export class Game implements GameAPI {
   /** the Last Summit at sea: the eyewall's lightning and the Iron Queen (the $10 pass, Phase 1) */
   summit!: Summit;
   hunt!: Hunt;
+  /** the drowned street between the pier and the Sunken Tower */
+  street!: Street;
+  dive!: Dive;
+  /** the film from down there, on at Driftholm once it has been brought home */
+  private pictures: Pictures | null = null;
   /** an ending's slow turn round a place (the $10 pass, Phase 1); null in play */
   private cine: Shot | null = null;
   /** seconds left of PIER_SHOT */
@@ -347,6 +357,9 @@ export class Game implements GameAPI {
     this.raiderRun = new RaiderRun(this);
     this.summit = new Summit(this);
     this.hunt = new Hunt(this);
+    this.street = new Street(this.scene);
+    this.dive = new Dive(this);
+    this.hangPictures();
     this.onWreckLost = (w) => this.events.wreckLost(w);
     this.raiders = new Raiders(this);
     this.placeCastaways();
@@ -619,7 +632,7 @@ export class Game implements GameAPI {
     this.camYaw = this.boat.heading;
   }
 
-  private persistShip() {
+  persistShip() {
     const s = this.store.data.ship;
     s.x = this.boat.x;
     s.z = this.boat.z;
@@ -1475,12 +1488,19 @@ export class Game implements GameAPI {
   private word: ArcBeat | null = null;
   private asked = new Set<string>();
   /** Nobody starts a story with a wave over the rail, a raider astern or somebody else waiting to be hailed. */
+  /** Over Harbour Street, or down in it: what Wren may say about it. */
+  private overStreet(): 'over' | 'down' | null {
+    if (this.dive.on) return 'down';
+    if (this.mode !== 'sail' || this.boat.docked) return null;
+    const { u, v } = toStreet(this.boat.x, this.boat.z);
+    return u > 2 && u < STREET.len - 4 && Math.abs(v) < 11 ? 'over' : null;
+  }
   private quiet() {
     return !this.hunt.on && this.quietSea();
   }
-  quietSea() {
+  quietSea(heaving = false) {
     const b = this.boat;
-    return this.mode === 'sail' && !b.docked && !b.busy && !this.swamping && !this.heaveFor && !this.ui.modalOpen && !this.vehicles.active && !this.summit.queen
+    return this.mode === 'sail' && !b.docked && !b.busy && !this.swamping && (heaving || !this.heaveFor) && !this.ui.modalOpen && !this.vehicles.active && !this.summit.queen
       && !this.raiders.danger && !this.raiderRun.active && !this.events.active.length && !(this.strangers.now && !this.strangers.now.done)
       && (!this.tripRuns() || tripPhase(this.store.data.trip.t, this.tripLen) === 'calm');
   }
@@ -1613,7 +1633,7 @@ export class Game implements GameAPI {
   // ───────── actions ─────────
   private action(id: string) {
     // tapped with way on: she heaves to by herself and then does it (updateHeave), rather than telling the player off
-    if (this.mode === 'sail' && this.boat.speed > HEAVE_SPEED && !this.boat.docked && /^(salvage$|anchor$|rescue:|mark:|hail$)/.test(id)) {
+    if (this.mode === 'sail' && this.boat.speed > HEAVE_SPEED && !this.boat.docked && /^(salvage$|anchor$|rescue:|mark:|hail$|dive$)/.test(id)) {
       if (this.heaveFor !== id) audio.sailFlap(0.9);
       this.heaveFor = id;
       this.haptic(15);
@@ -1628,6 +1648,12 @@ export class Game implements GameAPI {
         break;
       case 'dock':
         this.dock();
+        break;
+      case 'dive':
+        void this.dive.start();
+        break;
+      case 'dive_up':
+        this.dive.up();
         break;
       case 'anchor': {
         const depth = -heightAt(this.boat.x, this.boat.z);
@@ -2069,6 +2095,7 @@ export class Game implements GameAPI {
       this.shipRoot.rotation.set(0, this.boat.heading, 0); // level again behind the dark, not righting herself at the pier
       this.summit.reset();
       this.hunt.clear();
+      this.dive.clear();
       // push-your-luck (loop pass Phase 1): the whole hold goes over the side, except one-of-a-kind story finds.
       // Gold, upgrades, vessels and everything already banked in the vault are never touched.
       const value = holdValue(s.data.cargo);
@@ -2860,7 +2887,7 @@ export class Game implements GameAPI {
     if (stranger && !stranger.done) blips.push({ x: stranger.x - px, z: stranger.z - pz, kind: 'stranger' });
     this.ui.setRadar(blips, range, this.mode === 'sail' ? this.boat.heading : this.foot.heading, this.camYaw, !!st.radar);
     this.ui.setCritical(this.mode === 'sail' && s.hull < st.hullMax * 0.25);
-    this.ui.setAfoot(this.mode === 'foot', s.quest !== 'free');
+    if (!this.dive.on) this.ui.setAfoot(this.mode === 'foot', s.quest !== 'free');
     const atSea = this.mode === 'sail' && !this.boat.docked;
     if (atSea) {
       const dock = this.nearestDock();
@@ -2868,6 +2895,25 @@ export class Game implements GameAPI {
       const L = this.tripLen;
       this.ui.setTrip({ show: true, hold: holdValue(s.cargo), dock: dock.d, dockAngle: dock.angle, left: clock ? tripLeft(s.trip.t, L) : null, frac: s.trip.t / L, phase: clock ? tripPhase(s.trip.t, L) : 'calm' });
     } else this.ui.setTrip({ show: this.mode === 'foot', hold: holdValue(s.cargo), dock: null, dockAngle: 0, left: null, frac: 0, phase: 'calm' });
+  }
+
+  /** The reel is home: the sail goes up, the row of chairs has something to look at. True while there is a first showing to give. */
+  private premiere(): boolean {
+    const f = this.store.data.flags;
+    if (!f.includes('reel') || f.includes('pictures')) return false;
+    f.push('pictures');
+    this.hangPictures();
+    this.pictures!.premiere();
+    this.cut(PICTURES_SHOT);
+    this.ui.setTalking(true); // the lights go down
+    this.pierShot = PICTURES_SHOT_S;
+    this.narr.once('wren_pictures', 4.4);
+    if (!this.narr.on) this.ui.caption(SPEAKERS.wren, VOICE_LINES.wren_pictures, 5);
+    this.store.commit();
+    return true;
+  }
+  private hangPictures() {
+    if (!this.pictures && this.store.data.flags.includes('pictures')) this.pictures = new Pictures(this.scene, this.env.deckColliders);
   }
 
   /** a dock is under way: DOCK stays on screen through the fade, and a second tap must not dock (and bank) twice */
@@ -2880,7 +2926,8 @@ export class Game implements GameAPI {
     void this.ui.fade(() => {
       this.dockPose();
       // the last chair goes up to Sprat first; the shops, the news, and anyone with something to say, wait for that
-      const gift = !last && !!this.drowned.firstTower?.carrying, wait = gift ? PIER_SHOT_S * 1000 : 0;
+      const f = this.store.data.flags, film = !last && f.includes('reel') && !f.includes('pictures');
+      const chair = !last && !!this.drowned.firstTower?.carrying, gift = chair || film, wait = ((chair ? PIER_SHOT_S : 0) + (film ? PICTURES_SHOT_S : 0)) * 1000;
       if (gift) this.ui.holdNews(true);
       const { n } = this.bankHold('Driftholm');
       this.store.data.stats.trips++;
@@ -2890,7 +2937,8 @@ export class Game implements GameAPI {
       this.persistShip();
       this.store.commit();
       this.camYaw = 0.35; // look back at the town
-      if (gift) {
+      if (gift && !chair) this.premiere();
+      else if (gift) {
         this.cut(PIER_SHOT);
         this.pierShot = PIER_SHOT_S;
       }
@@ -3198,19 +3246,25 @@ export class Game implements GameAPI {
     this.atmo.update(dt * (this.ui.panelOpen ? 0.25 : 1), pxz.x, pxz.z);
     this.applyAtmosphere();
     this.ocean.update(this.t, dt, focus);
+    const day = this.ocean.uniforms.uAmbient.value as THREE.Color;
+    const over = this.dive.on ? fromStreet(this.dive.u, this.dive.v) : pxz;
+    this.ocean.look(this.street.update(this.t, dt, over.x, over.z, { night: this.atmo.night, storm: this.atmo.storm, day, water: STREET_WATER.set(0x0f5a5c).multiply(day), sun: this.atmo.sunDir }));
+    this.dive.update(dt);
     this.sky.update(this.t, dt, focus);
     this.env.update(this.t, dt);
     this.drowned.focus.copy(focus);
     this.drowned.update(this.t, dt, this.atmo.night);
     const beat = this.drowned.firstTower?.update(this.t, dt, this.atmo.night, this.store.data.firstHauls.includes('sv_stump'), !this.ui.modalOpen, focus, this.boat, this.store.data.vessel === 'dinghy' ? this.shipRoot : null);
     if (this.drowned.firstTower) this.env.seat('sprat', this.drowned.firstTower.seat);
+    this.pictures?.update(dt, this.atmo.night, this.camera.position);
     if (this.pierShot > 0) {
       // over when it has been seen, or as soon as she wants to get on
       const left = !this.boat.docked, busy = this.ui.panelOpen;
       this.pierShot = left || busy ? 0 : this.pierShot - dt;
-      if (this.pierShot <= 0) {
+      if (this.pierShot <= 0 && (left || busy || !this.premiere())) {
         this.pierShot = 0;
         this.cine = null;
+        this.ui.setTalking(false);
         this.ui.holdNews(false);
         this.camYaw = left ? this.boat.heading : 0.35;
         if (!left && !busy) this.ui.openPanel('harbor');
@@ -3236,8 +3290,10 @@ export class Game implements GameAPI {
       if (!this.cine) this.summit.update(dt); // no lightning or Queen while an ending plays
       if (!this.ui.panelOpen) this.store.data.stats.playSec += dt;
     }
-    this.raiders.update(dt);
-    if ((!this.cine || this.cine.talk) && !this.talk.who) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn, gift: this.pierShot > 0, hunt: this.hunt.state });
+    if (!this.dive.on) this.raiders.update(dt);
+    const street = this.overStreet();
+    if (street === 'over' && !this.ui.panelOpen && this.boat.speed > 0.6) this.narr.once(this.dive.offered ? 'wren_dive' : 'wren_street', 0.3);
+    if ((!this.cine || this.cine.talk) && !this.talk.who) this.narr.update(dt, { luff: this.luff, region: this.currentRegion, night: this.atmo.night, storm: this.atmo.storm, danger: this.raiders.danger, winch: this.ui.winchOpen, wave: rogue.h > 0 || this.swamping || this.salvage.swinging, helm: Math.hypot(this.ui.joy.x, this.ui.joy.y) > 0.3, engine: this.engineOn, gift: this.pierShot > 0, street, hunt: this.hunt.state });
     this.updateCompany(dt);
     for (const [id, o] of this.castawayObjs) {
       const cw = CASTAWAYS.find((c) => c.id === id)!;
@@ -3462,7 +3518,7 @@ export class Game implements GameAPI {
     const mag = Math.min(1, Math.hypot(j.x, j.y));
     let throttle = 0;
     let target = b.heading;
-    const canInput = this.started && !this.ui.panelOpen && !this.vehicles?.active; // a vehicle out: the boat holds position
+    const canInput = this.started && !this.ui.panelOpen && !this.vehicles?.active && !this.dive.on; // a vehicle out: the boat holds position
     if (mag <= 0.18) this.wheelHeld = false;
     if (canInput && mag > 0.18 && !this.wheelHeld) {
       if (b.docked) {
@@ -3749,6 +3805,7 @@ export class Game implements GameAPI {
     if (!this.started || this.swamping) return this.ui.setActions([]);
     const acts: Action[] = [];
     if (this.vehicles.active) return this.ui.setActions(this.vehicleActions());
+    if (this.dive.on) return this.ui.setActions(this.dive.state === 'swim' ? [{ id: 'dive_up', icon: 'dive', label: 'HAUL UP', glow: this.dive.air < DIVE.low, quiet: this.dive.air >= DIVE.low }] : []);
     const q = this.store.data.quest;
     if (b.docked) {
       const sett = SETTLEMENT_MAP[b.dockedAt];
@@ -3779,6 +3836,7 @@ export class Game implements GameAPI {
         if (this.store.data.castaways.includes(cw.id)) continue;
         if (Math.hypot(b.x - cw.x, b.z - cw.z) < 12 + this.ship.beam) acts.push({ id: `rescue:${cw.id}`, icon: 'ring', label: 'RESCUE', glow: true });
       }
+      if (this.dive.offered) acts.push({ id: 'dive', icon: 'dive', label: 'DIVE', note: this.heaveFor === 'dive' ? 'Heaving to…' : 'Harbour Street', glow: true });
       if (this.strangers.inReach()) acts.push({ id: 'hail', icon: 'crew', label: 'HAIL', glow: true });
       for (const m of SEA_MARKS) {
         if (this.store.data.flags.includes(`found_${m.id}`)) continue;
@@ -4029,7 +4087,7 @@ export class Game implements GameAPI {
     if (!by) this.camCut = true;
   }
   /** the next frame's camera goes straight to where it belongs, rather than flying there */
-  private camCut = false;
+  camCut = false;
 
   private updateCamera(dt: number) {
     if (this.stage) return this.stage(this.camera, dt);
@@ -4038,6 +4096,11 @@ export class Game implements GameAPI {
     const target = new THREE.Vector3();
     let dist: number, pitch: number;
     let footLook = false;
+    if (this.dive.on) {
+      this.dive.camera(this.camera, dt, this.camCut);
+      this.camCut = false;
+      return;
+    }
     if (!this.started) {
       // title orbit: opens on Driftholm (the scrap atoll behind the pier), then drifts round to the open sea
       if (!this.titleYawSet) {

@@ -24,7 +24,7 @@ type V3 = [number, number, number];
  * The model leans, and the lean is baked into its vertices. These are the building's own axes, measured from its faces;
  * in them it is upright, x -4.4..7.6, z -6..6, with slab tops at the heights below.
  */
-const LEAN = new THREE.Matrix4().makeBasis(new THREE.Vector3(0.92812, -0.15643, -0.33781), new THREE.Vector3(0.147, 0.98769, -0.0535), new THREE.Vector3(0.34202, 0, 0.93969));
+export const LEAN = new THREE.Matrix4().makeBasis(new THREE.Vector3(0.92812, -0.15643, -0.33781), new THREE.Vector3(0.147, 0.98769, -0.0535), new THREE.Vector3(0.34202, 0, 0.93969));
 const UPRIGHT = LEAN.clone().invert();
 const FLOORS = [5.0, 8.4] as const;
 const CEILING = 2.1; // slab to slab

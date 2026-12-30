@@ -1,0 +1,309 @@
+{
+ "department": "audiocraft",
+ "action": "voice",
+ "studio": "1.0.0",
+ "status": "ok",
+ "out_dir": "gitcraft-out/street-voice",
+ "request": {
+  "name": "street_wren",
+  "out_dir": "gitcraft-out/street-voice",
+  "voice": "bf_emma",
+  "lang": "en-gb",
+  "speed": 0.92,
+  "formats": [
+   "wav"
+  ],
+  "lines": [
+   {
+    "id": "wren_street",
+    "character": "wren",
+    "text": "Look over the side, Captain. That's Harbour Street. I used to catch the number fourteen, just there."
+   },
+   {
+    "id": "wren_dive",
+    "character": "wren",
+    "text": "The picture house is still lit. If you want a look, there's a phone box on a chain. It's perfectly safe. It's mostly safe."
+   },
+   {
+    "id": "wren_down",
+    "character": "wren",
+    "text": "Hello? Good. Last phone box in the world that works. Watch your air, and shout when you want to come up."
+   },
+   {
+    "id": "wren_fourteen",
+    "character": "wren",
+    "text": "Hold still, now. That's only the Fourteen. She comes through about this time. Never did stop for the lights."
+   },
+   {
+    "id": "wren_reel",
+    "character": "wren",
+    "text": "A reel of film. Oh, Captain. Bring that home. Bring that straight home."
+   },
+   {
+    "id": "wren_pictures",
+    "character": "wren",
+    "text": "That's a road, Sprat. You just walked along it. As far as you liked."
+   }
+  ],
+  "cast": {}
+ },
+ "created": "2026-12-30T19:27:01+00:00",
+ "seconds": 13.77,
+ "outputs": [
+  {
+   "path": "wren_street.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 5.2469,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "a9fdecc3e39f0be192c0f931fc226518ae852df0fd00b3271c768590fba90cfc",
+   "bytes": 462820
+  },
+  {
+   "path": "wren_street_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "592d21b3429898933e2180e2c0dfa4a6718f7d69ac72edcab4adb30d79082387",
+   "bytes": 3794
+  },
+  {
+   "path": "wren_dive.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 7.0099,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "0ac9d53352886f49150aad22b40a6321afab8d8a5fac1293a404a16d3c9a89cb",
+   "bytes": 618314
+  },
+  {
+   "path": "wren_dive_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "b4cd4517e22620670e3daf7a54a05c28413d90c2a1fcbdede1f27e9e2ea7097b",
+   "bytes": 3759
+  },
+  {
+   "path": "wren_down.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 5.401,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "168a5843b5ceb7c2ad384a35009d7cbbe90ce8409a22dffffa525d9812729ca7",
+   "bytes": 476412
+  },
+  {
+   "path": "wren_down_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "18bdea64a121e752541e37965049fd74aaa14796b25a5940cdccd7d3d1c39bba",
+   "bytes": 3946
+  },
+  {
+   "path": "wren_fourteen.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 5.696,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "43e67b747405a395d2d5f40aef1ae5d04dc01e84f58a4babf020b3c3d2363790",
+   "bytes": 502432
+  },
+  {
+   "path": "wren_fourteen_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "b2d58ae773ed81652537d56d5594fd9545cf9d9878ddf14176c2a2783643a247",
+   "bytes": 3688
+  },
+  {
+   "path": "wren_reel.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 3.8388,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "545dd8aa683f83c2e9b1230e535c6922705df7ea51bac6849f9dd0becc34afcc",
+   "bytes": 338624
+  },
+  {
+   "path": "wren_reel_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "34f7f66caad39831e0de36fb60da737f23c7c47b3003320e88b82564018a5d9f",
+   "bytes": 3714
+  },
+  {
+   "path": "wren_pictures.wav",
+   "role": "dialogue",
+   "format": "wav",
+   "ok": true,
+   "seconds": 3.8665,
+   "sample_rate": 44100,
+   "channels": 1,
+   "bits": 16,
+   "sha256": "e825e1a9c2ea8ed125ae01ed237b2b3f8a50e4a1db72c99f8acb25f513d0516b",
+   "bytes": 341070
+  },
+  {
+   "path": "wren_pictures_waveform.png",
+   "role": "preview",
+   "format": "png",
+   "ok": true,
+   "width": 800,
+   "height": 160,
+   "mode": "RGB",
+   "sha256": "7019be0ef873e43524669390701b6f2a7a53d0e636440af1bc94fdf604e6b49b",
+   "bytes": 3650
+  },
+  {
+   "path": "street_wren.dialogue.json",
+   "role": "manifest",
+   "format": "json",
+   "ok": true,
+   "keys": [
+    "engine",
+    "lines"
+   ],
+   "sha256": "58556737ba5abfcc3665d6dec96e53ff4748bd5fe5102607c1a6897573f2f832",
+   "bytes": 1505
+  }
+ ],
+ "checks": [
+  {
+   "name": "wren_street: speech present and plausibly paced",
+   "ok": true,
+   "detail": "5.25 s, 19.1 chars/s"
+  },
+  {
+   "name": "wren_dive: speech present and plausibly paced",
+   "ok": true,
+   "detail": "7.01 s, 17.4 chars/s"
+  },
+  {
+   "name": "wren_down: speech present and plausibly paced",
+   "ok": true,
+   "detail": "5.40 s, 19.3 chars/s"
+  },
+  {
+   "name": "wren_fourteen: speech present and plausibly paced",
+   "ok": true,
+   "detail": "5.70 s, 19.0 chars/s"
+  },
+  {
+   "name": "wren_reel: speech present and plausibly paced",
+   "ok": true,
+   "detail": "3.84 s, 18.5 chars/s"
+  },
+  {
+   "name": "wren_pictures: speech present and plausibly paced",
+   "ok": true,
+   "detail": "3.87 s, 17.6 chars/s"
+  }
+ ],
+ "tools": {
+  "kokoro": {
+   "name": "Kokoro-82M v1.0 via kokoro-onnx 0.6.1 + onnxruntime",
+   "license": "Apache-2.0 (weights), MIT (kokoro-onnx, onnxruntime); phonemizer + espeak-ng are GPL-3.0",
+   "version": "kokoro-v1.0.int8"
+  },
+  "ffmpeg": {
+   "name": "FFmpeg",
+   "license": "LGPL-2.1+ (this Ubuntu build is configured --enable-gpl: GPL-2.0+)",
+   "version": "system"
+  }
+ },
+ "output_license": "Generated by GITCRAFT from no third-party samples; owned by the requesting project (Kokoro voice output: Apache-2.0 model, no restriction on generated audio)",
+ "attribution": null,
+ "stages": [
+  {
+   "stage": "synthesised",
+   "seconds": 13.24,
+   "lines": 6
+  }
+ ],
+ "notes": [],
+ "script": [
+  {
+   "id": "wren_street",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Look over the side, Captain. That's Harbour Street. I used to catch the number fourteen, just there.",
+   "file": "wren_street.wav",
+   "seconds": 5.247
+  },
+  {
+   "id": "wren_dive",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "The picture house is still lit. If you want a look, there's a phone box on a chain. It's perfectly safe. It's mostly safe.",
+   "file": "wren_dive.wav",
+   "seconds": 7.01
+  },
+  {
+   "id": "wren_down",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Hello? Good. Last phone box in the world that works. Watch your air, and shout when you want to come up.",
+   "file": "wren_down.wav",
+   "seconds": 5.401
+  },
+  {
+   "id": "wren_fourteen",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "Hold still, now. That's only the Fourteen. She comes through about this time. Never did stop for the lights.",
+   "file": "wren_fourteen.wav",
+   "seconds": 5.696
+  },
+  {
+   "id": "wren_reel",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "A reel of film. Oh, Captain. Bring that home. Bring that straight home.",
+   "file": "wren_reel.wav",
+   "seconds": 3.839
+  },
+  {
+   "id": "wren_pictures",
+   "character": "wren",
+   "voice": "bf_emma",
+   "text": "That's a road, Sprat. You just walked along it. As far as you liked.",
+   "file": "wren_pictures.wav",
+   "seconds": 3.867
+  }
+ ],
+ "measured": null
+}
