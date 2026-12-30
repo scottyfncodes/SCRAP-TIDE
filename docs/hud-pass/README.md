@@ -15,6 +15,7 @@ untouched; only `src/ui/ui.ts` (HUD markup) and `src/ui/styles.css` changed.
 | Treasure compass | Floated in the centre of the screen | Sits under the radar in the navigation column |
 | Sailing controls | Wheel bottom-left, speed plate floating 230 px up, engine button floating between | One helm cluster: wind dial + speed + point of sail, and the engine toggle, directly above the wheel (beside it in landscape). Actions (Harbor, Anchor, Salvage…) stay bottom-right, slightly smaller |
 | Toasts | Over the sky near the top | Just above the helm in portrait (out of the objective and the horizon); top in landscape |
+| Radio (later, `docs/first-destination/`) | Under the goal, over the horizon | Upright: in the water between the boat and the helm, the toasts standing on it |
 
 Everything is in normal flow inside two columns (top) and one helm cluster (bottom), so content growth (long goals,
 "needs" lines, side leads, an enlarged radar) cannot overlap other controls.

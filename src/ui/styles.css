@@ -365,7 +365,7 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 .dig-meter .dm-fill { height: 100%; background: linear-gradient(90deg, var(--copper), var(--hazard), var(--red)); transition: width .3s; }
 
 /* toasts: radio-log strips */
-.toasts { position: absolute; bottom: calc(var(--safe-b) + 248px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: 92%; max-width: 420px; z-index: 5; }
+.toasts { position: absolute; bottom: calc(var(--safe-b) + 166px + var(--radio-h, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: 92%; max-width: 420px; z-index: 5; }
 .toast {
   background: rgba(8,28,38,.92); color: var(--bone); border-radius: 2px; padding: 7px 12px 7px 10px;
   font-family: var(--label); font-weight: 600; font-size: 15px; line-height: 1.2; letter-spacing: .2px;
@@ -377,13 +377,15 @@ button.chip:active { border-color: var(--line); color: var(--hazard); }
 @keyframes tin { from { transform: translateX(-8px); opacity: 0; } }
 @keyframes tout { to { transform: translateY(-6px); opacity: 0; } }
 
-/* narration: a voice on the radio. Portrait, name, the line; a hairline runs down as the line plays */
-.narr { position: absolute; top: calc(var(--safe-t) + 160px); left: calc(var(--safe-l) + 10px); right: calc(var(--safe-r) + 10px); max-width: 440px; margin: 0 auto; z-index: 32;
+/* narration: a voice on the radio. Portrait, name, the line; a hairline runs down as the line plays. Upright, it speaks
+   from the water between the boat and the helm: under the goal it lay over the horizon, which is where every place she
+   talks about is. The notices stand on it (--radio-h, set in ui.ts seatCaption). */
+.narr { position: absolute; bottom: calc(var(--safe-b) + 166px); left: calc(var(--safe-l) + 10px); right: calc(var(--safe-r) + 10px); max-width: 440px; margin: 0 auto; z-index: 32;
   display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px 10px 8px; pointer-events: none; color: var(--bone);
   background: var(--scratches), linear-gradient(180deg, rgba(23,59,74,.95), rgba(8,28,38,.96)); border: 1px solid var(--plate-edge); border-left: 4px solid var(--sun-gold); border-radius: 3px;
   box-shadow: 0 6px 18px rgba(0,0,0,.45); overflow: hidden;
   animation: narrin .28s cubic-bezier(.2,.9,.3,1), narrout .4s ease forwards; animation-delay: 0s, var(--life, 4s); }
-.narr.over { top: calc(var(--safe-t) + 64px); }
+.narr.over { top: calc(var(--safe-t) + 64px); bottom: auto; }
 .narr::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--sun-gold); opacity: .7; transform-origin: left; animation: narrbar var(--life, 4s) linear forwards; }
 .narr-face { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 2px solid var(--bone-2); box-shadow: 0 0 0 1px rgba(0,0,0,.5); background: #b9995c; }
 .narr-face svg { display: block; width: 100%; height: 100%; }

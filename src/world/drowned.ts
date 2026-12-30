@@ -2,7 +2,7 @@
 // using the GITCRAFT MeshCraft models (public/models). Each piece falls back to simple procedural geometry
 // if its model failed to load, so the game always runs.
 import * as THREE from 'three';
-import { STRUCTURES, SALVAGE_SITES, OUTPOSTS, type StructureDef, type OutpostDef } from '../data/world';
+import { STRUCTURES, SALVAGE_SITES, SALVAGE_MAP, OUTPOSTS, type StructureDef, type OutpostDef } from '../data/world';
 import { model, kitGeo, glowMat, SMALL_CRAFT } from './assets';
 import { vcMat, paint, xf, merge } from './materials';
 import { RNG } from '../core/noise';
@@ -12,6 +12,7 @@ import { heightAt } from './terrain';
 import { HazardField, footprints, circleHazard } from './hazards';
 import { Kit } from './jury';
 import { dishFarm, flareMarket } from './settlements';
+import { FirstTower } from './firstTower';
 import { measuring } from '../state/dev';
 
 /** The boats moored about the place (creative/3d-reforged/scavenger/small_craft.sculta), dealt out to the outposts in turn. */
@@ -48,6 +49,8 @@ export class DrownedWorld {
   glows: THREE.Object3D[] = [];
   siteMarkers = new Map<string, THREE.Object3D>();
   hollowTop = 21.5;
+  /** the Sunken Tower, opened up: the first place anyone sails to (src/world/firstTower.ts) */
+  firstTower: FirstTower | null = null;
   /** world positions of tolling bell buoys (the audio listens for these) */
   bells: THREE.Vector3[] = [];
   /** camera position, set by the game each frame: distant small dressing is hidden (it is lost in the haze anyway) */
@@ -120,6 +123,8 @@ export class DrownedWorld {
       this.colliders.push({ x: s.x, z: s.z, r: s.r });
       this.solidObject(obj);
     }
+    const first = SALVAGE_MAP.sv_stump;
+    if (s.kind === 'tower_stump' && s.x === first.x && s.z === first.z) this.firstTower = new FirstTower(obj, this.scene);
     if (s.kind === 'oil_rig') {
       // the flare still burns: flicker its glow's brightness. (It used to scale the glow mesh, which is the flame and
       // the lit windows merged and placed about the rig's origin: the flame swung up to ~2 m off its tip and the

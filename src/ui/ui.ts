@@ -975,6 +975,9 @@ export class UI {
   private seatCaption() {
     this.captionEl?.classList.toggle('over', this.modalOpen);
     this.captionEl?.classList.remove('docked', 'foot');
+    // the notices stand on the radio while it speaks from the water
+    if (this.captionEl && !this.modalOpen) this.root.style.setProperty('--radio-h', `${this.captionEl.offsetHeight + 8}px`);
+    else this.root.style.removeProperty('--radio-h');
     this.radioWatch?.disconnect();
     this.root.querySelectorAll('.radio').forEach((e) => e.classList.remove('radio'));
     if (!this.captionEl || !this.modalOpen) return;
